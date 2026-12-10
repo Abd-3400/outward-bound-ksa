@@ -76,7 +76,7 @@ Put the official logo at **`public/logo.png`** (a transparent PNG works best) an
 
 ## 5. Brand colors
 
-All colors are CSS variables in **`src/styles/theme.css`**; edit that one file to change them. The official website (outwardboundksa.com) could not be reached while this was built, so the theme uses the fallback palette from the brief: navy `#2F4A6D`, forest green `#1F5135`, sand `#E8DCC4`, desert orange `#C8702A`. The font is IBM Plex Sans Arabic, bundled with the app so it also works offline.
+All colors are CSS variables in **`src/styles/theme.css`**; edit that one file to change them. They are taken from outwardboundksa.com: primary blue `#054B70`, dark `#032B40`, green `#5FAB46`, yellow `#E3BC04`, grey `#516069` / `#DDE1DF`. The fonts are Almarai (Arabic) and Poppins (English), the same as the website, bundled with the app so they also work offline. The compass emblem in `public/brand/` comes from the site's logo.
 
 ---
 
