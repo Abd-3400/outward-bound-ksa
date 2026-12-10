@@ -113,13 +113,46 @@ export async function write(op: NewOp): Promise<"saved" | "queued"> {
   return "queued";
 }
 
-/** Several writes that must stay in order (e.g. create order then its lines). */
+/**
+ * Several writes that must stay in order (e.g. create order then its lines).
+ * Consecutive updates to the same table touch independent rows, so they are sent
+ * together in small parallel batches — a 35-line stock check is one or two round
+ * trips instead of 35. Anything that can't reach the server is queued in order.
+ */
+const BATCH = 8;
 export async function writeAll(ops: NewOp[]): Promise<"saved" | "queued"> {
-  let result: "saved" | "queued" = "saved";
-  for (const op of ops) {
-    if ((await write(op)) === "queued") result = "queued";
+  const full = ops.map((op) => ({ ...op, id: crypto.randomUUID(), createdAt: Date.now() }) as Op);
+  const queueRest = async (rest: Op[]) => {
+    await saveOutbox([...(await loadOutbox()), ...rest]);
+    void flush();
+    return "queued" as const;
+  };
+  if ((await loadOutbox()).length > 0 || !navigator.onLine) return queueRest(full);
+
+  let i = 0;
+  while (i < full.length) {
+    let j = i + 1;
+    const first = full[i];
+    if (first.kind === "update") {
+      while (j < full.length && j - i < BATCH) {
+        const next = full[j];
+        if (next.kind !== "update" || next.table !== first.table) break;
+        j++;
+      }
+    }
+    const group = full.slice(i, j);
+    const results = await Promise.allSettled(group.map(execute));
+    const failed: Op[] = [];
+    for (let k = 0; k < results.length; k++) {
+      const r = results[k];
+      if (r.status === "fulfilled") continue;
+      if (r.reason instanceof ServerError || !isNetworkError(r.reason)) throw r.reason;
+      failed.push(group[k]);
+    }
+    if (failed.length) return queueRest([...failed, ...full.slice(j)]);
+    i = j;
   }
-  return result;
+  return "saved";
 }
 
 export async function flush(): Promise<void> {
