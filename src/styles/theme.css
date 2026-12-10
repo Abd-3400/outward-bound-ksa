@@ -1,0 +1,30 @@
+/* ===================================================================
+   Outward Bound KSA — brand theme. ALL colors live here.
+   Taken from the official site's CSS variables (outwardboundksa.com):
+     --ob-primary #054B70 · --ob-secondary #0A6890 · --ob-dark #032B40
+     --ob-green #5FAB46 · --ob-yellow #E3BC04 · --ob-dark-grey #516069
+     --ob-light-grey #DDE1DF · fonts: Almarai (AR), Poppins (EN)
+   Values are "R G B" triplets so Tailwind can apply opacity.
+   Variable names (navy/forest/sand/desert) are kept for the code; the
+   comments say which brand color each one holds.
+   =================================================================== */
+:root {
+  --navy: 5 75 112;          /* #054B70 brand primary */
+  --navy-dark: 3 43 64;      /* #032B40 brand dark */
+  --navy-light: 10 104 144;  /* #0A6890 brand secondary */
+  --forest: 62 126 44;       /* #3E7E2C brand green, darkened for white text */
+  --forest-light: 95 171 70; /* #5FAB46 brand green */
+  --sand: 221 225 223;       /* #DDE1DF brand light grey */
+  --sand-light: 243 245 244; /* #F3F5F4 page background */
+  --sand-dark: 185 193 189;  /* #B9C1BD */
+  --desert: 138 111 0;       /* #8A6F00 brand yellow, darkened for readable text */
+  --desert-light: 227 188 4; /* #E3BC04 brand yellow */
+  --ink: 2 30 46;            /* #021E2E brand darkest */
+  --muted: 81 96 105;        /* #516069 brand dark grey */
+  --danger: 185 56 47;
+  --success: 62 126 44;
+  --warn: 202 138 4;
+  --surface: 255 255 255;
+
+  --font-arabic: "Almarai", "Poppins", system-ui, Tahoma, sans-serif;
+}

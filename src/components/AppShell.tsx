@@ -1,0 +1,155 @@
+"use client";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  BarChart3, Boxes, ClipboardList, CloudOff, Home, LogOut, Menu, RefreshCw, Settings, Tent, Users, Activity, History, Package,
+} from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { useOnline, usePending } from "@/lib/hooks";
+import { flush } from "@/lib/offline";
+import { ROLE_LABELS } from "@/lib/constants";
+import type { Role } from "@/lib/types";
+import { Logo, Spinner } from "./brand";
+
+interface NavItem { href: string; label: string; icon: ReactNode; roles: Role[] }
+
+const NAV: NavItem[] = [
+  { href: "/", label: "الرئيسية", icon: <Home className="h-5 w-5" />, roles: ["admin", "warehouse", "trainer", "bus_supervisor"] },
+  { href: "/courses", label: "الدورات", icon: <Tent className="h-5 w-5" />, roles: ["admin", "trainer", "bus_supervisor"] },
+  { href: "/orders", label: "المعدات", icon: <ClipboardList className="h-5 w-5" />, roles: ["admin", "warehouse", "trainer"] },
+  { href: "/stock", label: "المخزون", icon: <Boxes className="h-5 w-5" />, roles: ["admin", "warehouse"] },
+  { href: "/reports", label: "التقارير", icon: <BarChart3 className="h-5 w-5" />, roles: ["admin"] },
+];
+
+const ADMIN_MENU: NavItem[] = [
+  { href: "/admin/users", label: "المستخدمون", icon: <Users className="h-5 w-5" />, roles: ["admin"] },
+  { href: "/admin/items", label: "الأصناف والقواعد", icon: <Package className="h-5 w-5" />, roles: ["admin", "warehouse"] },
+  { href: "/admin/activities", label: "مكتبة الأنشطة", icon: <Activity className="h-5 w-5" />, roles: ["admin"] },
+  { href: "/audit", label: "سجل العمليات", icon: <History className="h-5 w-5" />, roles: ["admin", "warehouse"] },
+];
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { session, profile, loading, signOut } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const online = useOnline();
+  const pending = usePending();
+  const [menu, setMenu] = useState(false);
+
+  useEffect(() => {
+    if (!loading && !session) router.replace("/login");
+  }, [loading, session, router]);
+
+  // Warm the offline cache with the pages this role uses in the field.
+  useEffect(() => {
+    if (!profile || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.ready.then((reg) =>
+      reg.active?.postMessage({ type: "precache", urls: NAV.filter((n) => n.roles.includes(profile.role)).map((n) => n.href) }),
+    ).catch(() => {});
+  }, [profile]);
+
+  useEffect(() => setMenu(false), [pathname]);
+
+  if (loading || !session) return <Spinner />;
+  if (!profile)
+    return (
+      <div className="mx-auto max-w-md p-6 text-center">
+        <Spinner label="جارٍ تحميل الحساب..." />
+        <p className="text-sm text-muted">إذا استمر ذلك، فقد لا يكون لحسابك ملف مستخدم بعد. تواصل مع المدير.</p>
+        <button className="btn-ghost mt-4" onClick={signOut}>تسجيل الخروج</button>
+      </div>
+    );
+
+  const nav = NAV.filter((n) => n.roles.includes(profile.role));
+  const extra = ADMIN_MENU.filter((n) => n.roles.includes(profile.role));
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+
+  return (
+    <div className="min-h-screen pb-24 md:pb-8">
+      <header className="app-header topo-dark sticky top-0 z-40 text-white shadow-md print:hidden">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3" style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}>
+          <Link href="/" className="rounded-xl bg-white/95 px-2 py-1">
+            <Logo className="h-8" />
+          </Link>
+          <nav className="mx-4 hidden flex-1 items-center gap-1 md:flex">
+            {nav.map((n) => (
+              <Link key={n.href} href={n.href} className={`rounded-xl px-3 py-2 text-sm font-semibold ${isActive(n.href) ? "bg-white/15" : "hover:bg-white/10"}`}>
+                {n.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="ms-auto flex items-center gap-2">
+            {(!online || pending > 0) && (
+              <button
+                onClick={() => void flush()}
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${online ? "bg-desert" : "bg-white/15"}`}
+                title="البيانات المحفوظة على الجهاز"
+              >
+                {online ? <RefreshCw className="h-3.5 w-3.5" /> : <CloudOff className="h-3.5 w-3.5" />}
+                {online ? `مزامنة ${pending}` : pending ? `دون اتصال · ${pending}` : "دون اتصال"}
+              </button>
+            )}
+            <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-white/10" aria-label="القائمة">
+              <div className="hidden text-end leading-tight sm:block">
+                <div className="text-sm font-semibold">{profile.full_name}</div>
+                <div className="text-[11px] text-sand">{ROLE_LABELS[profile.role]}</div>
+              </div>
+              <Menu className="h-6 w-6" />
+            </button>
+          </div>
+        </div>
+        {menu && (
+          <div className="absolute inset-x-0 top-full z-50 mx-auto max-w-6xl px-4">
+            <div className="card ms-auto mt-2 w-72 overflow-hidden p-2 text-ink">
+              <div className="border-b border-sand px-3 py-2 sm:hidden">
+                <div className="font-semibold">{profile.full_name}</div>
+                <div className="text-xs text-muted">{ROLE_LABELS[profile.role]}</div>
+              </div>
+              {extra.map((n) => (
+                <Link key={n.href} href={n.href} className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-sand-light">
+                  <span className="text-navy">{n.icon}</span>
+                  {n.label}
+                </Link>
+              ))}
+              {extra.length > 0 && <div className="my-1 border-t border-sand" />}
+              <button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-danger hover:bg-sand-light">
+                <LogOut className="h-5 w-5" /> تسجيل الخروج
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-5">
+        <Suspense fallback={<Spinner />}>{children}</Suspense>
+      </main>
+
+      {/* Bottom navigation (phones) */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-sand bg-white/95 backdrop-blur md:hidden print:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <div className="mx-auto flex max-w-md justify-around">
+          {nav.map((n) => (
+            <Link key={n.href} href={n.href} className={`flex min-w-[64px] flex-col items-center gap-0.5 px-2 py-2.5 text-[11px] font-semibold ${isActive(n.href) ? "text-desert" : "text-muted"}`}>
+              {n.icon}
+              {n.label}
+            </Link>
+          ))}
+          {extra.length > 0 && (
+            <button onClick={() => setMenu(true)} className="flex min-w-[64px] flex-col items-center gap-0.5 px-2 py-2.5 text-[11px] font-semibold text-muted">
+              <Settings className="h-5 w-5" />
+              المزيد
+            </button>
+          )}
+        </div>
+      </nav>
+    </div>
+  );
+}
+
+export function RoleGate({ roles, children }: { roles: Role[]; children: ReactNode }) {
+  const { profile } = useAuth();
+  if (!profile) return null;
+  if (!roles.includes(profile.role))
+    return <div className="card p-6 text-center text-muted">هذه الصفحة غير متاحة لدورك.</div>;
+  return <>{children}</>;
+}

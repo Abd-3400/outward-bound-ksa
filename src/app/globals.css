@@ -1,0 +1,46 @@
+@import "@fontsource/almarai/arabic-400.css";
+@import "@fontsource/almarai/arabic-700.css";
+@import "@fontsource/almarai/arabic-800.css";
+@import "@fontsource/poppins/latin-400.css";
+@import "@fontsource/poppins/latin-600.css";
+@import "../styles/theme.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-sand-light font-sans text-ink antialiased;
+    font-feature-settings: "ss01";
+  }
+  input, select, textarea, button { font: inherit; }
+}
+
+@layer components {
+  .card { @apply rounded-card bg-surface shadow-card; }
+  .btn {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-5 text-base font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary { @apply btn bg-navy text-white hover:bg-navy-dark; }
+  .btn-secondary { @apply btn bg-forest text-white hover:brightness-110; }
+  .btn-accent { @apply btn bg-desert-light text-ink hover:brightness-105; }
+  .btn-ghost { @apply btn bg-white text-navy ring-1 ring-navy/15 hover:bg-sand-light; }
+  .btn-danger { @apply btn bg-danger text-white; }
+  .btn-sm { @apply min-h-[38px] rounded-xl px-3 text-sm; }
+  .input {
+    @apply w-full rounded-xl border border-sand-dark/70 bg-white px-3.5 py-3 text-base outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15;
+  }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold transition; }
+  .topo { background-image: url("/topo.svg"); background-size: 400px 200px; }
+  .topo-dark { @apply topo bg-navy; }
+}
+
+@media print {
+  body { background: white !important; }
+  .no-print, nav, header.app-header { display: none !important; }
+  .card { box-shadow: none !important; border: 1px solid #ddd; break-inside: avoid; }
+  main { padding: 0 !important; max-width: none !important; }
+  @page { margin: 14mm; }
+}
