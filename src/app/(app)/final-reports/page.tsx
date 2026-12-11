@@ -110,6 +110,7 @@ export default function FinalReportsPage() {
   return (
     <div>
       <PageHeader title="التقارير النهائية" subtitle={c.name} back={`/course?id=${c.id}`} />
+      <p className="mb-3 rounded-xl bg-forest/10 p-3 text-xs text-forest">بعد اعتماد التقرير وانتهاء المعسكر يُرسل رابطه تلقائيًا للمشارك عبر واتساب (لمن وافق). زر واتساب هنا للإرسال اليدوي فقط.</p>
       <div className="topo-dark relative mb-4 overflow-hidden rounded-card p-4 text-white">
         <CompassRose accent={false} className="absolute -left-6 -top-6 h-28 w-28 text-white/10" />
         <div className="flex items-center justify-between">

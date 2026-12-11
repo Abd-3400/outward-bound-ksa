@@ -3,8 +3,10 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  BarChart3, Boxes, ClipboardList, CloudOff, Home, LogOut, Menu, RefreshCw, Settings, Tent, Users, Activity, History, Package,
+  BarChart3, Bell, Boxes, ClipboardList, CloudOff, Home, LogOut, Menu, RefreshCw, Settings, Tent, Users, Activity, History, Package,
+  MessagesSquare, ListChecks, SlidersHorizontal, HelpCircle,
 } from "lucide-react";
+import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useOnline, usePending } from "@/lib/hooks";
 import { flush } from "@/lib/offline";
@@ -15,14 +17,21 @@ import { Logo, Spinner } from "./brand";
 interface NavItem { href: string; label: string; icon: ReactNode; roles: Role[] }
 
 const NAV: NavItem[] = [
-  { href: "/", label: "الرئيسية", icon: <Home className="h-5 w-5" />, roles: ["admin", "warehouse", "trainer", "bus_supervisor"] },
+  { href: "/", label: "الرئيسية", icon: <Home className="h-5 w-5" />, roles: ["admin", "warehouse", "trainer", "bus_supervisor", "coordinator"] },
+  { href: "/journey", label: "المتابعة", icon: <MessagesSquare className="h-5 w-5" />, roles: ["coordinator"] },
+  { href: "/tasks", label: "المهام", icon: <ListChecks className="h-5 w-5" />, roles: ["coordinator"] },
   { href: "/courses", label: "الدورات", icon: <Tent className="h-5 w-5" />, roles: ["admin", "trainer", "bus_supervisor"] },
   { href: "/orders", label: "المعدات", icon: <ClipboardList className="h-5 w-5" />, roles: ["admin", "warehouse", "trainer"] },
   { href: "/stock", label: "المخزون", icon: <Boxes className="h-5 w-5" />, roles: ["admin", "warehouse"] },
-  { href: "/reports", label: "التقارير", icon: <BarChart3 className="h-5 w-5" />, roles: ["admin"] },
+  { href: "/reports", label: "التقارير", icon: <BarChart3 className="h-5 w-5" />, roles: ["admin", "coordinator"] },
 ];
 
 const ADMIN_MENU: NavItem[] = [
+  { href: "/journey", label: "متابعة المشاركين", icon: <MessagesSquare className="h-5 w-5" />, roles: ["admin"] },
+  { href: "/tasks", label: "المهام", icon: <ListChecks className="h-5 w-5" />, roles: ["admin"] },
+  { href: "/journey/simulator", label: "محاكي الرحلة", icon: <MessagesSquare className="h-5 w-5" />, roles: ["admin", "coordinator"] },
+  { href: "/admin/journey", label: "إعدادات الرحلة", icon: <SlidersHorizontal className="h-5 w-5" />, roles: ["admin"] },
+  { href: "/admin/faq", label: "الأسئلة الشائعة", icon: <HelpCircle className="h-5 w-5" />, roles: ["admin"] },
   { href: "/admin/users", label: "المستخدمون", icon: <Users className="h-5 w-5" />, roles: ["admin"] },
   { href: "/admin/items", label: "الأصناف والقواعد", icon: <Package className="h-5 w-5" />, roles: ["admin", "warehouse"] },
   { href: "/admin/activities", label: "مكتبة الأنشطة", icon: <Activity className="h-5 w-5" />, roles: ["admin"] },
@@ -50,6 +59,23 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [profile]);
 
   useEffect(() => setMenu(false), [pathname]);
+
+  // Unread notifications badge (journey staff and anyone who receives tasks).
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (!profile) return;
+    let alive = true;
+    const load = () => {
+      if (!navigator.onLine) return;
+      sb().from("notifications").select("id", { count: "exact", head: true }).eq("user_id", profile.id).is("read_at", null)
+        .then(({ count }) => { if (alive && typeof count === "number") setUnread(count); });
+    };
+    load();
+    const t = setInterval(load, 60_000);
+    window.addEventListener("obksa-notif", load);
+    window.addEventListener("focus", load);
+    return () => { alive = false; clearInterval(t); window.removeEventListener("obksa-notif", load); window.removeEventListener("focus", load); };
+  }, [profile, pathname]);
 
   if (loading || !session) return <Spinner />;
   if (!profile)
@@ -80,6 +106,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="ms-auto flex items-center gap-2">
+            <Link href="/notifications" className="relative rounded-xl p-2 hover:bg-white/10" aria-label="الإشعارات">
+              <Bell className="h-6 w-6" />
+              {unread > 0 && (
+                <span className="absolute -top-0.5 -end-0.5 min-w-[20px] rounded-full bg-desert px-1 text-center text-[11px] font-bold leading-5">{unread > 99 ? "99+" : unread}</span>
+              )}
+            </Link>
             {(!online || pending > 0) && (
               <button
                 onClick={() => void flush()}

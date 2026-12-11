@@ -369,11 +369,13 @@ alter table team_days enable row level security;
 alter table reports enable row level security;
 alter table audit_log enable row level security;
 
--- Drop & recreate policies so the file can be re-run safely
+-- Drop & recreate this file's policies so it can be re-run safely (other migrations keep theirs)
 do $$
 declare r record;
 begin
-  for r in select policyname, tablename from pg_policies where schemaname = 'public' loop
+  for r in select policyname, tablename from pg_policies where schemaname = 'public'
+    and tablename in ('profiles','items','activities','courses','participants','course_day_activities','equipment_orders',
+                      'order_lines','first_impressions','daily_evaluations','team_days','reports','audit_log') loop
     execute format('drop policy if exists %I on %I', r.policyname, r.tablename);
   end loop;
 end $$;

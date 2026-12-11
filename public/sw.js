@@ -1,7 +1,7 @@
 /* Outward Bound KSA — service worker: makes the app open and work with no signal. */
-const VERSION = "obksa-v2";
+const VERSION = "obksa-v3";
 const SHELL = ["/", "/login", "/courses", "/course", "/evaluate", "/impressions", "/orders", "/order", "/stock",
-  "/final-reports", "/manifest.webmanifest", "/topo.svg", "/offline.html"];
+  "/final-reports", "/journey", "/tasks", "/notifications", "/manifest.webmanifest", "/topo.svg", "/offline.html"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -65,4 +65,32 @@ self.addEventListener("fetch", (e) => {
         )
     );
   }
+});
+
+// Web push (journey alerts for staff).
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(
+    self.registration.showNotification(d.title || "أوتوورد باوند السعودية", {
+      body: d.body || "",
+      dir: "rtl",
+      lang: "ar",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: d.tag || undefined,
+      data: { url: d.url || "/notifications" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "/notifications";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) if ("focus" in c) { c.navigate(url).catch(() => null); return c.focus(); }
+      return self.clients.openWindow(url);
+    })
+  );
 });

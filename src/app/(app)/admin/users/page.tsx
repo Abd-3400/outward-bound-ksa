@@ -60,7 +60,7 @@ function Users() {
               <div className={`font-semibold ${u.active ? "" : "text-muted line-through"}`}>{u.full_name}</div>
               <div className="text-xs text-muted" dir="ltr">{u.email}</div>
             </div>
-            <Badge tone={u.role === "admin" ? "navy" : u.role === "warehouse" ? "desert" : u.role === "trainer" ? "forest" : "muted"}>{ROLE_LABELS[u.role]}</Badge>
+            <Badge tone={u.role === "admin" ? "navy" : u.role === "warehouse" ? "desert" : u.role === "trainer" ? "forest" : u.role === "coordinator" ? "warn" : "muted"}>{ROLE_LABELS[u.role]}</Badge>
           </button>
         ))}
       </div>

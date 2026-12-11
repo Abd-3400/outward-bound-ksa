@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { adminClient, caller } from "@/lib/server";
 import type { Role } from "@/lib/types";
 
-const ROLES: Role[] = ["admin", "warehouse", "trainer", "bus_supervisor"];
+const ROLES: Role[] = ["admin", "warehouse", "trainer", "bus_supervisor", "coordinator"];
 
 /** Create a user (login + profile). Admin only. */
 export async function POST(req: Request) {

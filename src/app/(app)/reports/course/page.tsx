@@ -8,6 +8,7 @@ import { CATEGORY_LABELS, CRITERIA, LOW_RATING, STATUS_LABELS } from "@/lib/cons
 import { avg, fmtDate } from "@/lib/format";
 import { Badge, PageHeader, ScoreBar } from "@/components/ui";
 import { Logo, Spinner, CompassRose } from "@/components/brand";
+import { ExportButtons } from "@/components/ExportButtons";
 
 export default function CourseReportPage() {
   return <RoleGate roles={["admin"]}><CourseReport /></RoleGate>;
@@ -50,7 +51,11 @@ function CourseReport() {
   return (
     <div className="space-y-5">
       <PageHeader title="تقرير الدورة" subtitle={c.name} back={`/course?id=${c.id}`}
-        actions={<button className="btn-primary btn-sm" onClick={() => window.print()}><Printer className="h-4 w-4" /> تصدير PDF</button>} />
+        actions={<button className="btn-ghost btn-sm" onClick={() => window.print()}><Printer className="h-4 w-4" /> طباعة</button>} />
+      <div className="card flex flex-wrap items-center justify-between gap-3 p-4 print:hidden">
+        <span className="text-sm font-semibold">تقرير المعدات</span><ExportButtons type="equipment" filters={{ course: c.id }} />
+        <span className="text-sm font-semibold">ملخص التقييم</span><ExportButtons type="evaluation" filters={{ course: c.id }} />
+      </div>
 
       <div className="hidden items-center justify-between border-b-2 border-navy pb-3 print:flex">
         <Logo className="h-12" />

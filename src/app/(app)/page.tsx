@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { AlertTriangle, Bus, ClipboardCheck, ClipboardList, PackageX, Plus, Tent, Boxes, ArrowLeft } from "lucide-react";
+import { MessagesSquare, ListChecks, AlertTriangle, Bus, ClipboardCheck, ClipboardList, PackageX, Plus, Tent, Boxes, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useCached } from "@/lib/hooks";
 import { sb } from "@/lib/supabase";
@@ -31,6 +31,7 @@ export default function Dashboard() {
       {profile.role === "warehouse" && <WarehouseHome />}
       {profile.role === "trainer" && <TrainerHome userId={profile.id} />}
       {profile.role === "bus_supervisor" && <BusHome userId={profile.id} />}
+      {(profile.role === "coordinator" || profile.role === "admin") && <JourneyHome userId={profile.id} />}
     </div>
   );
 }
@@ -40,6 +41,7 @@ function greeting(role: string) {
     case "trainer": return "رحلة اليوم بانتظارك، لنقيّم فرقنا";
     case "warehouse": return "جاهزون لتجهيز المغامرة القادمة";
     case "bus_supervisor": return "الانطباع الأول يصنع البداية";
+    case "coordinator": return "متابعة المشاركين قبل الرحلة وبعدها";
     default: return "نظرة عامة على المنصة";
   }
 }
@@ -300,5 +302,26 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h2 className="mb-2 flex items-center gap-2 font-bold text-navy"><Boxes className="h-4 w-4" />{title}</h2>
       <div className="space-y-2">{children}</div>
     </section>
+  );
+}
+
+// ------------------------------------------------------------------ Journey (coordinator + admin)
+function JourneyHome({ userId }: { userId: string }) {
+  const parts = useCached<Pick<Participant, "id" | "rsvp" | "needs_human" | "course_id">[]>("dash:journey", () =>
+    sb().from("participants").select("id,rsvp,needs_human,course_id,courses!inner(start_date)").gte("courses.start_date", new Date(Date.now() - 86400000 * 7).toISOString().slice(0, 10)) as never);
+  const tasks = useCached<{ id: string; assignee_id: string | null }[]>("dash:tasks", () => sb().from("staff_tasks").select("id,assignee_id").neq("status", "done"));
+  const ps = parts.data ?? [];
+  const mine = (tasks.data ?? []).filter((t) => t.assignee_id === userId).length;
+  return (
+    <div className="space-y-3">
+      <h2 className="flex items-center gap-2 font-bold text-navy"><MessagesSquare className="h-5 w-5" /> رحلة المشاركين (الدورات القادمة)</h2>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <Stat label="مؤكد" value={ps.filter((p) => p.rsvp === "confirmed").length} tone="forest" href="/journey" />
+        <Stat label="معتذر" value={ps.filter((p) => p.rsvp === "declined").length} tone="danger" href="/journey" />
+        <Stat label="لم يرد" value={ps.filter((p) => p.rsvp === "no_response" || p.rsvp === "pending").length} tone="desert" href="/journey" />
+        <Stat label="يحتاج موظف" value={ps.filter((p) => p.needs_human).length} tone="danger" href="/journey" />
+        <Stat label="مهامي المفتوحة" value={mine} icon={<ListChecks className="h-5 w-5" />} href="/tasks" />
+      </div>
+    </div>
   );
 }

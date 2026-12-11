@@ -5,6 +5,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   warehouse: "مسؤول المستودع",
   trainer: "المدرب",
   bus_supervisor: "مشرف الباص",
+  coordinator: "منسق",
 };
 
 export const CRITERIA: { key: CriterionKey; label: string }[] = [

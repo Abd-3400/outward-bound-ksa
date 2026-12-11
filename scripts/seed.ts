@@ -11,7 +11,7 @@
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import { randomInt } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { appendFileSync } from "node:fs";
 
 config({ path: ".env.local" });
 config();
@@ -46,7 +46,19 @@ const USERS = [
   { email: "trainer1@example.com", full_name: "نورة القحطاني", role: "trainer", phone: "0500000003" },
   { email: "trainer2@example.com", full_name: "خالد الحربي", role: "trainer", phone: "0500000004" },
   { email: "bus@example.com", full_name: "سعد مشرف الباص", role: "bus_supervisor", phone: "0500000005" },
+  { email: "coordinator@example.com", full_name: "منى منسقة المشاركين", role: "coordinator", phone: "0500000006" },
 ] as const;
+
+const FAQS: [string | null, string, string, string][] = [
+  // [course? (null = general), category, question, answer]
+  [null, "what_to_bring", "وش أجيب معي؟", "حذاء مشي مغلق، ملابس مريحة تكفي أيام المعسكر، جاكيت خفيف للمساء، قبعة وواقي شمس، أدويتك الشخصية، وشاحن متنقل. المعدات الجماعية (الخيام وأكياس النوم) نوفرها نحن."],
+  [null, "location", "وين نقطة التجمع؟", "نقطة التجمع وموعد الباص مذكورة في رسالة التذكير، ومعها رابط الموقع على الخرائط. احرص تكون موجود قبل الموعد بـ 15 دقيقة."],
+  [null, "dates", "متى نرجع؟", "الرجوع في آخر يوم من المعسكر، ويوصل الباص نقطة التجمع عادة قبل المغرب. نرسل لك الموعد الدقيق مع التذكير."],
+  [null, "food", "هل الأكل متوفر؟", "نعم، كل الوجبات والماء متوفرة طوال المعسكر. إذا عندك حساسية من أكل معيّن بلّغنا مسبقًا."],
+  [null, "contact", "هل أقدر آخذ جوالي؟", "تقدر تاخذه، لكن الشبكة ضعيفة في الموقع ونشجع على الابتعاد عنه أثناء الأنشطة. يُحفظ مع المدرب إذا رغبت."],
+  [null, "transport", "هل فيه باص؟", "نعم، الباص يطلع من نقطة التجمع في الموعد المحدد ويرجعكم لنفس النقطة."],
+  [null, "what_to_wear", "وش ألبس؟", "ملابس رياضية مريحة بأكمام، وحذاء مشي مغلق. الليل بارد فخذ جاكيت أو طبقة إضافية."],
+];
 
 // [name_ar, name_en, category, rule_type, rule_value, stock, low]
 const ITEMS: [string, string, string, string, number, number, number][] = [
@@ -175,6 +187,37 @@ async function main() {
     if (plErr) throw plErr;
   }
 
+  console.log("→ participant journey (logistics, consents, FAQ)");
+  const { data: demo } = await db.from("courses").select("id,bus_time,coordinator_id").eq("name", COURSE).maybeSingle();
+  if (demo) {
+    if (!demo.bus_time) {
+      const { error: cErr } = await db.from("courses").update({
+        bus_time: "06:30", meeting_point: "مواقف البوابة 3 — جامعة الملك سعود، الرياض",
+        meeting_map_url: "https://maps.google.com/?q=24.7136,46.6753", emergency_contact: "0500000006",
+        packing_list: "• حذاء مشي مغلق\n• ملابس تكفي 3 أيام\n• جاكيت للمساء\n• قبعة وواقي شمس\n• أدويتك الشخصية\n• شاحن متنقل",
+        camp_rules: "الالتزام بتعليمات المدرب، عدم الابتعاد عن الفريق، الحفاظ على نظافة المكان (لا تترك أثرًا)، احترام أوقات النوم.",
+        family_updates: true, journey_enabled: true, coordinator_id: ids["coordinator@example.com"],
+      }).eq("id", demo.id);
+      if (cErr) throw cErr;
+      const { data: ps } = await db.from("participants").select("id,full_name").eq("course_id", demo.id).order("full_name");
+      for (const [i, p] of (ps ?? []).entries()) {
+        const { error: uErr } = await db.from("participants").update({
+          consent_whatsapp: true, consent_calls: true, consent_family: i % 2 === 0,
+          guardian_name: "ولي أمر " + p.full_name.split(" ")[0], guardian_phone: `05${String(60000000 + i * 1111111).slice(0, 8)}`,
+        }).eq("id", p.id);
+        if (uErr) throw uErr;
+      }
+    }
+    const { count: faqCount } = await db.from("course_faqs").select("*", { count: "exact", head: true });
+    if (!faqCount) {
+      const { error: fErr } = await db.from("course_faqs").insert([
+        ...FAQS.map(([, category, question, answer], i) => ({ course_id: null, category, question, answer, sort_order: i })),
+        { course_id: demo.id, category: "dates", question: "متى يطلع الباص؟", answer: "الباص يطلع الساعة 6:30 صباحًا من مواقف البوابة 3 بجامعة الملك سعود. تواجد قبلها بربع ساعة.", sort_order: 0 },
+      ]);
+      if (fErr) throw fErr;
+    }
+  }
+
   console.log("\n✓ Done. Demo accounts:");
   for (const u of USERS) console.log(`  ${u.role.padEnd(15)} ${u.email}`);
   if (issued.length) {
@@ -187,7 +230,8 @@ async function main() {
       ...issued.map((i) => `${i.role.padEnd(15)} ${i.email.padEnd(24)} ${i.password}`),
       "",
     ];
-    writeFileSync(CRED_FILE, lines.join("\n"), { mode: 0o600 });
+    // Append, so issuing one new account never wipes the passwords issued earlier.
+    appendFileSync(CRED_FILE, lines.join("\n"), { mode: 0o600 });
     console.log(`\n🔐 ${issued.length} new password(s) written to ${CRED_FILE} (git-ignored, not printed).`);
   } else {
     console.log("\nPasswords unchanged. Run with RESET_DEMO_PASSWORDS=1 to issue new ones.");
