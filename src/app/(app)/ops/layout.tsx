@@ -2,13 +2,13 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Upload, Lightbulb, MessagesSquare, Briefcase, Building2, FileStack, Gauge, ListChecks, Search, Settings2, ShieldAlert, Tent, Truck, Wallet, UserCheck, Users } from "lucide-react";
+import { Home, BarChart3, Upload, Lightbulb, MessagesSquare, Briefcase, Building2, FileStack, ListChecks, Search, Settings2, ShieldAlert, Tent, Truck, Wallet, UserCheck, Users } from "lucide-react";
 import { OpsProvider, useOps } from "@/lib/ops/data";
 import { useAuth } from "@/lib/auth";
 import { Spinner } from "@/components/brand";
 
 const NAV = [
-  { href: "/ops", label: "لوحة التشغيل", icon: Gauge, perm: null },
+  { href: "/ops", label: "الرئيسية", icon: Home, perm: null },
   { href: "/ops/projects", label: "المشاريع", icon: Briefcase, perm: null },
   { href: "/ops/courses", label: "البرامج والكورسات", icon: Tent, perm: null },
   { href: "/ops/tasks", label: "مركز المهام", icon: ListChecks, perm: null },

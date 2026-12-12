@@ -1,4 +1,6 @@
 "use client";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { MessagesSquare, ListChecks, AlertTriangle, Bus, ClipboardCheck, ClipboardList, PackageX, Plus, Tent, Boxes, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -13,7 +15,12 @@ import { fmtDate } from "@/lib/format";
 
 export default function Dashboard() {
   const { profile } = useAuth();
+  const router = useRouter();
+  // Anyone with operations access uses the operations home (/ops) as their home page.
+  const hasOps = !!profile && (profile.role === "admin" || !!profile.ops_role_id);
+  useEffect(() => { if (hasOps) router.replace("/ops"); }, [hasOps, router]);
   if (!profile) return null;
+  if (hasOps) return <Spinner />;
   const first = profile.full_name.split(" ")[0];
   return (
     <div className="space-y-5">

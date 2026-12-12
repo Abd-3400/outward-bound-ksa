@@ -39,7 +39,7 @@ export default function OpsDashboard() {
   const maxOpen = Math.max(1, ...depts.data.map((d) => d.open_count));
   return (
     <div className="space-y-4">
-      <PageHeader title="لوحة التشغيل" subtitle={`اليوم ${fmtD(today)} — كل رقم قابل للنقر`} />
+      <PageHeader title="الرئيسية" subtitle={`اليوم ${fmtD(today)} — كل رقم قابل للنقر`} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
         <Kpi label="مشاريع مفتوحة" value={openProjects} href="/ops/projects?status=open" />
         <Kpi label="كورسات جارية" value={active.length} href="/ops/courses?status=in_progress" tone="forest" />

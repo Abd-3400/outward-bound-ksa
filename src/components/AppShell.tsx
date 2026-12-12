@@ -3,8 +3,8 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  BarChart3, Bell, Boxes, ClipboardList, CloudOff, Home, LogOut, Menu, RefreshCw, Settings, Tent, Users, Activity, History, Package,
-  MessagesSquare, ListChecks, SlidersHorizontal, HelpCircle, Briefcase,
+  BarChart3, Bell, Boxes, ClipboardList, CloudOff, Home, LogOut, Menu, RefreshCw, Tent, Users, Activity, History, Package,
+  MessagesSquare, ListChecks, SlidersHorizontal, HelpCircle,
 }  from "lucide-react";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
@@ -15,17 +15,20 @@ import type { Role } from "@/lib/types";
 import { Logo, Spinner } from "./brand";
 import { LangToggle } from "@/lib/i18n";
 
+/** Phones show at most this many tabs; the rest move into the "المزيد" menu. */
+const BOTTOM_MAX = 4;
+
 interface NavItem { href: string; label: string; icon: ReactNode; roles: Role[] }
 
 const NAV: NavItem[] = [
-  { href: "/", label: "الرئيسية", icon: <Home className="h-5 w-5" />, roles: ["admin", "warehouse", "trainer", "bus_supervisor", "coordinator"] },
-  { href: "/ops", label: "التشغيل", icon: <Briefcase className="h-5 w-5" />, roles: ["admin", "warehouse", "trainer", "bus_supervisor", "coordinator"] },
-  { href: "/journey", label: "المتابعة", icon: <MessagesSquare className="h-5 w-5" />, roles: ["coordinator"] },
-  { href: "/tasks", label: "المهام", icon: <ListChecks className="h-5 w-5" />, roles: ["coordinator"] },
-  { href: "/courses", label: "الدورات", icon: <Tent className="h-5 w-5" />, roles: ["admin", "trainer", "bus_supervisor"] },
-  { href: "/orders", label: "المعدات", icon: <ClipboardList className="h-5 w-5" />, roles: ["admin", "warehouse", "trainer"] },
-  { href: "/stock", label: "المخزون", icon: <Boxes className="h-5 w-5" />, roles: ["admin", "warehouse"] },
-  { href: "/reports", label: "التقارير", icon: <BarChart3 className="h-5 w-5" />, roles: ["admin", "coordinator"] },
+  // "/" for field-only staff; anyone with an ops role gets the operations home instead (see homeHref).
+  { href: "/", label: "الرئيسية", icon: <Home className="h-6 w-6" />, roles: ["admin", "warehouse", "trainer", "bus_supervisor", "coordinator"] },
+  { href: "/journey", label: "المتابعة", icon: <MessagesSquare className="h-6 w-6" />, roles: ["coordinator"] },
+  { href: "/tasks", label: "المهام", icon: <ListChecks className="h-6 w-6" />, roles: ["coordinator"] },
+  { href: "/courses", label: "الدورات", icon: <Tent className="h-6 w-6" />, roles: ["admin", "trainer", "bus_supervisor"] },
+  { href: "/orders", label: "المعدات", icon: <ClipboardList className="h-6 w-6" />, roles: ["admin", "warehouse", "trainer"] },
+  { href: "/stock", label: "المخزون", icon: <Boxes className="h-6 w-6" />, roles: ["admin", "warehouse"] },
+  { href: "/reports", label: "التقارير", icon: <BarChart3 className="h-6 w-6" />, roles: ["admin", "coordinator"] },
 ];
 
 const ADMIN_MENU: NavItem[] = [
@@ -56,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!profile || !("serviceWorker" in navigator)) return;
     navigator.serviceWorker.ready.then((reg) =>
-      reg.active?.postMessage({ type: "precache", urls: NAV.filter((n) => n.roles.includes(profile.role) && n.href !== "/ops").map((n) => n.href) }),
+      reg.active?.postMessage({ type: "precache", urls: NAV.filter((n) => n.roles.includes(profile.role)).map((n) => n.href) }),
     ).catch(() => {});
   }, [profile]);
 
@@ -90,15 +93,20 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
 
   const hasOps = profile.role === "admin" || !!profile.ops_role_id;
-  const nav = NAV.filter((n) => n.roles.includes(profile.role) && (n.href !== "/ops" || hasOps));
-  const extra = ADMIN_MENU.filter((n) => n.roles.includes(profile.role));
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const home = hasOps ? "/ops" : "/";
+  const nav = NAV.filter((n) => n.roles.includes(profile.role)).map((n) => (n.href === "/" ? { ...n, href: home } : n));
+  const extra = ADMIN_MENU.filter((n) => n.roles.includes(profile.role) && !nav.some((m) => m.href === n.href));
+  // Phones: keep the bar to BOTTOM_MAX tabs (+ "المزيد") so every tab fits on screen.
+  const needMore = nav.length > BOTTOM_MAX + 1 || extra.length > 0;
+  const bottom = needMore ? nav.slice(0, BOTTOM_MAX) : nav;
+  const overflow = needMore ? nav.slice(BOTTOM_MAX) : [];
+  const isActive = (href: string) => (href === "/" || href === "/ops" ? pathname === href || (href === "/ops" && pathname.startsWith("/ops")) : pathname.startsWith(href));
 
   return (
     <div className="min-h-screen pb-24 md:pb-8">
       <header className="app-header topo-dark sticky top-0 z-40 text-white shadow-md print:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3" style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}>
-          <Link href="/" className="rounded-xl bg-white/95 px-2 py-1">
+          <Link href={home} className="rounded-xl bg-white/95 px-2 py-1">
             <Logo className="h-8" />
           </Link>
           <nav className="mx-4 hidden flex-1 items-center gap-1 md:flex">
@@ -137,11 +145,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         {menu && (
           <div className="absolute inset-x-0 top-full z-50 mx-auto max-w-6xl px-4">
-            <div className="card ms-auto mt-2 w-72 overflow-hidden p-2 text-ink">
+            <div className="card ms-auto mt-2 max-h-[calc(100dvh-11rem)] w-72 overflow-y-auto p-2 text-ink md:max-h-[calc(100dvh-6rem)]">
               <div className="border-b border-sand px-3 py-2 sm:hidden">
                 <div className="font-semibold">{profile.full_name}</div>
                 <div className="text-xs text-muted">{ROLE_LABELS[profile.role]}</div>
               </div>
+              {overflow.map((n) => (
+                <Link key={n.href} href={n.href} className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-sand-light md:hidden">
+                  <span className="text-navy">{n.icon}</span>
+                  {n.label}
+                </Link>
+              ))}
               {extra.map((n) => (
                 <Link key={n.href} href={n.href} className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-sand-light">
                   <span className="text-navy">{n.icon}</span>
@@ -163,16 +177,19 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Bottom navigation (phones) */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-sand bg-white/95 backdrop-blur md:hidden print:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-        <div className="mx-auto flex max-w-md justify-around">
-          {nav.map((n) => (
-            <Link key={n.href} href={n.href} className={`flex min-w-[64px] flex-col items-center gap-0.5 px-2 py-2.5 text-[11px] font-semibold ${isActive(n.href) ? "text-desert" : "text-muted"}`}>
-              {n.icon}
-              {n.label}
-            </Link>
-          ))}
-          {extra.length > 0 && (
-            <button onClick={() => setMenu(true)} className="flex min-w-[64px] flex-col items-center gap-0.5 px-2 py-2.5 text-[11px] font-semibold text-muted">
-              <Settings className="h-5 w-5" />
+        <div className="mx-auto flex max-w-md">
+          {bottom.map((n) => {
+            const on = isActive(n.href);
+            return (
+              <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 pb-2 pt-1.5 text-xs font-bold ${on ? "text-navy" : "text-ink/60"}`}>
+                <span className={`flex h-8 w-14 items-center justify-center rounded-full transition ${on ? "bg-navy text-white" : ""}`}>{n.icon}</span>
+                <span className="w-full truncate text-center">{n.label}</span>
+              </Link>
+            );
+          })}
+          {needMore && (
+            <button onClick={() => setMenu((m) => !m)} className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 pb-2 pt-1.5 text-xs font-bold ${menu ? "text-navy" : "text-ink/60"}`}>
+              <span className={`flex h-8 w-14 items-center justify-center rounded-full ${menu ? "bg-navy text-white" : ""}`}><Menu className="h-6 w-6" /></span>
               المزيد
             </button>
           )}
