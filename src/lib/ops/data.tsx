@@ -29,7 +29,7 @@ export const range = (page: number, size = PAGE_SIZE) => [page * size, page * si
 interface Refs {
   departments: Department[]; titles: JobTitle[]; roles: OpsRole[]; people: OpsProfile[];
   perms: Set<string>; ready: boolean;
-  can: (p: string) => boolean; dept: (id: string | null | undefined) => string; title: (id: string | null | undefined) => string;
+  can: (p: string) => boolean; hasAccess: boolean; dept: (id: string | null | undefined) => string; title: (id: string | null | undefined) => string;
   person: (id: string | null | undefined) => string; reload: () => Promise<void>;
 }
 const Ctx = createContext<Refs | null>(null);
@@ -60,6 +60,7 @@ export function OpsProvider({ children }: { children: ReactNode }) {
     return {
       ...s,
       can: (p) => s.perms.has(p),
+      hasAccess: s.perms.size > 0,
       dept: (id) => (id ? dm.get(id) ?? "—" : "—"),
       title: (id) => (id ? tm.get(id) ?? "—" : "—"),
       person: (id) => (id ? pm.get(id) ?? "—" : "—"),

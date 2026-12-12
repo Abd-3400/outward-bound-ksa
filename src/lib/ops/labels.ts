@@ -158,3 +158,26 @@ export const PR_STATUS = o({ open: ["مفتوح", "navy"], ordered: ["تم ال�
 export const COMMIT_STATUS = o({ open: ["قائم", "warn"], partially_invoiced: ["مفوتر جزئيًا", "desert"], fulfilled: ["مكتمل", "forest"], cancelled: ["ملغى", "muted"] });
 export const PAYMENT = o({ unpaid: ["غير مدفوع", "warn"], partially_paid: ["مدفوع جزئيًا", "desert"], paid: ["مدفوع", "forest"] });
 export const CURRENCY = o({ SAR: ["ريال سعودي SAR"], USD: ["دولار USD"], EUR: ["يورو EUR"], AED: ["درهم AED"], GBP: ["جنيه GBP"] });
+
+// ------------------------------------------------------------------ Phase 6: internal operations
+export const PRIO = o({ critical: ["حرجة", "danger"], high: ["عالية", "warn"], medium: ["متوسطة", "navy"], low: ["منخفضة", "muted"] });
+export const DEV_AREA = o({ PROCESS: ["العمليات والإجراءات"], PROGRAM: ["البرامج والأنشطة"], INSTRUCTOR: ["قدرات المدربين"], SAFETY: ["نظام السلامة"], SITES: ["المواقع والطاقة"],
+  ASSETS: ["الأصول واللوجستيات"], QUALITY: ["الجودة والتحسين"], KPI: ["مؤشرات الأداء"], TECH: ["التقنية والأتمتة"] });
+export const INIT_STATUS = o({ backlog: ["مقترحة", "muted"], planned: ["مخططة", "navy"], in_progress: ["قيد التنفيذ", "desert"], waiting: ["بانتظار", "warn"], blocked: ["متوقفة", "danger"], completed: ["مكتملة", "forest"], cancelled: ["ملغاة", "muted"] });
+export const PROGRESS_METHOD = o({ tasks: ["من المهام"], manual: ["يدوي"] });
+export const DELIV_STATUS = o({ pending: ["لم يبدأ", "muted"], in_progress: ["قيد الإعداد", "desert"], submitted: ["مقدم للاعتماد", "warn"], approved: ["معتمد", "forest"], rejected: ["مرفوض", "danger"], cancelled: ["ملغى", "muted"] });
+export const SOP_CAT = o({ operations: ["التشغيل"], safety: ["السلامة"], programs: ["البرامج"], logistics: ["اللوجستيات"], finance: ["المالية"], hr: ["الموارد البشرية"], quality: ["الجودة"], other: ["أخرى", "muted"] });
+export const SOP_STATUS = o({ draft: ["مسودة", "muted"], under_review: ["قيد المراجعة", "warn"], approved: ["معتمد", "navy"], published: ["منشور", "forest"], obsolete: ["ملغى/قديم", "muted"] });
+export const IR_TYPE = o({ support: ["دعم"], procurement: ["شراء"], maintenance: ["صيانة"], hr: ["موارد بشرية"], it: ["تقنية"], facilities: ["مرافق"], information: ["معلومات"], other: ["أخرى", "muted"] });
+export const IR_STATUS = o({ new: ["جديد", "warn"], accepted: ["مقبول", "navy"], in_progress: ["قيد المعالجة", "desert"], waiting: ["بانتظار", "warn"], completed: ["منجز", "forest"], rejected: ["مرفوض", "danger"], cancelled: ["ملغى", "muted"] });
+export const FREQ = o({ daily: ["يومي"], weekly: ["أسبوعي"], monthly: ["شهري"], quarterly: ["ربع سنوي"], yearly: ["سنوي"] });
+export const MEETING_TYPE = o({ weekly_ops: ["تشغيل أسبوعي"], project: ["مشروع"], course: ["كورس"], safety: ["سلامة"], development: ["تطوير"], management: ["إدارة"], other: ["أخرى", "muted"] });
+export const MEETING_STATUS = o({ scheduled: ["مجدول", "navy"], held: ["انعقد", "forest"], cancelled: ["ملغى", "muted"] });
+export const ACTION_STATUS = o({ open: ["مفتوح", "warn"], in_progress: ["قيد التنفيذ", "desert"], done: ["منجز", "forest"], cancelled: ["ملغى", "muted"] });
+export const ISSUE_SEV = o({ low: ["منخفض", "muted"], medium: ["متوسط", "navy"], high: ["مرتفع", "warn"], critical: ["حرج", "danger"] });
+export const ISSUE_CAT = o({ operations: ["تشغيلي"], resources: ["موارد"], client: ["العميل"], safety: ["سلامة"], finance: ["مالي"], schedule: ["الجدول"], technical: ["تقني"], other: ["أخرى", "muted"] });
+export const ISSUE_STATUS = o({ open: ["مفتوح", "warn"], in_progress: ["قيد المعالجة", "desert"], escalated: ["مُصعَّد", "danger"], resolved: ["محلول", "forest"], closed: ["مغلق", "muted"] });
+export const DECISION_TYPE = o({ operational: ["تشغيلي"], financial: ["مالي"], safety: ["سلامة"], strategic: ["استراتيجي"], program: ["برامج"], staffing: ["توظيف وتكليف"], other: ["أخرى", "muted"] });
+export const DECISION_STATUS = o({ pending: ["بانتظار القرار", "warn"], approved: ["موافق", "forest"], rejected: ["مرفوض", "danger"], deferred: ["مؤجل", "desert"], cancelled: ["ملغى", "muted"] });
+export const DECISION_REL = o({ none: ["عام", "muted"], project: ["مشروع"], course: ["كورس"], initiative: ["مبادرة تطوير"], meeting: ["اجتماع"], issue: ["عائق"] });
+export const CR_STATUS = o({ draft: ["مسودة", "muted"], submitted: ["مقدم للاعتماد", "warn"], approved: ["معتمد", "forest"], rejected: ["مرفوض", "danger"], implemented: ["منفّذ", "navy"], cancelled: ["ملغى", "muted"] });

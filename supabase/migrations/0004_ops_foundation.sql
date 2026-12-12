@@ -728,7 +728,8 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ------------------------------------------------------------------ views (RLS of the base tables applies)
-create or replace view tasks_v with (security_invoker = true) as
+drop view if exists tasks_v;
+create view tasks_v with (security_invoker = true) as
 select t.*,
   (t.due_date is not null and t.due_date < (now() at time zone 'Asia/Riyadh')::date and t.status not in ('completed','cancelled')) as is_overdue,
   p.project_code, p.project_name, pg.program_code, pg.name as program_name, c.course_code, c.name as course_name,

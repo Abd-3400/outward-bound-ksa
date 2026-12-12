@@ -198,12 +198,13 @@ export function TaskForm({ value, onClose, onSaved }: { value: Partial<Task>; on
       title: f.title.trim(), description: f.description || null, workstream: f.workstream,
       project_id: f.workstream === "delivery" ? f.project_id : null, course_id: f.workstream === "delivery" ? f.course_id || null : null,
       program_id: f.workstream === "delivery" && !f.course_id ? f.program_id || null : null,
+      development_initiative_id: f.workstream === "internal_development" ? f.development_initiative_id || null : null,
       parent_task_id: f.parent_task_id || null, department_id: f.department_id || null, responsible_role_id: f.responsible_role_id || null,
       assignee_user_id: f.assignee_user_id || null, reviewer_role_id: f.reviewer_role_id || null, priority: f.priority, weight: f.weight ?? 1,
       start_date: f.start_date || null, due_date: f.due_date || null, next_action: f.next_action || null, requires_approval: !!f.requires_approval,
       status: f.status, blocker_description: f.blocker_description || null, status_reason: f.id ? "تعديل بيانات المهمة" : "إنشاء يدوي",
     };
-    if (!full) for (const k of ["title", "workstream", "project_id", "course_id", "program_id", "priority", "weight", "start_date", "due_date", "requires_approval", "parent_task_id"]) delete v[k];
+    if (!full) for (const k of ["title", "workstream", "development_initiative_id", "project_id", "course_id", "program_id", "priority", "weight", "start_date", "due_date", "requires_approval", "parent_task_id"]) delete v[k];
     const r = f.id ? await sb().from("tasks").update(v).eq("id", f.id).select("id").single() : await sb().from("tasks").insert(v).select("id").single();
     setBusy(false);
     if (r.error) return toast(r.error.message, "err");
@@ -213,7 +214,7 @@ export function TaskForm({ value, onClose, onSaved }: { value: Partial<Task>; on
     <Modal open onClose={onClose} title={f.id ? `تعديل ${f.task_code}` : "مهمة جديدة"} footer={footer(save, onClose, busy)}>
       <div className="grid gap-3">
         <Field label="العنوان"><input className="input" disabled={!full} value={f.title ?? ""} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
-        {!f.id && !value.project_id && !value.parent_task_id && (
+        {!f.id && !value.project_id && !value.parent_task_id && !value.development_initiative_id && (
           <Field label="المسار"><Pick value={f.workstream} onChange={(v) => setF({ ...f, workstream: (v ?? "delivery") as Task["workstream"] })} options={opts(WORKSTREAM).filter((o) => o.id !== "internal_development")} /></Field>
         )}
         {f.workstream === "delivery" && (

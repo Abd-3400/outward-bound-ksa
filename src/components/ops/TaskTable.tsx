@@ -12,7 +12,7 @@ import { Spinner } from "@/components/brand";
 import { Empty, Pager, Pick, Pill, Progress, SearchBox, fmtD } from "./ui";
 import { TaskForm } from "./forms";
 
-export interface TaskScope { project_id?: string; program_id?: string; course_id?: string; parent_task_id?: string }
+export interface TaskScope { project_id?: string; program_id?: string; course_id?: string; parent_task_id?: string; development_initiative_id?: string }
 export interface TaskFilters {
   q: string; status: string; priority: string; department: string; role: string; assignee: string; workstream: string;
   project: string; course: string; from: string; to: string; overdue: boolean; blocked: boolean; mine: boolean; myDept: boolean;
@@ -31,6 +31,7 @@ function query(scope: TaskScope, f: TaskFilters, me: string, myDept: string | nu
   if (scope.program_id) x = x.eq("program_id", scope.program_id);
   if (scope.course_id) x = x.eq("course_id", scope.course_id);
   if (scope.parent_task_id) x = x.eq("parent_task_id", scope.parent_task_id);
+  if (scope.development_initiative_id) x = x.eq("development_initiative_id", scope.development_initiative_id);
   if (f.status === "open") x = x.not("status", "in", "(completed,cancelled)");
   else if (f.status) x = x.eq("status", f.status);
   if (f.priority) x = x.eq("priority", f.priority);
@@ -206,7 +207,7 @@ export function TaskTable({ scope = {}, initial, showContext = true, allowCreate
       )}
       {view !== "list" && list.count != null && list.count > rows.length && <p className="text-xs text-muted">يُعرض أول {rows.length} من {list.count}. ضيّق الفلاتر لرؤية الباقي.</p>}
 
-      {creating && <TaskForm value={{ ...scope }} onClose={() => setCreating(false)} onSaved={() => { setCreating(false); void list.reload(); }} />}
+      {creating && <TaskForm value={{ ...scope, ...(scope.development_initiative_id ? { workstream: "internal_development" as const } : {}) }} onClose={() => setCreating(false)} onSaved={() => { setCreating(false); void list.reload(); }} />}
       <Modal open={!!bulk} onClose={() => setBulk(null)} title={bulk === "status" ? `تغيير حالة ${sel.size} مهمة` : `إسناد ${sel.size} مهمة`}>
         {bulk === "status" ? <BulkStatus onApply={applyBulk} /> : bulk === "assign" ? <BulkAssign onApply={applyBulk} /> : null}
       </Modal>
