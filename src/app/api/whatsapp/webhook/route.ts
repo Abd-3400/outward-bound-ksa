@@ -1,3 +1,4 @@
+import { limit } from "@/lib/ratelimit";
 import { NextResponse, after } from "next/server";
 import { createHmac } from "node:crypto";
 import { loadCtx } from "@/lib/journey/server/context";
@@ -28,6 +29,7 @@ interface WaMessage {
 
 /** Incoming messages and delivery statuses from WhatsApp Cloud API. */
 export async function POST(req: Request) {
+  const rl = await limit(req, "wa", 300, 60); if (rl) return rl;
   const raw = await req.text();
   const secret = process.env.WHATSAPP_APP_SECRET;
   const sig = req.headers.get("x-hub-signature-256") ?? "";

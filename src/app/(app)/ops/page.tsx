@@ -10,6 +10,8 @@ import { Spinner } from "@/components/brand";
 import { Empty, Kpi, Pill, fmtD, fmtDT } from "@/components/ops/ui";
 
 type Course = { id: string; name: string; course_code: string; start_date: string; days: number; lifecycle_status: CourseLifecycle; go_no_go_decision: string; readiness_percentage: number; projects: { project_code: string } | null };
+type N = Record<string, number>;
+type Ctl = { safety?: N; finance?: N; development?: N; internal?: N };
 type DeptStat = { department_id: string | null; open_count: number; overdue_count: number; blocked_count: number; completed_count: number };
 const addDays = (d: string, n: number) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 
@@ -24,6 +26,7 @@ export default function OpsDashboard() {
   const depts = useLoad<DeptStat[]>(() => sb().from("task_dept_stats").select("*"), []);
   const mine = useLoad<{ id: string }[]>(() => sb().from("tasks").select("id", { count: "exact", head: true }).eq("assignee_user_id", me).not("status", "in", "(completed,cancelled)").is("deleted_at", null) as never, [me]);
   const unassigned = useLoad<{ id: string }[]>(() => sb().from("tasks").select("id", { count: "exact", head: true }).is("assignee_user_id", null).not("status", "in", "(completed,cancelled)").is("deleted_at", null) as never, []);
+  const ctl = useLoad<Ctl>(() => sb().rpc("ops_control_summary") as never, []);
   const recent = useLoad<(TaskHistory & { tasks: { title: string; task_code: string } | null })[]>(() => sb().from("task_history").select("*, tasks(title,task_code)").neq("field", "created").order("changed_at", { ascending: false }).limit(12) as never, []);
   if (!projects.data || !courses.data || !depts.data) return <Spinner />;
   const byStatus = projects.data.reduce<Record<string, number>>((a, p) => ({ ...a, [p.status]: (a[p.status] ?? 0) + 1 }), {});
@@ -47,6 +50,7 @@ export default function OpsDashboard() {
         <Kpi label="مهام متعطلة" value={tot.blocked} href="/ops/tasks?f=blocked" tone={tot.blocked ? "danger" : "forest"} />
         <Kpi label="مهامي المفتوحة" value={mine.count ?? "…"} href="/ops/tasks?f=mine" hint={unassigned.count ? `${unassigned.count} غير معيّنة` : undefined} />
       </div>
+      {ctl.data && <Control c={ctl.data} />}
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="card p-4">
           <h3 className="mb-3 text-sm font-bold">المشاريع حسب الحالة</h3>
@@ -110,6 +114,59 @@ function CourseList({ title, items, empty = "لا توجد كورسات." }: { t
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+const sar = (n: number) => `${Math.round(n).toLocaleString("en")} ر.س`;
+/** Control tower: risks, incidents, budget vs actual, development, internal work and decisions — each block only for those allowed to see it. */
+function Control({ c }: { c: Ctl }) {
+  const s = c.safety, f = c.finance, d = c.development, i = c.internal;
+  const util = f && f.approved_budget ? Math.round((f.actual / f.approved_budget) * 100) : null;
+  return (
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      {i && <Block title="القرارات والأعمال الداخلية" href="/ops/internal" rows={[
+        ["قرارات بانتظاري", i.decisions_mine, "/ops/internal?tab=decisions", i.decisions_mine ? "warn" : undefined],
+        ["قرارات معلقة (متأخرة)", `${i.decisions_pending} (${i.decisions_overdue})`, "/ops/internal?tab=decisions", i.decisions_overdue ? "danger" : undefined],
+        ["طلبات تغيير بانتظار الاعتماد", i.change_requests_pending, undefined, i.change_requests_pending ? "warn" : undefined],
+        ["طلبات داخلية مفتوحة (متأخرة)", `${i.requests_open} (${i.requests_overdue})`, "/ops/internal?tab=requests", i.requests_overdue ? "danger" : undefined],
+        ["مهام داخلية مفتوحة", i.internal_tasks_open, "/ops/tasks"],
+        ["عوائق مفتوحة / مصعّدة", `${i.issues_open} / ${i.issues_escalated}`, "/ops/internal?tab=issues", i.issues_escalated ? "danger" : undefined],
+        ["إجراءات اجتماعات مفتوحة", i.meeting_actions_open, "/ops/internal?tab=meetings"],
+      ]} />}
+      {s && <Block title="المخاطر والحوادث" href="/ops/safety" rows={[
+        ["مخاطر مفتوحة (مرتفعة)", `${s.risks_open} (${s.risks_high})`, "/ops/safety", s.risks_high ? "danger" : undefined],
+        ["بانتظار اعتماد التقييم", s.risks_pending_approval, "/ops/safety", s.risks_pending_approval ? "warn" : undefined],
+        ["مراجعات مخاطر متأخرة", s.risks_review_overdue, "/ops/safety", s.risks_review_overdue ? "danger" : undefined],
+        ["حوادث مفتوحة (جسيمة)", `${s.incidents_open} (${s.incidents_serious_open})`, "/ops/safety?tab=incidents", s.incidents_serious_open ? "danger" : undefined],
+        ["حوادث آخر 30 يومًا", s.incidents_30d, "/ops/safety?tab=incidents"],
+        ["إجراءات تصحيحية متأخرة", s.actions_overdue, "/ops/safety?tab=actions", s.actions_overdue ? "danger" : undefined],
+      ]} />}
+      {f && <Block title="الميزانية مقابل الفعلي" href="/ops/finance" rows={[
+        ["الميزانيات المعتمدة", sar(f.approved_budget), "/ops/finance"],
+        ["الفعلي", `${sar(f.actual)}${util != null ? ` · ${util}%` : ""}`, "/ops/finance", util != null && util > 100 ? "danger" : util != null && util >= 90 ? "warn" : undefined],
+        ["الملتزم به", sar(f.committed), "/ops/finance?tab=commitments"],
+        ["مشاريع تجاوزت / قاربت", `${f.over_budget} / ${f.near_budget}`, "/ops/finance", f.over_budget ? "danger" : f.near_budget ? "warn" : undefined],
+        ["بانتظار الاعتماد المالي", f.pending_expenses + f.pending_budgets + f.pending_prs, "/ops/finance?tab=approvals", f.pending_expenses + f.pending_budgets + f.pending_prs ? "warn" : undefined],
+      ]} />}
+      {d && <Block title="مبادرات التطوير" href="/ops/development" rows={[
+        ["مبادرات نشطة", d.active, "/ops/development"],
+        ["متوقفة", d.blocked, "/ops/development", d.blocked ? "danger" : undefined],
+        ["متأخرة عن المستهدف", d.overdue, "/ops/development", d.overdue ? "danger" : undefined],
+        ["مخرجات بانتظار الاعتماد", d.deliverables_pending, "/ops/development", d.deliverables_pending ? "warn" : undefined],
+        ["اكتملت آخر 90 يومًا", d.completed_90d, "/ops/development", "forest"],
+      ]} />}
+    </div>
+  );
+}
+function Block({ title, href, rows }: { title: string; href: string; rows: [string, number | string, string | undefined, ("warn" | "danger" | "forest")?][] }) {
+  const tone = { warn: "text-warn", danger: "text-danger", forest: "text-forest" };
+  return (
+    <div className="card p-4">
+      <Link href={href} className="mb-2 block text-sm font-bold hover:underline">{title}</Link>
+      <ul className="space-y-1 text-sm">{rows.map(([l, v, h, t]) => (
+        <li key={l}><Link href={h ?? href} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 hover:bg-sand-light"><span className="text-muted">{l}</span><b className={t ? tone[t] : ""}>{v}</b></Link></li>
+      ))}</ul>
     </div>
   );
 }

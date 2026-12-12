@@ -1,4 +1,5 @@
 "use client";
+import { Attachments } from "@/components/ops/Attachments";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,7 +24,7 @@ export default function TaskPage() {
   const router = useRouter();
   const { profile } = useAuth();
   const me = profile?.id ?? "";
-  const [tab, setTab] = useState<"checklist" | "comments" | "history" | "deps" | "subtasks" | "raci">("checklist");
+  const [tab, setTab] = useState<"checklist" | "comments" | "history" | "deps" | "subtasks" | "raci" | "files">("checklist");
   const [editing, setEditing] = useState(false);
   const t = useLoad<TaskV>(() => sb().from("tasks_v").select("*").eq("id", id!).single(), [id]);
   const canUpd = useLoad<boolean>(() => sb().rpc("can_update_task", { t: id! }), [id]);
@@ -84,12 +85,13 @@ export default function TaskPage() {
         </div>
         {can ? <UpdatePanel t={x} onDone={reload} /> : <div className="card p-4 text-sm text-muted">لا تملك صلاحية تحديث هذه المهمة. يمكنك المتابعة والتعليق.</div>}
       </div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ key: "checklist", label: "قائمة التحقق" }, { key: "comments", label: "التعليقات" }, { key: "history", label: "السجل" }, { key: "deps", label: "الاعتماديات" }, { key: "subtasks", label: "المهام الفرعية" }, { key: "raci", label: "RACI" }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ key: "checklist", label: "قائمة التحقق" }, { key: "comments", label: "التعليقات" }, { key: "history", label: "السجل" }, { key: "deps", label: "الاعتماديات" }, { key: "subtasks", label: "المهام الفرعية" }, { key: "files", label: "المرفقات" }, { key: "raci", label: "RACI" }]} />
       {tab === "checklist" && <Checklist taskId={x.id} can={can} />}
       {tab === "comments" && <Comments taskId={x.id} me={me} />}
       {tab === "history" && <History taskId={x.id} />}
       {tab === "deps" && <Deps t={x} can={can || ops.can("tasks.edit_all")} />}
       {tab === "subtasks" && <Subtasks t={x} />}
+      {tab === "files" && <Attachments entity="task" id={x.id} />}
       {tab === "raci" && <Raci taskId={x.id} can={ops.can("tasks.assign") || ops.can("tasks.edit_all")} />}
       {editing && <TaskForm value={x} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); reload(); }} />}
     </div>

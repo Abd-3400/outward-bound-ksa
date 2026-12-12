@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Lightbulb, MessagesSquare, Briefcase, Building2, CalendarRange, FileStack, Gauge, ListChecks, Search, Settings2, ShieldAlert, Tent, Truck, Wallet, UserCheck, Users } from "lucide-react";
+import { BarChart3, Upload, Lightbulb, MessagesSquare, Briefcase, Building2, FileStack, Gauge, ListChecks, Search, Settings2, ShieldAlert, Tent, Truck, Wallet, UserCheck, Users } from "lucide-react";
 import { OpsProvider, useOps } from "@/lib/ops/data";
 import { useAuth } from "@/lib/auth";
 import { Spinner } from "@/components/brand";
@@ -19,6 +19,8 @@ const NAV = [
   { href: "/ops/finance", label: "المالية", icon: Wallet, perm: null },
   { href: "/ops/development", label: "مركز التطوير", icon: Lightbulb, perm: null },
   { href: "/ops/internal", label: "الأعمال الداخلية", icon: MessagesSquare, perm: null },
+  { href: "/ops/reports", label: "تقارير التشغيل", icon: BarChart3, perm: "reports.view" },
+  { href: "/ops/import", label: "استيراد البيانات", icon: Upload, perm: null },
   { href: "/ops/clients", label: "العملاء", icon: Building2, perm: "clients.view" },
   { href: "/ops/templates", label: "القوالب", icon: FileStack, perm: "templates.view" },
   { href: "/ops/settings", label: "الإعدادات والصلاحيات", icon: Settings2, perm: "settings_any" },
@@ -53,7 +55,6 @@ function Shell({ children }: { children: ReactNode }) {
               <n.icon className="h-4 w-4" /> {n.label}
             </Link>
           ))}
-          <span className="hidden px-3 pt-3 text-[11px] text-muted md:flex md:items-center md:gap-1"><CalendarRange className="h-3 w-3" /> المراحل التالية تُضاف تباعًا</span>
         </nav>
       </aside>
       <section className="min-w-0 flex-1">{children}</section>

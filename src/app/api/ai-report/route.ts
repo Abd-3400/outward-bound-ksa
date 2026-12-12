@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { limit } from "@/lib/ratelimit";
 import Anthropic from "@anthropic-ai/sdk";
 import { caller, userClient } from "@/lib/server";
 import { CRITERIA } from "@/lib/constants";
@@ -28,8 +29,10 @@ const SYSTEM = `أنت مدرب خبير في "أوتوورد باوند الس�
 - لا تذكر أن التقرير مكتوب بالذكاء الاصطناعي.`;
 
 export async function POST(req: Request) {
+  const pre = await limit(req, "ai-ip", 30, 60); if (pre) return pre;
   const me = await caller(req);
   if (!me) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
+  const rl = await limit(req, "ai-user", 10, 600, me.profile.id); if (rl) return rl;
   if (!process.env.AI_API_KEY) return NextResponse.json({ error: "مفتاح الذكاء الاصطناعي غير مُعدّ (AI_API_KEY)" }, { status: 500 });
 
   const { participant_id } = (await req.json()) as { participant_id?: string };

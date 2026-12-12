@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { limit } from "@/lib/ratelimit";
 import { adminClient, caller } from "@/lib/server";
 import type { Role } from "@/lib/types";
 
@@ -6,6 +7,7 @@ const ROLES: Role[] = ["admin", "warehouse", "trainer", "bus_supervisor", "coord
 
 /** Create a user (login + profile). Admin only. */
 export async function POST(req: Request) {
+  const rl = await limit(req, "admin-users", 20, 60); if (rl) return rl;
   const me = await caller(req);
   if (!me || me.profile.role !== "admin") return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
   const body = (await req.json()) as { email?: string; password?: string; full_name?: string; phone?: string; role?: Role };
@@ -27,6 +29,7 @@ export async function POST(req: Request) {
 
 /** Reset a user's password. Admin only. */
 export async function PATCH(req: Request) {
+  const rl = await limit(req, "admin-users", 20, 60); if (rl) return rl;
   const me = await caller(req);
   if (!me || me.profile.role !== "admin") return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
   const body = (await req.json()) as { id?: string; password?: string };

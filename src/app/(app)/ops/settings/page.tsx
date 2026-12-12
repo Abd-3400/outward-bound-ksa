@@ -8,7 +8,7 @@ import { Badge, Field, Modal, PageHeader, useToast } from "@/components/ui";
 import { Crumbs, Empty, Pick, SearchBox, Tabs, fmtDT } from "@/components/ops/ui";
 import { Spinner } from "@/components/brand";
 
-type Tab = "org" | "departments" | "roles" | "users";
+type Tab = "org" | "departments" | "roles" | "users" | "notifications";
 
 export default function SettingsPage() {
   const ops = useOps();
@@ -17,6 +17,7 @@ export default function SettingsPage() {
     { key: "departments", label: "الأقسام والمسميات", perm: "departments.manage" },
     { key: "roles", label: "الأدوار والصلاحيات", perm: "roles.manage" },
     { key: "org", label: "المؤسسة", perm: "settings.manage" },
+    { key: "notifications", label: "قواعد التنبيهات", perm: "settings.manage" },
   ] as const).filter((t) => ops.can(t.perm));
   const [tab, setTab] = useState<Tab>(tabs[0]?.key ?? "users");
   if (!tabs.length) return <Empty title="لا تملك صلاحية الإعدادات" />;
@@ -29,6 +30,7 @@ export default function SettingsPage() {
       {tab === "departments" && <DepartmentsTab />}
       {tab === "roles" && <RolesTab />}
       {tab === "users" && <UsersTab />}
+      {tab === "notifications" && <NotificationRules />}
     </div>
   );
 }
@@ -275,6 +277,51 @@ function UsersTab() {
           </div>
         )}
       </Modal>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ notification rules
+type Rule = { key: string; name_ar: string; description: string | null; enabled: boolean; days_before: number | null; weekday: number | null; last_run_at: string | null; last_run_count: number | null };
+const DAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+function NotificationRules() {
+  const toast = useToast();
+  const rules = useLoad<Rule[]>(() => sb().from("notification_rules").select("*").order("key") as never, []);
+  const [busy, setBusy] = useState(false);
+  const upd = async (r: Rule, v: Partial<Rule>) => {
+    const { data, error } = await sb().from("notification_rules").update(v).eq("key", r.key).select("key");
+    if (error || !data?.length) return toast(error?.message ?? "ليست لديك صلاحية", "err");
+    toast("تم الحفظ ✓"); void rules.reload();
+  };
+  const run = async () => {
+    setBusy(true);
+    const { data, error } = await sb().rpc("run_notification_scan", { p_force: true });
+    setBusy(false);
+    if (error) return toast(error.message, "err");
+    const total = Object.values((data ?? {}) as Record<string, number>).reduce((a, b) => a + b, 0);
+    toast(`اكتمل الفحص: ${total} تنبيه جديد ✓`); void rules.reload();
+  };
+  if (!rules.data) return <Spinner />;
+  return (
+    <div className="space-y-3">
+      <div className="card flex flex-wrap items-center gap-3 p-4 text-sm">
+        <p className="me-auto text-muted">يعمل الفحص تلقائيًا كل يوم الساعة 7:10 صباحًا بتوقيت الرياض. التنبيهات داخل التطبيق فقط — لا يُرسل بريد أو رسائل خارجية بدون تكامل حقيقي. التنبيه نفسه لا يتكرر في اليوم نفسه.</p>
+        <button className="btn-primary btn-sm" disabled={busy} onClick={run}>{busy ? "جارٍ الفحص…" : "تشغيل الفحص الآن"}</button>
+      </div>
+      <div className="card divide-y divide-sand p-0">
+        {rules.data.map((r) => (
+          <div key={r.key} className="flex flex-wrap items-center gap-3 p-4">
+            <label className="flex items-center gap-2"><input type="checkbox" aria-label={`تفعيل ${r.name_ar}`} checked={r.enabled} onChange={(e) => upd(r, { enabled: e.target.checked })} /><b>{r.name_ar}</b></label>
+            <span className="text-xs text-muted">{r.description}</span>
+            <span className="ms-auto flex items-center gap-2 text-xs">
+              {r.days_before != null && <label className="flex items-center gap-1">قبل
+                <input type="number" min={0} max={60} className="input w-16 py-1" defaultValue={r.days_before} onBlur={(e) => Number(e.target.value) !== r.days_before && upd(r, { days_before: Number(e.target.value) })} /> يوم</label>}
+              {r.weekday != null && <select aria-label="يوم الإرسال" className="input w-auto py-1" value={r.weekday} onChange={(e) => upd(r, { weekday: Number(e.target.value) })}>{DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select>}
+              <span className="text-muted">{r.last_run_at ? `آخر تشغيل ${fmtDT(r.last_run_at)} · ${r.last_run_count ?? 0}` : "لم يعمل بعد"}</span>
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

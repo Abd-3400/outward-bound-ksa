@@ -1,4 +1,5 @@
 "use client";
+import { Attachments } from "@/components/ops/Attachments";
 import { useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useQueryParam } from "@/lib/hooks";
@@ -13,7 +14,7 @@ import { TaskTable } from "@/components/ops/TaskTable";
 import { FinancePanel } from "@/components/ops/finance";
 import { Act, DELIV_FIELDS, DecisionsPanel, INIT_FIELDS, IssuesPanel, SOP_COLS, SOP_FIELDS } from "@/components/ops/internal";
 
-type T = "overview" | "tasks" | "deliverables" | "finance" | "issues" | "decisions" | "sops";
+type T = "overview" | "tasks" | "deliverables" | "finance" | "issues" | "decisions" | "sops" | "files";
 const M = (m: Record<string, { label: string; tone: Tone }>) => m;
 
 /** One development initiative: overview, linked tasks, deliverables, budget, issues, decisions and SOPs. */
@@ -59,7 +60,7 @@ export default function InitiativePage() {
       <Tabs value={t} onChange={setT} tabs={[
         { key: "overview", label: "نظرة عامة" }, { key: "tasks", label: "المهام" }, { key: "deliverables", label: "المخرجات" },
         ...(ops.can("finance.view") || ops.hasAccess ? [{ key: "finance" as T, label: "الميزانية" }] : []),
-        { key: "issues", label: "العوائق" }, { key: "decisions", label: "القرارات" }, { key: "sops", label: "الإجراءات (SOP)" },
+        { key: "issues", label: "العوائق" }, { key: "decisions", label: "القرارات" }, { key: "sops", label: "الإجراءات (SOP)" }, { key: "files", label: "المرفقات" },
       ]} />
       {t === "overview" && (
         <div className="card grid gap-4 p-4 text-sm sm:grid-cols-2">
@@ -93,6 +94,7 @@ export default function InitiativePage() {
       {t === "sops" && <Registry table="sop_documents" view="sop_register_v" scope={{ initiative_id: x.id! }} fields={SOP_FIELDS.filter((f) => f.key !== "initiative_id")} columns={SOP_COLS}
         defaults={{ category: "operations", version: "1.0", status: "draft" }} canCreate={manage || ops.can("internal.manage")} canEdit={(r: Row) => ["draft", "under_review"].includes(String(r.status)) && (manage || r.created_by === me)}
         addLabel="إجراء" empty="لا توجد إجراءات مرتبطة" />}
+      {t === "files" && <Attachments entity="initiative" id={x.id!} />}
       <Modal open={!!edit} onClose={() => setEdit(null)} title="تعديل المبادرة" footer={<><button className="btn-primary flex-1" onClick={save}>حفظ</button><button className="btn-ghost" onClick={() => setEdit(null)}>إلغاء</button></>}>
         {edit && <FormFields fields={manage ? INIT_FIELDS : INIT_FIELDS.filter((f) => ["status", "progress_percent", "blocker_description", "outcome", "notes"].includes(f.key))} value={edit} onChange={setEdit} maps={maps} editing />}
       </Modal>

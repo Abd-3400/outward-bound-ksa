@@ -44,7 +44,7 @@ export default function LogisticsPage() {
       {cur === "suppliers" && <Registry table="suppliers" fields={SUPPLIER_FIELDS} columns={SUPPLIER_COLS} softDelete order={[{ col: "name" }]} search={["name", "supplier_code", "contact_name"]}
         extraFilter={{ key: "category", label: "الفئة", options: SUPPLIER_CAT }} defaults={{ category: "transport", status: "active" }}
         canCreate={ops.can("suppliers.manage")} canEdit={ops.can("suppliers.manage")} canDelete={ops.can("suppliers.manage")} addLabel="مورد" empty="لا يوجد موردون" />}
-      {cur === "assets" && <Registry table="assets" view="assets_v" fields={ASSET_FIELDS} columns={ASSET_COLS} softDelete order={[{ col: "asset_code" }]} search={["asset_name", "asset_code", "serial_number"]}
+      {cur === "assets" && <Registry savedViews table="assets" view="assets_v" fields={ASSET_FIELDS} columns={ASSET_COLS} softDelete order={[{ col: "asset_code" }]} search={["asset_name", "asset_code", "serial_number"]}
         statusKey="status" statusMap={ASSET_STATUS} defaults={{ category: "other", condition: "good", status: "available" }}
         canCreate={assets} canEdit={assets} canDelete={assets} addLabel="أصل" empty="لا توجد أصول مسجلة" emptyHint="سجّل المعدات ذات الرقم التسلسلي (حبال، خيام، أجهزة…) لتتبع حجزها وصيانتها." />}
       {cur === "inventory" && <Registry table="items" fields={ITEM_FIELDS} columns={ITEM_COLS} order={[{ col: "sort_order" }, { col: "name_ar" }]} search={["name_ar", "item_code"]}

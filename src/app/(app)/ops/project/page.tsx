@@ -1,4 +1,5 @@
 "use client";
+import { Attachments } from "@/components/ops/Attachments";
 import { useState } from "react";
 import Link from "next/link";
 import { Plus, Wand2 } from "lucide-react";
@@ -20,7 +21,7 @@ import { Registry } from "@/components/ops/Registry";
 import { RISK_COLS, RISK_FIELDS } from "@/components/ops/defs4";
 import { RISK_STATUS } from "@/lib/ops/labels";
 
-type Tab = "overview" | "structure" | "tasks" | "milestones" | "deliverables" | "requirements" | "finance" | "risks" | "issues" | "activity";
+type Tab = "overview" | "structure" | "tasks" | "milestones" | "deliverables" | "requirements" | "finance" | "risks" | "issues" | "files" | "activity";
 
 export default function ProjectPage() {
   const id = useQueryParam("id");
@@ -63,7 +64,7 @@ export default function ProjectPage() {
       <Tabs value={tab} onChange={setTab} tabs={[
         { key: "overview", label: "نظرة عامة" }, { key: "structure", label: "البرامج والكورسات", count: (progs.data?.length ?? 0) + (courses.data?.length ?? 0) },
         { key: "tasks", label: "المهام", count: x.open_tasks }, { key: "milestones", label: "المراحل" }, { key: "deliverables", label: "المخرجات" },
-        { key: "requirements", label: "متطلبات العميل" }, { key: "finance", label: "المالية" }, { key: "risks", label: "المخاطر" }, { key: "issues", label: "العوائق والتغييرات" }, { key: "activity", label: "سجل النشاط" },
+        { key: "requirements", label: "متطلبات العميل" }, { key: "finance", label: "المالية" }, { key: "risks", label: "المخاطر" }, { key: "issues", label: "العوائق والتغييرات" }, { key: "files", label: "المرفقات" }, { key: "activity", label: "سجل النشاط" },
       ]} />
 
       {tab === "overview" && (
@@ -128,6 +129,7 @@ export default function ProjectPage() {
       {tab === "issues" && <div className="space-y-6"><IssuesPanel title="سجل العوائق" scope={{ project_id: x.id }} /><ChangeRequests projectId={x.id} /><DecisionsPanel title="القرارات" rel={{ type: "project", id: x.id }} /></div>}
       {tab === "risks" && <Registry table="risk_assessments" view="risk_register_v" scope={{ project_id: x.id }} fields={RISK_FIELDS} columns={RISK_COLS} order={[{ col: "risk_score", asc: false }]}
         statusKey="status" statusMap={RISK_STATUS} defaults={{ status: "draft", likelihood: "3", severity: "3" }} canCreate={ops.can("safety.manage")} canEdit={ops.can("safety.manage")} addLabel="تقييم خطر" empty="لا توجد مخاطر مسجلة لهذا المشروع" />}
+      {tab === "files" && <Attachments entity="project" id={x.id} />}
       {tab === "activity" && <ActivityLog projectId={x.id} />}
 
       {editing && <ProjectForm value={x} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); reload(); }} />}

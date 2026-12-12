@@ -35,7 +35,7 @@ export default function InternalPage() {
         { key: "requests", label: "الطلبات الداخلية" }, { key: "recurring", label: "المهام الدورية" }, { key: "meetings", label: "الاجتماعات" },
         { key: "issues", label: "سجل العوائق" }, { key: "decisions", label: "سجل القرارات" }, { key: "sops", label: "دليل الإجراءات (SOP)" },
       ]} />
-      {t === "requests" && <Registry table="internal_requests" fields={IR_FIELDS} columns={IR_COLS} order={[{ col: "created_at", asc: false }]}
+      {t === "requests" && <Registry table="internal_requests" savedViews fields={IR_FIELDS} columns={IR_COLS} order={[{ col: "created_at", asc: false }]}
         statusKey="status" statusMap={IR_STATUS} extraFilter={{ key: "request_type", label: "النوع", options: IR_TYPE }} search={["title", "request_code", "description"]}
         defaults={{ request_type: "support", priority: "medium" }} canCreate canEdit={(r: Row) => handler(r) || (r.requester_user_id === me && r.status === "new")}
         canDelete={(r: Row) => r.requester_user_id === me && r.status === "new"} addLabel="طلب"

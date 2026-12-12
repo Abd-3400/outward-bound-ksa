@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { limit } from "@/lib/ratelimit";
 import { caller, adminClient } from "@/lib/server";
 import { BUILDERS } from "@/lib/reports/build";
 import { REPORTS, type Filters } from "@/lib/reports/doc";
@@ -18,6 +19,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
 export async function GET(req: Request) {
   const me = await caller(req);
   if (!me) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
+  const rl = await limit(req, "export", 20, 60, me.profile.id); if (rl) return rl;
   const u = new URL(req.url);
   const type = u.searchParams.get("type") ?? "";
   const format = u.searchParams.get("format") === "xlsx" ? "xlsx" : "pdf";

@@ -22,10 +22,10 @@ This system is built **inside the existing Outward Bound KSA field app** (Next.j
 | 1 | Foundation: organization, departments, job titles, roles, permissions, user mapping, membership history, audit, settings UI | **Done** |
 | 2 | Delivery core: clients, projects, programs, courses, milestones, deliverables, client requirements, task templates, task generation, task center (list/board/calendar), task detail (checklist, comments, history, dependencies, subtasks, RACI, approval), dashboard, global search, CSV export | **Done** |
 | 3 | Readiness & GO/NO-GO, participants, instructors and assignments | **Done** |
-| 4 | Logistics, transport, accommodation, sites, equipment allocation (linking to the existing equipment module) | Planned |
-| 5 | Safety (risks, incidents with restricted visibility), finance (budgets, expenses, approvals) | Planned. The permissions are already seeded. |
-| 6 | Internal operations: development initiatives, SOPs, internal requests, recurring tasks, meetings, decisions, issues | Planned. `tasks.workstream` already supports the internal workstreams. |
-| 7 | Reports (Excel/PDF), notification rules, import with preview, English UI, rate limiting, hardening | Planned |
+| 4 | Logistics, transport, accommodation, sites, equipment allocation (linking to the existing equipment module) | **Done** |
+| 5 | Safety (risks, incidents with restricted visibility), finance (budgets, expenses, approvals) | **Done** |
+| 6 | Internal operations: development initiatives, SOPs, internal requests, recurring tasks, meetings, decisions, issues | **Done** |
+| 7 | Reports (Excel/PDF), notification rules, import with preview, English UI, rate limiting, hardening | **Done** |
 
 Each phase ships only after its tests pass: SQL acceptance tests, a type check, a production build and a live check.
 
@@ -48,3 +48,19 @@ See `FEATURE_STATUS.md` for the item-by-item list.
 - Screens: `/ops/participants`, `/ops/participant?id=`, `/ops/instructors`, `/ops/instructor?id=`. Templates gained a "standard readiness list" tab. Settings gained "GO rules".
 - Tests: `tests/db/50_course_ops`.
 - The spec's Phase 3 also lists sites, logistics, equipment and safety. Here they remain Phases 4 and 5.
+
+## Phase 4–5 delivery
+- Migrations: `0006_logistics_safety.sql`, `0007_finance.sql`.
+- Screens: `/ops/logistics`, `/ops/assets`, `/ops/safety`, `/ops/incident?id=`, `/ops/finance`, plus course and project tabs for logistics, equipment, safety and budget.
+- Tests: `tests/db/60_logistics_safety`, `70_finance`.
+
+## Phase 6 delivery
+- Migration: `0008_internal_ops.sql`.
+- Screens: `/ops/development`, `/ops/initiative?id=`, `/ops/internal` (requests, SOPs, recurring tasks, meetings, decisions), `/ops/meeting?id=`; project tab "issues".
+- Tests: `tests/db/80_internal`.
+
+## Phase 7 delivery
+- Migration: `0009_control.sql`.
+- Screens: `/ops/reports`, `/ops/import`; control blocks on `/ops`; Settings tab "notifications"; attachments on task, course, project, incident, initiative and meeting pages; saved views; English toggle in the header and on the login page.
+- Server: `/api/ops/report`, `src/lib/ratelimit.ts` on every API route, security headers in `next.config.ts`.
+- Tests: `tests/db/90_control`.

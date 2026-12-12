@@ -1,4 +1,5 @@
 "use client";
+import { Attachments } from "@/components/ops/Attachments";
 import { useState } from "react";
 import Link from "next/link";
 import { Lock } from "lucide-react";
@@ -74,6 +75,7 @@ export default function IncidentPage() {
           </div>
         )}
       </div>
+      <Attachments entity="incident" id={x.id} />
       <Registry title="الإجراءات التصحيحية" table="corrective_actions" scope={{ source_type: "incident", source_id: x.id }}
         fields={CA_FIELDS.filter((f) => !["source_type", "course_id"].includes(f.key))} columns={CA_COLS.filter((c) => c.label !== "المصدر")}
         order={[{ col: "due_date", nullsFirst: false }]} defaults={{ status: "open" }} canCreate={canManage}

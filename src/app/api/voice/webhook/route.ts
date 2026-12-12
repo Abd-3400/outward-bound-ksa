@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { limit } from "@/lib/ratelimit";
 import { loadCtx } from "@/lib/journey/server/context";
 import { finishCall } from "@/lib/journey/server/calls";
 import { safeEqual } from "@/lib/journey/server/auth";
@@ -13,6 +14,7 @@ const OUTCOMES = ["confirmed", "declined", "question", "wants_human", "no_answer
  *   { "call_id": "...", "outcome": "confirmed|declined|question|wants_human|no_answer|failed", "summary": "...", "transcript": "..." }
  */
 export async function POST(req: Request) {
+  const rl = await limit(req, "voice", 120, 60); if (rl) return rl;
   const secret = process.env.VOICE_WEBHOOK_SECRET;
   const got = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   if (!secret || !got || !safeEqual(got, secret)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });

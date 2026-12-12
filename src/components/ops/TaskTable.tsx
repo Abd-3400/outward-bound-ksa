@@ -11,6 +11,7 @@ import { Badge, Field, Modal, useToast } from "@/components/ui";
 import { Spinner } from "@/components/brand";
 import { Empty, Pager, Pick, Pill, Progress, SearchBox, fmtD } from "./ui";
 import { TaskForm } from "./forms";
+import { SavedViews } from "./SavedViews";
 
 export interface TaskScope { project_id?: string; program_id?: string; course_id?: string; parent_task_id?: string; development_initiative_id?: string }
 export interface TaskFilters {
@@ -108,6 +109,7 @@ export function TaskTable({ scope = {}, initial, showContext = true, allowCreate
           {([["list", List, "قائمة"], ["board", Columns3, "لوحة"], ["calendar", CalendarDays, "تقويم"]] as const).map(([k, I, l]) => (
             <button key={k} onClick={() => setView(k)} className={`btn-sm rounded-xl px-2.5 ${view === k ? "bg-navy text-white" : "btn-ghost"}`} aria-pressed={view === k}><I className="h-4 w-4" /> {l}</button>
           ))}
+          <SavedViews page="tasks" value={f} onApply={(v) => { setF(v); setPage(0); }} />
           {ops.can("reports.export") && <button className="btn-ghost btn-sm" onClick={exportCsv}><Download className="h-4 w-4" /> CSV</button>}
           {allowCreate && ops.can("tasks.create") && <button className="btn-primary btn-sm" onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> مهمة</button>}
         </div>

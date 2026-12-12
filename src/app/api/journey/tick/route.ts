@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { limit } from "@/lib/ratelimit";
 import { loadCtx, audit } from "@/lib/journey/server/context";
 import { tick } from "@/lib/journey/server/engine";
 import { isCron, staff } from "@/lib/journey/server/auth";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 /** Runs the journey engine. Called every 10 minutes by Supabase pg_cron, or by staff ("run now"). */
 async function run(req: Request) {
   const cron = isCron(req);
+  if (!cron) { const rl = await limit(req, "journey-tick", 10, 60); if (rl) return rl; }
   const me = cron ? null : await staff(req);
   if (!cron && !me) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
   const ctx = await loadCtx();

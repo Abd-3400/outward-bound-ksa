@@ -13,6 +13,7 @@ import { flush } from "@/lib/offline";
 import { ROLE_LABELS } from "@/lib/constants";
 import type { Role } from "@/lib/types";
 import { Logo, Spinner } from "./brand";
+import { LangToggle } from "@/lib/i18n";
 
 interface NavItem { href: string; label: string; icon: ReactNode; roles: Role[] }
 
@@ -124,6 +125,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {online ? `مزامنة ${pending}` : pending ? `دون اتصال · ${pending}` : "دون اتصال"}
               </button>
             )}
+            <LangToggle className="rounded-full px-2.5 py-1 text-xs font-bold hover:bg-white/10" />
             <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-white/10" aria-label="القائمة">
               <div className="hidden text-end leading-tight sm:block">
                 <div className="text-sm font-semibold">{profile.full_name}</div>

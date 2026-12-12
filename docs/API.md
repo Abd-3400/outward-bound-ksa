@@ -34,7 +34,19 @@ The app uses Supabase's auto-generated REST API (PostgREST) through `@supabase/s
 | `decide_go_no_go` | `{ p_course, p_decision, p_reason, p_review_due?, p_override? }` | decision id |
 | `instructor_conflicts` | `{ p_instructor, p_course }` | overlapping assignments |
 
+| `initiative_progress` | `{ i }` | % |
+| `generate_recurring_tasks` | `{ p_rule, p_until }` | tasks created (`internal.manage`) |
+| `meeting_action_to_task` | `{ p_action }` | task id |
+| `ops_control_summary` | — | JSON control figures |
+| `run_notification_scan` | `{ p_force }` | notifications sent (`settings.manage`) |
+
 Errors are raised in Arabic by the database (for example "لا يمكن اعتماد مهمة مسندة إليك") and shown to the user as-is.
 
-## Server routes (field app, unchanged)
+## Server routes (operations)
+`GET /api/ops/report?type=&format=json|xlsx|csv|pdf&from=&to=&project=&department=` — needs `reports.view`, the report's own permission (finance/safety) and `reports.export` for files. Runs with the caller's RLS. Exports are audited. 30 requests/min per user.
+
+## Rate limits
+Every API route is limited through `src/lib/ratelimit.ts` (fixed window in `rate_limits`, returns 429, fails open if the DB is unreachable): ai-report 30/min per IP + 10 per 10 min per user, admin/users 20/min, reports/export 20/min, journey/action 60/min, journey/tick 10/min, voice 120/min, whatsapp 300/min.
+
+## Server routes (field app)
 `/api/ai-report`, `/api/reports/export`, `/api/whatsapp/webhook`, `/api/voice/webhook`, `/api/admin/*`. See README.

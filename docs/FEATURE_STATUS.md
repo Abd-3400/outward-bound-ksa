@@ -46,16 +46,47 @@ Legend: ✅ complete and tested · 🟡 partial · ⏳ not started (planned phas
 | Sensitive participant data in a separate table, `participants.view_sensitive` only, audited by field name | ✅ (DB tests) |
 | Field app keeps working with the tightened participant visibility | ✅ (live check) |
 
-## Later phases
-| Feature | Phase |
+## Phase 4 — Logistics, assets, safety, quality (`0006_logistics_safety.sql`)
+| Feature | Status |
 |---|---|
-| Logistics, transport, accommodation, site booking, equipment allocation | ⏳ 4 |
-| Risks, incidents (restricted), emergency plans | ⏳ 5 |
-| Budgets, expenses, approvals, variance | ⏳ 5 |
-| Development initiatives, SOPs, internal requests, recurring tasks, meetings, decisions, issues | ⏳ 6 |
-| Excel/PDF reports, import with preview, notification rules, English UI, rate limiting, attachments | ⏳ 7 |
+| Suppliers, sites, logistics requirements (transport, accommodation, catering, site booking) per course | ✅ |
+| Assets register linked to the field equipment module; course equipment allocation with issue/return and overlap checks | ✅ (DB tests) |
+| Maintenance records; assets under maintenance cannot be allocated | ✅ (DB tests) |
+| Risk assessments (likelihood × impact), emergency plans per course | ✅ |
+| Incidents with restricted visibility (`incidents.view_restricted`), corrective actions, lessons learned, quality checks | ✅ (DB tests) |
 
-## Acceptance tests (spec §14) covered so far
+## Phase 5 — Finance (`0007_finance.sql`)
+| Feature | Status |
+|---|---|
+| Budgets and budget lines by cost category, per project/course/initiative | ✅ |
+| Purchase requests, commitments, expenses; approval with separation of duties (no self-approval) | ✅ (DB tests) |
+| Variance (planned / committed / actual), budget alerts at thresholds | ✅ (DB tests) |
+| Financial closure gate before project closing | ✅ (DB tests) |
+
+## Phase 6 — Internal operations (`0008_internal_ops.sql`)
+| Feature | Status |
+|---|---|
+| Development initiatives (9 areas), linked tasks/budgets/expenses, deliverables with independent approval, completion gate | ✅ (DB tests) |
+| SOP register: versions, independent approval, publish supersedes the old version, approved docs immutable | ✅ (DB tests) |
+| Internal requests between departments, routed to department managers, resolution required | ✅ (DB tests) |
+| Recurring task rules; next occurrence generated on completion, no duplicates | ✅ (DB tests) |
+| Meetings (minutes required when held), actions → tasks with status sync | ✅ (DB tests) |
+| Issues with escalation, decisions (immutable once decided), change requests (independent approval) | ✅ (DB tests) |
+
+## Phase 7 — Control, reporting, hardening (`0009_control.sql`)
+| Feature | Status |
+|---|---|
+| Control dashboard (`ops_control_summary`): safety, finance, development, internal — each gated by permission | ✅ |
+| 9 operations reports with filters; Excel / CSV / PDF export via `/api/ops/report` (permission-checked, audited) | ✅ (live) |
+| Notification rules (9, in-app) and a daily scan via pg_cron at 04:10 UTC; manual "run now" in Settings | ✅ (DB tests) |
+| Attachments: private bucket, type/size checks, visibility follows the parent record | ✅ (DB tests + live) |
+| Saved views (own or shared) on Task Center and registries | ✅ |
+| Import with preview and validation (clients, suppliers, sites, assets, items) from CSV/Excel; import log | ✅ (live) |
+| English UI toggle (LTR); static strings translated, some composite/dynamic strings stay Arabic | ✅ partial |
+| Rate limiting on all server routes; security headers | ✅ (live) |
+| External email/SMS notifications | ❌ needs a provider integration |
+
+## Acceptance tests (spec §14)
 Scenarios covered by `tests/db/*.test.sql`:
 - Client → project → programs → courses.
 - Task generation without duplicates.
@@ -69,3 +100,11 @@ Scenarios covered by `tests/db/*.test.sql`:
 - Readiness % calculation (test 9), GO blocked by an open critical item (test 10), the decision recorded with maker, date and reason (test 11), participants and instructors added and linked to a course (test 12).
 
 They were also exercised end to end on the live site with a browser.
+
+Tests 13–25:
+- 13 equipment allocation and return, 14 risk + incident + corrective action — `60_logistics_safety`.
+- 15 budget, lines, commitment, expense; 16 variance; 17 closing a course while the project stays open; 18 closing the project after its requirements — `20_delivery`, `70_finance`.
+- 19 development initiative with linked tasks, 20 recurring task and its next occurrence, 21 meeting with decisions and follow-up tasks — `80_internal`.
+- 22 permissions at the API level, 23 sensitive data hidden from unauthorised users — every test file calls the database as different users (RLS); `/api/ops/report` re-checks permissions.
+- 24 Excel/CSV export of permitted data only — reports run with the caller's RLS (live check).
+- 25 search, filters and paging — server-side paging and indexes; checked live.

@@ -1,4 +1,5 @@
 "use client";
+import { Attachments } from "@/components/ops/Attachments";
 import { sb } from "@/lib/supabase";
 import { useQueryParam } from "@/lib/hooks";
 import { useLoad, useOps } from "@/lib/ops/data";
@@ -48,6 +49,7 @@ export default function MeetingPage() {
         actions={(r, c) => !r.task_id && organizer && ops.can("tasks.create") && !["done", "cancelled"].includes(String(r.status))
           ? <button className="btn-ghost btn-sm" onClick={() => toTask(r, c.reload)}>تحويل إلى مهمة</button> : null}
         addLabel="إجراء" empty="لا توجد إجراءات" />
+      <Attachments entity="meeting" id={String(x.id)} />
       <DecisionsPanel title="القرارات" rel={{ type: "meeting", id: String(x.id) }} />
     </div>
   );

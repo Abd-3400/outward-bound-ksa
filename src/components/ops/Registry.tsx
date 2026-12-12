@@ -13,6 +13,7 @@ import type { Tone } from "@/lib/ops/labels";
 import { Field, Modal, useToast } from "@/components/ui";
 import { Spinner } from "@/components/brand";
 import { Confirm, Empty, Pager, Pick, Pill, SearchBox } from "./ui";
+import { SavedViews } from "./SavedViews";
 
 export type Opt = Record<string, { label: string; tone?: Tone }>;
 export type Row = Record<string, unknown> & { id?: string };
@@ -40,6 +41,8 @@ export interface RegistryProps {
   onSaved?: (id: string | undefined) => void; deps?: unknown[];
   /** primary key column (default id) */
   idKey?: string;
+  /** offer named, saveable filter sets (stored per user in saved_views) */
+  savedViews?: boolean;
 }
 
 const val = (v: unknown) => (v == null ? "" : String(v));
@@ -193,6 +196,7 @@ export function Registry(p: RegistryProps) {
             {Object.entries(p.statusMap).map(([k, o]) => <option key={k} value={k}>{o.label}</option>)}
           </select>
         )}
+        {p.savedViews && <SavedViews page={p.table} value={{ q, status, extra }} onApply={(v) => { setQ(v.q); setStatus(v.status); setExtra(v.extra); setPage(0); }} />}
         {p.extraFilter && (
           <select aria-label={p.extraFilter.label} className="input w-auto" value={extra} onChange={(e) => { setExtra(e.target.value); setPage(0); }}>
             <option value="">{p.extraFilter.label}: الكل</option>

@@ -42,13 +42,13 @@ Decisions taken where the master prompt left a choice open or where it conflicte
     - A rejected task returns to "in progress".
 12. **Sensitive data.**
     - The project budget is readable only by `finance.view` holders and editable only by `finance.manage` holders. The column itself is not granted to app users; `projects_v` masks it.
-    - Participant emergency/requirement data follows the same pattern (Phase 3). Incident data will too (Phase 5).
+    - Participant emergency/requirement data follows the same pattern (Phase 3). Incident details do too (`incidents.view_restricted`).
 13. **Soft delete.**
     - Clients, projects, programs, courses and tasks use `deleted_at`.
     - Soft-deleting a task requires `tasks.delete`.
     - A client with projects cannot be deleted; it should be made inactive.
 14. **Online-only.** The ops module needs a connection. Only the field app is offline-first, because ops work happens in the office.
-15. **Language.** Arabic is complete. Every reference table has `name_en`, but the English UI switch is Phase 7.
+15. **Language.** Arabic is complete. Every reference table has `name_en`, The English switch (header and login page) translates the interface in the browser from `src/lib/i18n/en.json`; data entered in Arabic stays Arabic, and a few composite strings may not translate.
 16. **Statuses and priorities** are fixed lists (check constraints). Changing them is a migration, not a setting. This keeps the lifecycle gates trustworthy.
 17. **Seed data.**
     - Only reference data is seeded: 14 departments, 30 job titles, 9 roles, 41 permissions, about 80 standard task templates and one organization row.
@@ -61,3 +61,6 @@ Decisions taken where the master prompt left a choice open or where it conflicte
 23. **Sensitive participant data** lives in its own table and is visible only with `participants.view_sensitive`. The audit records which fields changed, never the values.
 24. **Instructor conflicts.** Overlapping proposed assignments are shown as warnings. Confirming an overlapping assignment, or assigning an inactive or unavailable instructor, is rejected.
 25. **Scope split.** The spec's Phase 3 also lists sites, logistics, equipment and safety registers. They are delivered in Phases 4 and 5.
+26. **Notifications.** Notification rules send in-app notifications only. Email/SMS needs a provider (not configured). The daily scan runs at 04:10 UTC (07:10 KSA).
+27. **Attachments.** Max 10 MB; PDF, images, Office documents, CSV and text. Files are private and opened through short-lived signed links.
+28. **Import.** Supported for reference data (clients, suppliers, sites, assets, items). Projects, courses and people are created in the app so that their rules and links are applied.

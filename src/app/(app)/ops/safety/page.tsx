@@ -23,7 +23,7 @@ export default function SafetyPage() {
     <div className="space-y-4">
       <PageHeader title="السلامة والجودة" subtitle="سجل المخاطر، الحوادث (مقيدة)، الإجراءات التصحيحية، الدروس المستفادة، فحوصات الجودة" />
       <Tabs value={t} onChange={setT} tabs={[{ key: "risks", label: "سجل المخاطر" }, { key: "incidents", label: "الحوادث" }, { key: "actions", label: "الإجراءات التصحيحية" }, { key: "lessons", label: "الدروس المستفادة" }, { key: "quality", label: "فحوصات الجودة" }]} />
-      {t === "risks" && <Registry table="risk_assessments" view="risk_register_v" fields={RISK_FIELDS} columns={RISK_COLS} order={[{ col: "risk_score", asc: false }]}
+      {t === "risks" && <Registry savedViews table="risk_assessments" view="risk_register_v" fields={RISK_FIELDS} columns={RISK_COLS} order={[{ col: "risk_score", asc: false }]}
         statusKey="status" statusMap={RISK_STATUS} search={["activity_name", "hazard", "risk_code"]} extraFilter={{ key: "risk_level", label: "المستوى", options: { high: { label: "مرتفع" }, medium: { label: "متوسط" }, low: { label: "منخفض" } } }}
         defaults={{ status: "draft", likelihood: "3", severity: "3" }} canCreate={sm} canEdit={sm} canDelete={(r: Row) => sm && r.status === "draft"} addLabel="تقييم خطر" empty="لا توجد تقييمات مخاطر" />}
       {t === "incidents" && <Registry table="incidents" fields={incidentFields(false)} columns={[...INCIDENT_COLS.slice(0, 1), { label: "الكورس", render: (r, x) => <span className="text-xs">{x.ref("course_id", r.course_id)}</span> }, ...INCIDENT_COLS.slice(1)]}

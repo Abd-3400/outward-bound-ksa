@@ -16,7 +16,7 @@ export default function DevelopmentPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="مركز التطوير" subtitle="مبادرات التطوير الداخلي: العمليات، البرامج، المدربون، السلامة، المواقع، الأصول، الجودة، المؤشرات والتقنية" />
-      <Registry table="development_initiatives" view="initiatives_v" fields={INIT_FIELDS} columns={INIT_COLS} softDelete order={[{ col: "target_date", nullsFirst: false }]}
+      <Registry table="development_initiatives" view="initiatives_v" fields={INIT_FIELDS} columns={INIT_COLS} savedViews softDelete order={[{ col: "target_date", nullsFirst: false }]}
         statusKey="status" statusMap={INIT_STATUS} extraFilter={{ key: "development_area", label: "المجال", options: DEV_AREA }} search={["title", "initiative_code", "objective"]}
         defaults={{ development_area: "PROCESS", priority: "medium", status: "backlog", progress_method: "tasks" }}
         canCreate={manage} canEdit={(r: Row) => manage || r.owner_user_id === me} canDelete={manage}

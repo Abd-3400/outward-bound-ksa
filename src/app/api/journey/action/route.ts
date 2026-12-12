@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { limit } from "@/lib/ratelimit";
 import { loadCtx, audit, render } from "@/lib/journey/server/context";
 import { staff } from "@/lib/journey/server/auth";
 import { sendWhatsApp, logEvent } from "@/lib/journey/server/messaging";
@@ -42,6 +43,7 @@ type Body = {
 };
 
 export async function POST(req: Request) {
+  const rl = await limit(req, "journey-action", 60, 60); if (rl) return rl;
   const me = await staff(req);
   if (!me) return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
   const b = (await req.json().catch(() => ({}))) as Body;

@@ -1,4 +1,5 @@
 "use client";
+import { LangToggle } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogIn } from "lucide-react";
@@ -57,6 +58,7 @@ export default function LoginPage() {
             دخول
           </button>
           <p className="text-center text-xs text-muted">بعد أول دخول يعمل التطبيق حتى بدون تغطية 🏕️</p>
+          <div className="text-center"><LangToggle className="text-xs font-semibold text-navy underline" /></div>
         </form>
 
         <div className="mt-6 flex flex-wrap justify-center gap-2">

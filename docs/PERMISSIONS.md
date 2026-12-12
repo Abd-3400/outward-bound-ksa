@@ -23,13 +23,15 @@ Permissions are `module.action` keys. Roles get default sets, and an admin can c
 | templates.view / manage | Task templates (manage = edit, copy, sync) |
 | reports.view / export | Reports; CSV export (exports are audited) |
 | finance.view / manage / approve | Budgets (view masks the project budget; manage sets it) |
-| safety.view / manage, incidents.view_restricted | Safety (Phase 5) |
+| safety.view / manage, incidents.view_restricted | Safety, risks, incidents (restricted details need view_restricted) |
 | readiness.manage / decide | Readiness items / GO-NO-GO decision; decide also allows marking critical items N/A |
 | readiness.override | Record GO despite open critical items, only if org policy allows, with written justification |
 | participants.view / manage | Participant profiles, enrolment, groups, attendance |
 | participants.view_sensitive | Emergency contact and relevant requirements (separate table, audited) |
 | instructors.view / manage | Instructor profiles and course assignments |
-| development.view / manage, internal.manage | Internal operations (Phase 6) |
+| development.view / manage, internal.manage | Initiatives, deliverables approval / internal requests, recurring rules |
+| decisions.decide | Decide on decisions (or the decision owner) |
+| sops.approve | Approve SOPs (not the author) |
 
 ## Default role sets
 

@@ -96,7 +96,24 @@ Key rules:
 - Views (security invoker): `course_readiness_v`, `course_participants_v`, `course_instructors_v`.
 - RLS: readiness follows course visibility and the item owner; decisions are read-only; sensitive data needs `participants.view_sensitive`. The `participants` read policy was tightened to field staff of the course, or `participants.view` plus course visibility.
 
-## Designed for later phases
-- `tasks.workstream` and `tasks.development_initiative_id` are ready for Phase 6. The FK is added when `development_initiatives` lands.
-- `client_requirements.evidence_attachment_id` is ready for attachments (Phase 7).
+## Tables added in 0006 (logistics, assets, safety)
+`suppliers`, `logistics_requirements`, `assets`, `course_equipment_allocations`, `maintenance_records`, `risk_categories`, `incident_types`, `risk_assessments`, `emergency_plans`, `incidents` (restricted), `corrective_actions`, `lessons_learned`, `quality_checks`. Views: `assets_v`, `course_allocations_v`, `risk_register_v`, `course_ops_summary_v`.
+
+## Tables added in 0007 (finance)
+`cost_categories`, `budgets`, `budget_lines`, `purchase_requests`, `financial_commitments`, `expenses`, `financial_closures`. Views: `commitments_v`, `budget_lines_v`. Approvals are by a different user than the requester.
+
+## Tables added in 0008 (internal operations)
+`development_areas`, `development_initiatives`, `development_deliverables`, `sop_documents`, `internal_requests`, `recurring_task_rules` (+ `tasks.recurring_rule_id`, unique per due date), `meetings`, `meeting_actions`, `issues`, `decisions`, `change_requests`. FKs to `development_initiatives` from tasks, budgets, purchase requests, commitments and expenses. Views: `initiatives_v`, `sop_register_v`, `recurring_rules_v`; `tasks_v` recreated with initiative columns.
+
+## Tables added in 0009 (control)
+- `notification_rules` (9 keys) + `run_notification_scan()`; pg_cron job `ops-notification-scan` daily 04:10 UTC. Dedupe keys are per day/week.
+- `saved_views` (owner, or shared).
+- `attachments` + private storage bucket `ops-attachments` (10 MB, allowed MIME list). Read access follows `can_see_entity(type, id)`.
+- `rate_limits` + `rate_limit_hit()` (service role only, used by API routes).
+- `import_logs`.
+- `ops_control_summary()` returns the dashboard control figures, each section gated by permission.
+
+## Notes on earlier placeholders
+- `tasks.workstream` and `tasks.development_initiative_id` now have their FK (0008).
+- `client_requirements.evidence_attachment_id` can point to a row in `attachments`.
 - Finance, safety, incident and participant-sensitive permissions are already seeded and mapped to roles.

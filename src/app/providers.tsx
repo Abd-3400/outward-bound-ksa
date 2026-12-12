@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { AuthProvider } from "@/lib/auth";
 import { ToastProvider } from "@/components/ui";
+import { I18nRuntime } from "@/lib/i18n";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
@@ -12,6 +13,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
       <ToastProvider>{children}</ToastProvider>
+      <I18nRuntime />
     </AuthProvider>
   );
 }
