@@ -8,3 +8,4 @@ next-env.d.ts
 demo-credentials*.txt
 *.local.txt
 tour-samples/
+tour-video/

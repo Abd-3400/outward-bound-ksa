@@ -180,6 +180,10 @@ Projects → programs → courses, departments and roles, task templates, the Ta
   - `npm run test:unit` runs the unit tests.
   - `E2E_URL=… E2E_EMAIL=… E2E_PASSWORD=… npm run test:e2e` opens every screen of the live site on desktop and phone (needs Playwright). Credentials come from the environment only.
 
+### Guided tour (جولة تعريفية)
+- Each role has a voiced tour (`src/lib/tour/tours.ts`). It is offered once after the first login and is always in the menu.
+- Narration: `public/tour/<tour>-<step>.mp3`, recorded with ElevenLabs. `src/lib/tour/audio.json` holds a hash of each step's text: if you edit a step, its old recording is skipped and the device's Arabic voice reads it until you regenerate the audio.
+
 ## Roles at a glance
 
 | | Admin | Warehouse | Trainer | Bus supervisor | Coordinator |
