@@ -100,7 +100,7 @@ export function Kpi({ label, value, href, tone = "navy", hint }: { label: string
   const color = { navy: "text-navy", forest: "text-forest", desert: "text-desert", danger: "text-danger", muted: "text-muted", warn: "text-warn" }[tone];
   const body = (
     <>
-      <div className={`text-2xl font-bold tabular-nums ${color}`}>{value}</div>
+      <div className={`whitespace-nowrap text-xl font-bold tabular-nums md:text-2xl ${color}`}>{value}</div>
       <div className="text-xs text-muted">{label}</div>
       {hint && <div className="mt-0.5 text-[11px] text-muted">{hint}</div>}
     </>

@@ -14,8 +14,12 @@ import { CourseForm, ProgramForm, ProjectForm } from "@/components/ops/forms";
 import { TaskTable } from "@/components/ops/TaskTable";
 import { SubList } from "@/components/ops/SubList";
 import { ActivityLog } from "@/components/ops/ActivityLog";
+import { FinancePanel } from "@/components/ops/finance";
+import { Registry } from "@/components/ops/Registry";
+import { RISK_COLS, RISK_FIELDS } from "@/components/ops/defs4";
+import { RISK_STATUS } from "@/lib/ops/labels";
 
-type Tab = "overview" | "structure" | "tasks" | "milestones" | "deliverables" | "requirements" | "activity";
+type Tab = "overview" | "structure" | "tasks" | "milestones" | "deliverables" | "requirements" | "finance" | "risks" | "activity";
 
 export default function ProjectPage() {
   const id = useQueryParam("id");
@@ -58,7 +62,7 @@ export default function ProjectPage() {
       <Tabs value={tab} onChange={setTab} tabs={[
         { key: "overview", label: "نظرة عامة" }, { key: "structure", label: "البرامج والكورسات", count: (progs.data?.length ?? 0) + (courses.data?.length ?? 0) },
         { key: "tasks", label: "المهام", count: x.open_tasks }, { key: "milestones", label: "المراحل" }, { key: "deliverables", label: "المخرجات" },
-        { key: "requirements", label: "متطلبات العميل" }, { key: "activity", label: "سجل النشاط" },
+        { key: "requirements", label: "متطلبات العميل" }, { key: "finance", label: "المالية" }, { key: "risks", label: "المخاطر" }, { key: "activity", label: "سجل النشاط" },
       ]} />
 
       {tab === "overview" && (
@@ -119,6 +123,9 @@ export default function ProjectPage() {
       {tab === "milestones" && <SubList kind="milestones" projectId={x.id} canEdit={ops.can("projects.edit")} />}
       {tab === "deliverables" && <SubList kind="deliverables" projectId={x.id} canEdit={ops.can("projects.edit")} canApprove={ops.can("projects.approve")} />}
       {tab === "requirements" && <SubList kind="requirements" projectId={x.id} canEdit={ops.can("projects.edit")} />}
+      {tab === "finance" && <FinancePanel projectId={x.id} />}
+      {tab === "risks" && <Registry table="risk_assessments" view="risk_register_v" scope={{ project_id: x.id }} fields={RISK_FIELDS} columns={RISK_COLS} order={[{ col: "risk_score", asc: false }]}
+        statusKey="status" statusMap={RISK_STATUS} defaults={{ status: "draft", likelihood: "3", severity: "3" }} canCreate={ops.can("safety.manage")} canEdit={ops.can("safety.manage")} addLabel="تقييم خطر" empty="لا توجد مخاطر مسجلة لهذا المشروع" />}
       {tab === "activity" && <ActivityLog projectId={x.id} />}
 
       {editing && <ProjectForm value={x} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); reload(); }} />}

@@ -20,12 +20,13 @@ import { Instructors } from "@/components/ops/course/Instructors";
 import { Logistics } from "@/components/ops/course/Logistics";
 import { Equipment } from "@/components/ops/course/Equipment";
 import { Safety } from "@/components/ops/course/Safety";
+import { FinancePanel } from "@/components/ops/finance";
 
 type C = OpsCourse & { projects: { id: string; project_code: string; project_name: string } | null; programs: { id: string; name: string; program_code: string } | null; sites: { name: string } | null };
 
 /** Manual moves around the GO decision. GO / NO-GO themselves are recorded in the decision tab; the database enforces every gate. */
 const AFTER_GO: Partial<Record<CourseLifecycle, CourseLifecycle[]>> = { go: ["in_progress", "cancelled"], in_progress: ["completed"], completed: ["closed"], cancelled: ["closed"], no_go: ["preparation", "cancelled"], readiness_review: ["ready", "preparation", "cancelled"], ready: ["readiness_review", "cancelled"] };
-type Tab = "overview" | "readiness" | "decision" | "participants" | "instructors" | "logistics" | "equipment" | "safety" | "tasks" | "activity";
+type Tab = "overview" | "readiness" | "decision" | "participants" | "instructors" | "logistics" | "equipment" | "safety" | "finance" | "tasks" | "activity";
 
 export default function CoursePage() {
   const id = useQueryParam("id");
@@ -76,7 +77,7 @@ export default function CoursePage() {
         {["readiness_review", "ready", "preparation", "no_go"].includes(x.lifecycle_status) && ops.can("readiness.decide") && <button className="btn-ghost btn-sm" onClick={() => setTab("decision")}>قرار GO/NO-GO ←</button>}
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[{ key: "overview", label: "نظرة عامة" }, { key: "readiness", label: `الجاهزية ${x.readiness_percentage}%` }, { key: "decision", label: "قرار GO/NO-GO" },
-        { key: "participants", label: "المشاركون" }, { key: "instructors", label: "المدربون" }, { key: "logistics", label: "الموقع واللوجستيات" }, { key: "equipment", label: "المعدات" }, { key: "safety", label: "السلامة" }, { key: "tasks", label: "المهام", count: open.length }, { key: "activity", label: "سجل النشاط" }]} />
+        { key: "participants", label: "المشاركون" }, { key: "instructors", label: "المدربون" }, { key: "logistics", label: "الموقع واللوجستيات" }, { key: "equipment", label: "المعدات" }, { key: "safety", label: "السلامة" }, { key: "finance", label: "المالية" }, { key: "tasks", label: "المهام", count: open.length }, { key: "activity", label: "سجل النشاط" }]} />
       {tab === "overview" && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -103,6 +104,7 @@ export default function CoursePage() {
       {tab === "logistics" && <Logistics course={x} />}
       {tab === "equipment" && <Equipment course={x} />}
       {tab === "safety" && <Safety courseId={x.id} />}
+      {tab === "finance" && <FinancePanel courseId={x.id} projectId={x.project_id} />}
       {tab === "tasks" && <TaskTable scope={{ project_id: x.project_id ?? undefined, program_id: x.program_id ?? undefined, course_id: x.id }} showContext={false} allowCreate={!!x.project_id} />}
       {tab === "activity" && <ActivityLog courseId={x.id} />}
       {editing && <CourseForm value={x} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); reload(); }} />}

@@ -42,6 +42,8 @@ function OrgTab() {
   if (!f) return <Spinner />;
   const rules = ((f.settings_json ?? {}) as { go_rules?: { min_readiness?: number; allow_safety_override?: boolean } }).go_rules ?? {};
   const setRules = (patch: Record<string, unknown>) => setF({ ...f, settings_json: { ...(f.settings_json ?? {}), go_rules: { ...rules, ...patch } } });
+  const fin = ((f.settings_json ?? {}) as { finance_rules?: { alert_pct?: number; separation_of_duties?: boolean } }).finance_rules ?? {};
+  const setFin = (patch: Record<string, unknown>) => setF({ ...f, settings_json: { ...(f.settings_json ?? {}), finance_rules: { ...fin, ...patch } } });
   const save = async () => {
     const { error } = await sb().from("organizations").update({ name: f.name, legal_name: f.legal_name, logo_url: f.logo_url, timezone: f.timezone, default_currency: f.default_currency, default_locale: f.default_locale, settings_json: f.settings_json }).eq("id", f.id!);
     toast(error ? error.message : "تم الحفظ ✓", error ? "err" : undefined);
@@ -62,6 +64,13 @@ function OrgTab() {
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="الحد الأدنى لنسبة الجاهزية %"><input type="number" min={0} max={100} className="input" value={Number(rules.min_readiness ?? 0)} onChange={(e) => setRules({ min_readiness: Math.max(0, Math.min(100, Number(e.target.value))) })} /></Field>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!rules.allow_safety_override} onChange={(e) => setRules({ allow_safety_override: e.target.checked })} /> السماح باستثناء موثق (لمن يملك صلاحية الاستثناء فقط)</label>
+        </div>
+      </div>
+      <div className="rounded-2xl border border-sand p-3">
+        <h3 className="mb-2 text-sm font-bold">القواعد المالية</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="تنبيه الميزانية عند استخدام %" hint="الالتزامات + الفعلي مقارنة بالمعتمد"><input type="number" min={1} max={100} className="input" value={Number(fin.alert_pct ?? 90)} onChange={(e) => setFin({ alert_pct: Math.max(1, Math.min(100, Number(e.target.value))) })} /></Field>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={fin.separation_of_duties !== false} onChange={(e) => setFin({ separation_of_duties: e.target.checked })} /> فصل المهام: لا يعتمد المستخدم ميزانية أو مصروفًا قدّمه بنفسه</label>
         </div>
       </div>
       <button className="btn-primary" onClick={save}><Save className="h-4 w-4" /> حفظ</button>

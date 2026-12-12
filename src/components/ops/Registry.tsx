@@ -38,6 +38,8 @@ export interface RegistryProps {
   /** Return an error message to stop saving, or the payload to send. */
   prepare?: (payload: Row, editing: Row) => Row | string;
   onSaved?: (id: string | undefined) => void; deps?: unknown[];
+  /** primary key column (default id) */
+  idKey?: string;
 }
 
 const val = (v: unknown) => (v == null ? "" : String(v));
@@ -133,6 +135,8 @@ export function Registry(p: RegistryProps) {
   const [busy, setBusy] = useState(false);
   const maps = useRefMaps(p.fields);
   const size = p.pageSize ?? 25;
+  const ik = p.idKey ?? "id";
+  const rid = (r: Row) => r[ik] as string;
   const scopeKey = JSON.stringify(p.scope ?? {});
   const list = useLoad<Row[]>(() => {
     let x = sb().from(p.view ?? p.table).select(p.select ?? "*", { count: "exact" });
@@ -160,18 +164,19 @@ export function Registry(p: RegistryProps) {
     const prepared = p.prepare ? p.prepare(base, edit) : base;
     if (typeof prepared === "string") return toast(prepared, "warn");
     const payload: Row = { ...prepared };
-    if (!edit.id) for (const [c, v] of Object.entries(p.scope ?? {})) if (v != null) payload[c] = v;
+    if (edit.__orig == null) for (const [c, v] of Object.entries(p.scope ?? {})) if (v != null) payload[c] = v;
     setBusy(true);
-    const r = edit.id ? await sb().from(p.table).update(payload).eq("id", edit.id).select("id").maybeSingle()
-                      : await sb().from(p.table).insert(payload).select("id").maybeSingle();
+    const isEdit = edit.__orig != null;
+    const r = isEdit ? await sb().from(p.table).update(payload).eq(ik, edit.__orig as string).select(ik).maybeSingle()
+                     : await sb().from(p.table).insert(payload).select(ik).maybeSingle();
     setBusy(false);
     if (r.error) return toast(r.error.message, "err");
-    if (edit.id && !r.data) return toast("لم يُحفظ التعديل — ليست لديك صلاحية على هذا السجل", "err");
-    setEdit(null); toast("تم الحفظ ✓"); void list.reload(); p.onSaved?.((r.data as Row | null)?.id as string | undefined);
+    if (isEdit && !r.data) return toast("لم يُحفظ التعديل — ليست لديك صلاحية على هذا السجل", "err");
+    setEdit(null); toast("تم الحفظ ✓"); void list.reload(); p.onSaved?.((r.data as Row | null)?.[ik] as string | undefined);
   };
   const remove = async (r: Row) => {
-    const res = p.softDelete ? await sb().from(p.table).update({ deleted_at: new Date().toISOString() }).eq("id", r.id!).select("id")
-                             : await sb().from(p.table).delete().eq("id", r.id!).select("id");
+    const res = p.softDelete ? await sb().from(p.table).update({ deleted_at: new Date().toISOString() }).eq(ik, rid(r)).select(ik)
+                             : await sb().from(p.table).delete().eq(ik, rid(r)).select(ik);
     if (res.error) return toast(res.error.message, "err");
     if (!res.data?.length) return toast("لم يُحذف — ليست لديك صلاحية", "err");
     toast("تم الحذف"); void list.reload();
@@ -204,7 +209,7 @@ export function Registry(p: RegistryProps) {
             <thead className="bg-sand-light/60 text-xs text-muted"><tr>{p.columns.map((c) => <th key={c.label} className="p-2 text-start font-semibold">{c.label}</th>)}<th className="p-2" /></tr></thead>
             <tbody className="divide-y divide-sand">
               {list.data.map((r) => (
-                <tr key={String(r.id)} className="align-top hover:bg-sand-light/30">
+                <tr key={String(rid(r))} className="align-top hover:bg-sand-light/30">
                   {p.columns.map((c, i) => (
                     <td key={c.label} className={`p-2 ${c.className ?? ""}`}>
                       {i === 0 && p.rowHref ? <Link className="font-semibold text-navy hover:underline" href={p.rowHref(r)}>{c.render(r, ctx)}</Link> : c.render(r, ctx)}
@@ -212,7 +217,7 @@ export function Registry(p: RegistryProps) {
                   ))}
                   <td className="whitespace-nowrap p-2 text-end">
                     {p.actions?.(r, ctx)}
-                    {allowed(p.canEdit, r) && <button className="btn-ghost btn-sm" onClick={() => setEdit({ ...r })}>تعديل</button>}
+                    {allowed(p.canEdit, r) && <button className="btn-ghost btn-sm" onClick={() => setEdit({ ...r, __orig: rid(r) })}>تعديل</button>}
                     {allowed(p.canDelete, r) && <Confirm label="حذف" message="حذف هذا السجل؟" onConfirm={() => remove(r)} />}
                   </td>
                 </tr>
@@ -222,9 +227,9 @@ export function Registry(p: RegistryProps) {
           <Pager page={page} count={list.count} onPage={setPage} size={size} />
         </div>
       )}
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? "تعديل" : p.addLabel ?? "إضافة"}
+      <Modal open={!!edit} onClose={() => setEdit(null)}  title={edit?.__orig != null ? "تعديل" : p.addLabel ?? "إضافة"}
         footer={<><button className="btn-primary flex-1" disabled={busy} onClick={save}>{busy ? "جارٍ الحفظ…" : "حفظ"}</button><button className="btn-ghost" onClick={() => setEdit(null)}>إلغاء</button></>}>
-        {edit && <FormFields fields={p.fields} value={edit} onChange={setEdit} maps={maps} editing={!!edit.id} />}
+        {edit && <FormFields fields={p.fields} value={edit} onChange={setEdit} maps={maps} editing={edit.__orig != null} />}
       </Modal>
     </div>
   );

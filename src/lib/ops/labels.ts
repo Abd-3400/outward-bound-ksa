@@ -150,3 +150,11 @@ export const QC_TYPE = o({ course_delivery: ["تنفيذ الكورس"], site: [
 export const QC_RESULT = o({ pass: ["مطابق", "forest"], minor_findings: ["ملاحظات بسيطة", "warn"], major_findings: ["ملاحظات جوهرية", "danger"], fail: ["غير مطابق", "danger"] });
 export const LIKERT5 = o({ "1": ["1 — نادر/طفيف"], "2": ["2"], "3": ["3 — محتمل/متوسط"], "4": ["4"], "5": ["5 — شبه مؤكد/كارثي"] });
 export const riskLevel = (score: number | null | undefined) => (score == null ? null : score >= 15 ? "high" : score >= 8 ? "medium" : "low");
+
+// ------------------------------------------------------------------ Phase 5: finance
+export const BUDGET_STATUS = o({ draft: ["مسودة", "muted"], submitted: ["بانتظار الاعتماد", "warn"], approved: ["معتمدة", "forest"], rejected: ["مرفوضة", "danger"], superseded: ["إصدار سابق", "muted"], closed: ["مغلقة", "navy"] });
+export const APPROVAL = o({ draft: ["مسودة", "muted"], submitted: ["بانتظار الاعتماد", "warn"], approved: ["معتمد", "forest"], rejected: ["مرفوض", "danger"], cancelled: ["ملغى", "muted"] });
+export const PR_STATUS = o({ open: ["مفتوح", "navy"], ordered: ["تم الطلب", "desert"], received: ["تم الاستلام", "forest"], closed: ["مغلق", "muted"], cancelled: ["ملغى", "muted"] });
+export const COMMIT_STATUS = o({ open: ["قائم", "warn"], partially_invoiced: ["مفوتر جزئيًا", "desert"], fulfilled: ["مكتمل", "forest"], cancelled: ["ملغى", "muted"] });
+export const PAYMENT = o({ unpaid: ["غير مدفوع", "warn"], partially_paid: ["مدفوع جزئيًا", "desert"], paid: ["مدفوع", "forest"] });
+export const CURRENCY = o({ SAR: ["ريال سعودي SAR"], USD: ["دولار USD"], EUR: ["يورو EUR"], AED: ["درهم AED"], GBP: ["جنيه GBP"] });
