@@ -16,8 +16,8 @@ export default function ClientsPage() {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(0);
   const [edit, setEdit] = useState<Partial<Client> | null>(null);
-  const list = useLoad<(Client & { projects: { count: number }[] })[]>(() => {
-    let x = sb().from("clients").select("*, projects(count)", { count: "exact" }).is("deleted_at", null).order("name").range(...range(page));
+  const list = useLoad<(Client & { projects: { id: string }[] })[]>(() => {
+    let x = sb().from("clients").select("*, projects(id)", { count: "exact" }).is("deleted_at", null).order("name").range(...range(page));
     if (q.trim()) x = x.or(`name.ilike.${likeQ(q)},client_code.ilike.${likeQ(q)},contact_person.ilike.${likeQ(q)}`);
     return x;
   }, [q, page]);
@@ -29,8 +29,8 @@ export default function ClientsPage() {
     if (error) return toast(error.message.includes("clients_name_uq") ? "يوجد عميل بهذا الاسم" : error.message, "err");
     setEdit(null); toast("تم الحفظ ✓"); void list.reload();
   };
-  const remove = async (c: Client & { projects: { count: number }[] }) => {
-    if (c.projects?.[0]?.count) return toast("لا يمكن حذف عميل مرتبط بمشاريع؛ اجعله غير نشط", "warn");
+  const remove = async (c: Client & { projects: { id: string }[] }) => {
+    if (c.projects?.length) return toast("لا يمكن حذف عميل مرتبط بمشاريع؛ اجعله غير نشط", "warn");
     const { error } = await sb().from("clients").update({ deleted_at: new Date().toISOString() }).eq("id", c.id);
     if (error) return toast(error.message, "err");
     void list.reload();
@@ -53,7 +53,7 @@ export default function ClientsPage() {
                   <td className="p-3 font-mono text-xs" dir="ltr">{c.client_code}</td>
                   <td className="p-3 font-semibold">{c.name}</td>
                   <td className="p-3 text-xs">{c.contact_person ?? "—"}<div className="text-muted" dir="ltr">{[c.email, c.phone].filter(Boolean).join(" · ")}</div></td>
-                  <td className="p-3 text-center"><Link className="text-navy underline" href={`/ops/projects?client=${c.id}`}>{c.projects?.[0]?.count ?? 0}</Link></td>
+                  <td className="p-3 text-center"><Link className="text-navy underline" href={`/ops/projects?client=${c.id}`}>{c.projects?.length ?? 0}</Link></td>
                   <td className="p-3 text-center"><Badge tone={c.status === "active" ? "forest" : "muted"}>{SIMPLE_STATUS[c.status]}</Badge></td>
                   <td className="p-3">
                     <div className="flex justify-end gap-1">
