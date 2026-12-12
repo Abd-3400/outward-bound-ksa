@@ -2,10 +2,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  BarChart3, Bell, Boxes, ClipboardList, CloudOff, Home, LogOut, Menu, RefreshCw, Tent, Users, Activity, History, Package,
-  MessagesSquare, ListChecks, SlidersHorizontal, HelpCircle,
-}  from "lucide-react";
+import { Bell, ChevronDown, CloudOff, LogOut, Menu, RefreshCw, Search, X } from "lucide-react";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useOnline, usePending } from "@/lib/hooks";
@@ -14,34 +11,9 @@ import { ROLE_LABELS } from "@/lib/constants";
 import type { Role } from "@/lib/types";
 import { Logo, Spinner } from "./brand";
 import { LangToggle } from "@/lib/i18n";
+import { activeHref, buildNav, hasOps, useNavPerms, type NavItem } from "@/lib/nav";
 
-/** Phones show at most this many tabs; the rest move into the "المزيد" menu. */
-const BOTTOM_MAX = 4;
-
-interface NavItem { href: string; label: string; icon: ReactNode; roles: Role[] }
-
-const NAV: NavItem[] = [
-  // "/" for field-only staff; anyone with an ops role gets the operations home instead (see homeHref).
-  { href: "/", label: "الرئيسية", icon: <Home className="h-6 w-6" />, roles: ["admin", "warehouse", "trainer", "bus_supervisor", "coordinator"] },
-  { href: "/journey", label: "المتابعة", icon: <MessagesSquare className="h-6 w-6" />, roles: ["coordinator"] },
-  { href: "/tasks", label: "المهام", icon: <ListChecks className="h-6 w-6" />, roles: ["coordinator"] },
-  { href: "/courses", label: "الدورات", icon: <Tent className="h-6 w-6" />, roles: ["admin", "trainer", "bus_supervisor"] },
-  { href: "/orders", label: "المعدات", icon: <ClipboardList className="h-6 w-6" />, roles: ["admin", "warehouse", "trainer"] },
-  { href: "/stock", label: "المخزون", icon: <Boxes className="h-6 w-6" />, roles: ["admin", "warehouse"] },
-  { href: "/reports", label: "التقارير", icon: <BarChart3 className="h-6 w-6" />, roles: ["admin", "coordinator"] },
-];
-
-const ADMIN_MENU: NavItem[] = [
-  { href: "/journey", label: "متابعة المشاركين", icon: <MessagesSquare className="h-5 w-5" />, roles: ["admin"] },
-  { href: "/tasks", label: "المهام", icon: <ListChecks className="h-5 w-5" />, roles: ["admin"] },
-  { href: "/journey/simulator", label: "محاكي الرحلة", icon: <MessagesSquare className="h-5 w-5" />, roles: ["admin", "coordinator"] },
-  { href: "/admin/journey", label: "إعدادات الرحلة", icon: <SlidersHorizontal className="h-5 w-5" />, roles: ["admin"] },
-  { href: "/admin/faq", label: "الأسئلة الشائعة", icon: <HelpCircle className="h-5 w-5" />, roles: ["admin"] },
-  { href: "/admin/users", label: "المستخدمون", icon: <Users className="h-5 w-5" />, roles: ["admin"] },
-  { href: "/admin/items", label: "الأصناف والقواعد", icon: <Package className="h-5 w-5" />, roles: ["admin", "warehouse"] },
-  { href: "/admin/activities", label: "مكتبة الأنشطة", icon: <Activity className="h-5 w-5" />, roles: ["admin"] },
-  { href: "/audit", label: "سجل العمليات", icon: <History className="h-5 w-5" />, roles: ["admin", "warehouse"] },
-];
+const FOLD = "obksa.navfold";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { session, profile, loading, signOut } = useAuth();
@@ -49,23 +21,30 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const online = useOnline();
   const pending = usePending();
-  const [menu, setMenu] = useState(false);
+  const perms = useNavPerms(profile);
+  const [drawer, setDrawer] = useState(false);
+  const [fold, setFold] = useState<string[]>([]);
+  // Settings start folded so the menu stays short for daily work; the user's choice is remembered.
+  useEffect(() => { try { setFold(JSON.parse(localStorage.getItem(FOLD) || '["admin"]')); } catch { /* ignore */ } }, []);
+  const toggleGroup = (k: string) => setFold((f) => { const n = f.includes(k) ? f.filter((x) => x !== k) : [...f, k]; try { localStorage.setItem(FOLD, JSON.stringify(n)); } catch { /* ignore */ } return n; });
 
   useEffect(() => {
     if (!loading && !session) router.replace("/login");
   }, [loading, session, router]);
 
-  // Warm the offline cache with the pages this role uses in the field.
+  // Warm the offline cache with the field pages this role uses.
   useEffect(() => {
     if (!profile || !("serviceWorker" in navigator)) return;
+    const nav = buildNav(profile, new Set());
     navigator.serviceWorker.ready.then((reg) =>
-      reg.active?.postMessage({ type: "precache", urls: NAV.filter((n) => n.roles.includes(profile.role)).map((n) => n.href) }),
+      reg.active?.postMessage({ type: "precache", urls: ["/", ...nav.flat.filter((n) => !n.ops).map((n) => n.href)] }),
     ).catch(() => {});
   }, [profile]);
 
-  useEffect(() => setMenu(false), [pathname]);
+  useEffect(() => setDrawer(false), [pathname]);
+  useEffect(() => { document.body.style.overflow = drawer ? "hidden" : ""; }, [drawer]);
 
-  // Unread notifications badge (journey staff and anyone who receives tasks).
+  // Unread notifications badge.
   const [unread, setUnread] = useState(0);
   useEffect(() => {
     if (!profile) return;
@@ -92,37 +71,22 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     );
 
-  const hasOps = profile.role === "admin" || !!profile.ops_role_id;
-  const home = hasOps ? "/ops" : "/";
-  const nav = NAV.filter((n) => n.roles.includes(profile.role)).map((n) => (n.href === "/" ? { ...n, href: home } : n));
-  const extra = ADMIN_MENU.filter((n) => n.roles.includes(profile.role) && !nav.some((m) => m.href === n.href));
-  // Phones: keep the bar to BOTTOM_MAX tabs (+ "المزيد") so every tab fits on screen.
-  const needMore = nav.length > BOTTOM_MAX + 1 || extra.length > 0;
-  const bottom = needMore ? nav.slice(0, BOTTOM_MAX) : nav;
-  const overflow = needMore ? nav.slice(BOTTOM_MAX) : [];
-  const isActive = (href: string) => (href === "/" || href === "/ops" ? pathname === href || (href === "/ops" && pathname.startsWith("/ops")) : pathname.startsWith(href));
+  const { home, groups, flat, bottom } = buildNav(profile, perms);
+  const current = activeHref(pathname, home, flat);
+  const ops = hasOps(profile);
+
+  const menu = (
+    <NavMenu groups={groups} home={home} current={current} fold={fold} onToggle={toggleGroup} search={ops} onSearch={(q) => router.push(`/ops/search?q=${encodeURIComponent(q)}`)} />
+  );
 
   return (
     <div className="min-h-screen pb-24 md:pb-8">
       <header className="app-header topo-dark sticky top-0 z-40 text-white shadow-md print:hidden">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3" style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}>
-          <Link href={home} className="rounded-xl bg-white/95 px-2 py-1">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3" style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}>
+          <Link href={home.href} className="rounded-xl bg-white/95 px-2 py-1" aria-label="الرئيسية">
             <Logo className="h-8" />
           </Link>
-          <nav className="mx-4 hidden flex-1 items-center gap-1 md:flex">
-            {nav.map((n) => (
-              <Link key={n.href} href={n.href} className={`rounded-xl px-3 py-2 text-sm font-semibold ${isActive(n.href) ? "bg-white/15" : "hover:bg-white/10"}`}>
-                {n.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="ms-auto flex items-center gap-2">
-            <Link href="/notifications" className="relative rounded-xl p-2 hover:bg-white/10" aria-label="الإشعارات">
-              <Bell className="h-6 w-6" />
-              {unread > 0 && (
-                <span className="absolute -top-0.5 -end-0.5 min-w-[20px] rounded-full bg-desert px-1 text-center text-[11px] font-bold leading-5">{unread > 99 ? "99+" : unread}</span>
-              )}
-            </Link>
+          <div className="ms-auto flex items-center gap-1.5">
             {(!online || pending > 0) && (
               <button
                 onClick={() => void flush()}
@@ -133,69 +97,112 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {online ? `مزامنة ${pending}` : pending ? `دون اتصال · ${pending}` : "دون اتصال"}
               </button>
             )}
+            <Link href="/notifications" className="relative rounded-xl p-2 hover:bg-white/10" aria-label="الإشعارات">
+              <Bell className="h-6 w-6" />
+              {unread > 0 && (
+                <span className="absolute -top-0.5 -end-0.5 min-w-[20px] rounded-full bg-desert px-1 text-center text-[11px] font-bold leading-5">{unread > 99 ? "99+" : unread}</span>
+              )}
+            </Link>
             <LangToggle className="rounded-full px-2.5 py-1 text-xs font-bold hover:bg-white/10" />
-            <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-white/10" aria-label="القائمة">
-              <div className="hidden text-end leading-tight sm:block">
+            <div className="hidden items-center gap-2 border-s border-white/20 ps-3 md:flex">
+              <div className="text-end leading-tight">
                 <div className="text-sm font-semibold">{profile.full_name}</div>
                 <div className="text-[11px] text-sand">{ROLE_LABELS[profile.role]}</div>
               </div>
-              <Menu className="h-6 w-6" />
+              <button onClick={signOut} className="rounded-xl p-2 hover:bg-white/10" aria-label="تسجيل الخروج" title="تسجيل الخروج"><LogOut className="h-5 w-5" /></button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto flex max-w-7xl gap-6 px-4">
+        {/* Side menu (desktop) */}
+        <aside className="sticky top-[72px] hidden max-h-[calc(100vh-80px)] w-60 shrink-0 overflow-y-auto py-5 md:block print:hidden">{menu}</aside>
+        <main className="min-w-0 flex-1 py-5">
+          <Suspense fallback={<Spinner />}>{children}</Suspense>
+        </main>
+      </div>
+
+      {/* Full menu (phones) */}
+      {drawer && (
+        <div className="fixed inset-0 z-50 md:hidden print:hidden" role="dialog" aria-modal="true" aria-label="القائمة">
+          <div className="absolute inset-0 bg-ink/40" onClick={() => setDrawer(false)} />
+          <div className="absolute inset-y-0 start-0 flex w-[86%] max-w-sm flex-col bg-white shadow-xl">
+            <div className="flex items-center gap-3 border-b border-sand px-4 py-3" style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}>
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-bold">{profile.full_name}</div>
+                <div className="text-xs text-muted">{ROLE_LABELS[profile.role]}</div>
+              </div>
+              <button onClick={() => setDrawer(false)} className="rounded-xl p-2 hover:bg-sand-light" aria-label="إغلاق"><X className="h-6 w-6" /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-3 py-3">{menu}</div>
+            <button onClick={signOut} className="flex items-center gap-3 border-t border-sand px-6 py-4 font-semibold text-danger" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
+              <LogOut className="h-5 w-5" /> تسجيل الخروج
             </button>
           </div>
         </div>
-        {menu && (
-          <div className="absolute inset-x-0 top-full z-50 mx-auto max-w-6xl px-4">
-            <div className="card ms-auto mt-2 max-h-[calc(100dvh-11rem)] w-72 overflow-y-auto p-2 text-ink md:max-h-[calc(100dvh-6rem)]">
-              <div className="border-b border-sand px-3 py-2 sm:hidden">
-                <div className="font-semibold">{profile.full_name}</div>
-                <div className="text-xs text-muted">{ROLE_LABELS[profile.role]}</div>
-              </div>
-              {overflow.map((n) => (
-                <Link key={n.href} href={n.href} className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-sand-light md:hidden">
-                  <span className="text-navy">{n.icon}</span>
-                  {n.label}
-                </Link>
-              ))}
-              {extra.map((n) => (
-                <Link key={n.href} href={n.href} className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-sand-light">
-                  <span className="text-navy">{n.icon}</span>
-                  {n.label}
-                </Link>
-              ))}
-              {extra.length > 0 && <div className="my-1 border-t border-sand" />}
-              <button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-danger hover:bg-sand-light">
-                <LogOut className="h-5 w-5" /> تسجيل الخروج
-              </button>
-            </div>
-          </div>
-        )}
-      </header>
+      )}
 
-      <main className="mx-auto max-w-6xl px-4 py-5">
-        <Suspense fallback={<Spinner />}>{children}</Suspense>
-      </main>
-
-      {/* Bottom navigation (phones) */}
+      {/* Tab bar (phones) */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-sand bg-white/95 backdrop-blur md:hidden print:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div className="mx-auto flex max-w-md">
-          {bottom.map((n) => {
-            const on = isActive(n.href);
-            return (
-              <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 pb-2 pt-1.5 text-xs font-bold ${on ? "text-navy" : "text-ink/60"}`}>
-                <span className={`flex h-8 w-14 items-center justify-center rounded-full transition ${on ? "bg-navy text-white" : ""}`}>{n.icon}</span>
-                <span className="w-full truncate text-center">{n.label}</span>
-              </Link>
-            );
-          })}
-          {needMore && (
-            <button onClick={() => setMenu((m) => !m)} className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 pb-2 pt-1.5 text-xs font-bold ${menu ? "text-navy" : "text-ink/60"}`}>
-              <span className={`flex h-8 w-14 items-center justify-center rounded-full ${menu ? "bg-navy text-white" : ""}`}><Menu className="h-6 w-6" /></span>
-              المزيد
-            </button>
-          )}
+          {bottom.map((n) => (
+            <Tab key={n.href} href={n.href} on={current === n.href} icon={<n.icon className="h-6 w-6" />} label={n.short ?? n.label} />
+          ))}
+          <button onClick={() => setDrawer(true)} className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 pb-2 pt-1.5 text-xs font-bold ${drawer || (current && !bottom.some((b) => b.href === current)) ? "text-navy" : "text-ink/60"}`}>
+            <span className={`flex h-8 w-14 items-center justify-center rounded-full ${current && !bottom.some((b) => b.href === current) ? "bg-navy/10" : ""}`}><Menu className="h-6 w-6" /></span>
+            القائمة
+          </button>
         </div>
       </nav>
     </div>
+  );
+}
+
+function Tab({ href, on, icon, label }: { href: string; on: boolean; icon: ReactNode; label: string }) {
+  return (
+    <Link href={href} aria-current={on ? "page" : undefined} className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 pb-2 pt-1.5 text-xs font-bold ${on ? "text-navy" : "text-ink/60"}`}>
+      <span className={`flex h-8 w-14 items-center justify-center rounded-full transition ${on ? "bg-navy text-white" : ""}`}>{icon}</span>
+      <span className="w-full truncate text-center">{label}</span>
+    </Link>
+  );
+}
+
+function NavMenu({ groups, home, current, fold, onToggle, search, onSearch }: {
+  groups: { key: string; label: string; items: NavItem[] }[]; home: NavItem; current: string; fold: string[];
+  onToggle: (k: string) => void; search: boolean; onSearch: (q: string) => void;
+}) {
+  const [q, setQ] = useState("");
+  const link = (n: NavItem) => (
+    <Link key={n.href} href={n.href} aria-current={current === n.href ? "page" : undefined}
+      className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold ${current === n.href ? "bg-navy text-white" : "text-ink hover:bg-sand-light"}`}>
+      <n.icon className="h-[18px] w-[18px] shrink-0" /> <span className="truncate">{n.label}</span>
+    </Link>
+  );
+  return (
+    <nav className="space-y-3" aria-label="القائمة الرئيسية">
+      {search && (
+        <form className="relative" onSubmit={(e) => { e.preventDefault(); if (q.trim()) onSearch(q.trim()); }}>
+          <Search className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-muted" />
+          <input className="input h-10 ps-9 text-sm" placeholder="بحث بالكود أو الاسم…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث شامل" />
+        </form>
+      )}
+      <div>{link(home)}</div>
+      {groups.map((g) => {
+        const closed = fold.includes(g.key) && !g.items.some((n) => n.href === current);
+        return (
+          <div key={g.key}>
+            {groups.length > 1 && (
+              <button onClick={() => onToggle(g.key)} className="flex w-full items-center justify-between px-3 pb-1 text-[11px] font-bold text-muted hover:text-ink" aria-expanded={!closed}>
+                {g.label}
+                <ChevronDown className={`h-3.5 w-3.5 transition ${closed ? "-rotate-90 rtl:rotate-90" : ""}`} />
+              </button>
+            )}
+            {!closed && <div className="space-y-0.5">{g.items.map(link)}</div>}
+          </div>
+        );
+      })}
+    </nav>
   );
 }
 

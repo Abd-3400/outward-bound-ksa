@@ -113,6 +113,12 @@ Key rules:
 - `import_logs`.
 - `ops_control_summary()` returns the dashboard control figures, each section gated by permission.
 
+## Added in 0010 (management)
+- `projects.contract_value` — revenue; masked in `projects_v` and not granted on the base table, like `budget_amount`.
+- `approval_delegations` (+ `approval_delegations_v`) — `has_perm()` also grants `*.approve` / `*.decide` that the delegator's role holds, while a delegation is active. One level only.
+- `client_errors` — browser errors (insert by any user, read by admins; 30 per user per 10 minutes; pruned after 90 days).
+- `executive_summary(from, to)`.
+
 ## Notes on earlier placeholders
 - `tasks.workstream` and `tasks.development_initiative_id` now have their FK (0008).
 - `client_requirements.evidence_attachment_id` can point to a row in `attachments`.

@@ -24,7 +24,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-4">
       <Crumbs items={[{ label: "التشغيل", href: "/ops" }, { label: "الإعدادات والصلاحيات" }]} />
-      <PageHeader title="الإعدادات والصلاحيات" subtitle="الأقسام والمسميات والأدوار وربط المستخدمين" />
+      <PageHeader title="الأقسام والأدوار والصلاحيات" subtitle="الأقسام والمسميات والأدوار وربط المستخدمين" />
       <Tabs tabs={tabs.map((t) => ({ key: t.key, label: t.label }))} value={tab} onChange={setTab} />
       {tab === "org" && <OrgTab />}
       {tab === "departments" && <DepartmentsTab />}

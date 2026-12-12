@@ -86,6 +86,19 @@ Legend: ✅ complete and tested · 🟡 partial · ⏳ not started (planned phas
 | Rate limiting on all server routes; security headers | ✅ (live) |
 | External email/SMS notifications | ❌ needs a provider integration |
 
+## Management layer (`0010_management.sql`)
+| Feature | Status |
+|---|---|
+| One grouped menu for the whole platform (side menu on desktop, tab bar + full menu on phones), shown per role and permission | ✅ (live) |
+| Operations dashboard is the home page for anyone with an operations role | ✅ |
+| Executive dashboard: delivery, satisfaction, instructor utilization, sales pipeline, revenue and margin by client/project, discipline, safety | ✅ (DB tests + live) |
+| Project contract value (revenue), visible to `finance.view`, set by `finance.manage` | ✅ (DB tests) |
+| Approval delegation for a period (approve/decide permissions only, one level, revocable, notified, audited) | ✅ (DB tests) |
+| Browser error log for the admin (`/admin/errors`) and a friendly error screen | ✅ |
+| Phone push alerts for operations notifications (every 10 minutes, quiet hours respected) | ✅ |
+| Live smoke test in the repo (`npm run test:e2e`) | ✅ |
+| WhatsApp/email to staff | ❌ needs the WhatsApp Cloud API / email provider keys |
+
 ## Acceptance tests (spec §14)
 Scenarios covered by `tests/db/*.test.sql`:
 - Client → project → programs → courses.

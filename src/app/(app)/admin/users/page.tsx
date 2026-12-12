@@ -50,7 +50,7 @@ function Users() {
 
   return (
     <div>
-      <PageHeader title="المستخدمون" subtitle="الأدوار والصلاحيات" back="/"
+      <PageHeader title="حسابات المستخدمين" subtitle="إنشاء الحسابات وكلمات المرور والدور الميداني — الدور التشغيلي والقسم من «الأقسام والأدوار والصلاحيات»" back="/"
         actions={<button className="btn-primary btn-sm" disabled={!online} onClick={() => setCreate({ full_name: "", email: "", phone: "", role: "trainer", password: "" })}><Plus className="h-4 w-4" /> مستخدم</button>} />
       <div className="grid gap-2 md:grid-cols-2">
         {users.data.map((u) => (

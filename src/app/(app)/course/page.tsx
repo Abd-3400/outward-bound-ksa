@@ -40,7 +40,12 @@ export default function CourseHub() {
         title={c.name}
         subtitle={`مجموعة ${c.group_number || "—"} · ${fmtDate(c.start_date)} · ${c.days} أيام`}
         back="/courses"
-        actions={role === "admin" && <Link href={`/courses/edit?id=${c.id}`} className="btn-ghost btn-sm"><Pencil className="h-4 w-4" /> تعديل</Link>}
+        actions={(role === "admin" || !!profile?.ops_role_id) && (
+          <div className="flex gap-2">
+            <Link href={`/ops/course?id=${c.id}`} className="btn-ghost btn-sm">إدارة الكورس</Link>
+            {role === "admin" && <Link href={`/courses/edit?id=${c.id}`} className="btn-ghost btn-sm"><Pencil className="h-4 w-4" /> تعديل</Link>}
+          </div>
+        )}
       />
 
       <div className="topo-dark relative overflow-hidden rounded-card p-4 text-white">

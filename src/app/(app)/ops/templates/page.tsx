@@ -70,7 +70,7 @@ function TaskTemplates() {
   };
   return (
     <div className="space-y-4">
-      <PageHeader title="قوالب المهام" subtitle="القوائم القياسية التي تولّد مهام المشاريع والكورسات لكل قسم"
+      <PageHeader title="قوالب المهام والجاهزية" subtitle="القوائم القياسية التي تولّد مهام المشاريع والكورسات لكل قسم"
         actions={manage && <div className="flex gap-2">
           <button className="btn-ghost btn-sm" onClick={() => setCopyTo(`${set}-copy`)}><Copy className="h-4 w-4" /> نسخ المجموعة</button>
           <button className="btn-primary btn-sm" onClick={() => setEdit({ applies_to: (scope || "course") as TaskTemplate["applies_to"], department_id: dept ?? undefined, template_set: set })}><Plus className="h-4 w-4" /> قالب</button>

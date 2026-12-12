@@ -103,3 +103,54 @@ export async function notify(ctx: Ctx, a: NotifyArgs) {
   }
   return created;
 }
+
+/**
+ * Operations notifications are written by database triggers (kinds "ops_…"), so nothing sends them
+ * to phones. Each scheduler tick pushes the new ones to the user's devices, following their
+ * preferences. Quiet hours hold them until morning. Only the last two days are considered.
+ */
+export async function pushOpsNotifications(ctx: Ctx): Promise<number> {
+  if (!vapid()) return 0;
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Riyadh", hour: "2-digit", hour12: false }).format(ctx.now)) % 24;
+  const { quiet_start: qs, quiet_end: qe } = ctx.settings;
+  const quiet = qs > qe ? hour >= qs || hour < qe : hour >= qs && hour < qe;
+  if (quiet) return 0;
+  const since = new Date(ctx.now.getTime() - 2 * 86400_000).toISOString();
+  const { data: rows } = await ctx.db.from("notifications")
+    .select("id,user_id,kind,title,body,link,dedupe_key")
+    .like("kind", "ops_%").is("push_status", null).is("read_at", null).gte("created_at", since)
+    .order("created_at").limit(300);
+  if (!rows?.length) return 0;
+  const users = [...new Set(rows.map((r) => r.user_id as string))];
+  const [{ data: prefRows }, { data: subs }] = await Promise.all([
+    ctx.db.from("notification_prefs").select("user_id,prefs").in("user_id", users),
+    ctx.db.from("push_subscriptions").select("*").in("user_id", users),
+  ]);
+  const prefs = new Map((prefRows ?? []).map((r) => [r.user_id as string, r.prefs as NotifPrefs]));
+  let sent = 0;
+  for (const n of rows) {
+    let status: string;
+    if (!prefFor(prefs.get(n.user_id), n.kind).push) status = "off";
+    else {
+      const mine = (subs ?? []).filter((s) => s.user_id === n.user_id);
+      let ok = 0;
+      for (const s of mine) {
+        try {
+          await webpush.sendNotification(
+            { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+            JSON.stringify({ title: n.title, body: n.body ?? "", url: n.link ?? "/notifications", tag: n.dedupe_key ?? n.id }),
+            { TTL: 3600 * 12 },
+          );
+          ok++;
+        } catch (e) {
+          const code = (e as { statusCode?: number }).statusCode;
+          if (code === 404 || code === 410) await ctx.db.from("push_subscriptions").delete().eq("id", s.id);
+        }
+      }
+      status = mine.length ? `sent:${ok}/${mine.length}` : "no_device";
+      if (ok) sent++;
+    }
+    await ctx.db.from("notifications").update({ push_status: status }).eq("id", n.id);
+  }
+  return sent;
+}

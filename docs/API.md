@@ -38,6 +38,8 @@ The app uses Supabase's auto-generated REST API (PostgREST) through `@supabase/s
 | `generate_recurring_tasks` | `{ p_rule, p_until }` | tasks created (`internal.manage`) |
 | `meeting_action_to_task` | `{ p_action }` | task id |
 | `ops_control_summary` | — | JSON control figures |
+| `executive_summary` | `{ p_from, p_to }` | JSON executive dashboard (`reports.view`; money needs `finance.view`, incidents `safety.view`) |
+| `my_permissions` | — | effective permission keys (role + active delegations) |
 | `run_notification_scan` | `{ p_force }` | notifications sent (`settings.manage`) |
 
 Errors are raised in Arabic by the database (for example "لا يمكن اعتماد مهمة مسندة إليك") and shown to the user as-is.

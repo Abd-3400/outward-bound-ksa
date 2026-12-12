@@ -749,8 +749,8 @@ drop view if exists projects_v;
 do $v$
 declare cols text;
 begin
-  select string_agg(case when column_name = 'budget_amount'
-                         then 'case when has_perm(''finance.view'') then p.budget_amount end as budget_amount'
+  select string_agg(case when column_name in ('budget_amount','contract_value')
+                         then format('case when has_perm(''finance.view'') then p.%1$I end as %1$I', column_name)
                          else 'p.' || quote_ident(column_name) end, ', ' order by ordinal_position)
     into cols from information_schema.columns where table_schema = 'public' and table_name = 'projects';
   execute format($q$
@@ -769,7 +769,7 @@ begin
     where p.deleted_at is null and auth.uid() is not null and can_see_project(p.id)$q$, cols);
   -- app users may read every project column except the budget
   select string_agg(quote_ident(column_name), ', ') into cols from information_schema.columns
-   where table_schema = 'public' and table_name = 'projects' and column_name <> 'budget_amount';
+   where table_schema = 'public' and table_name = 'projects' and column_name not in ('budget_amount','contract_value');
   execute 'revoke select on projects from anon, authenticated';
   execute format('grant select (%s) on projects to authenticated', cols);
 end $v$;

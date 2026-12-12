@@ -40,15 +40,15 @@ export function OpsProvider({ children }: { children: ReactNode }) {
   const load = useCallback(async () => {
     if (!profile) return;
     const db = sb();
-    const me = await db.from("profiles").select("ops_role_id,role").eq("id", profile.id).maybeSingle();
     const [d, t, r, p, rp] = await Promise.all([
       db.from("departments").select("*").order("sort_order"),
       db.from("job_titles").select("*").order("name_ar"),
       db.from("roles").select("*").order("created_at"),
       db.from("profiles").select("id,full_name,email,phone,role,active,department_id,job_title_id,ops_role_id,manager_id,last_login_at").order("full_name"),
-      me.data?.role === "admin" ? db.from("permissions").select("key") : db.from("role_permissions").select("permission_key").eq("role_id", me.data?.ops_role_id ?? "00000000-0000-0000-0000-000000000000"),
+      // effective permissions: own role plus any approval delegated to me today
+      db.rpc("my_permissions"),
     ]);
-    const keys = ((rp.data ?? []) as { key?: string; permission_key?: string }[]).map((x) => x.key ?? x.permission_key!);
+    const keys = (rp.data ?? []) as string[];
     setS({ departments: (d.data ?? []) as Department[], titles: (t.data ?? []) as JobTitle[], roles: (r.data ?? []) as OpsRole[], people: (p.data ?? []) as OpsProfile[], perms: new Set(keys), ready: true });
     void db.rpc("touch_last_login");
   }, [profile]);

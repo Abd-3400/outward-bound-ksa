@@ -29,7 +29,7 @@ export function ProjectForm({ value, onClose, onSaved }: { value: Partial<Projec
       project_name: f.project_name.trim(), client_id: f.client_id || null, description: f.description || null, scope: f.scope || null,
       contract_reference: f.contract_reference || null, start_date: f.start_date || null, end_date: f.end_date || null,
       project_manager_role_id: f.project_manager_role_id || null, project_manager_user_id: f.project_manager_user_id || null,
-      ...(ops.can("finance.manage") ? { budget_amount: f.budget_amount ?? null } : {}), currency: f.currency || "SAR", status: f.status ?? "received", priority: f.priority ?? "medium",
+      ...(ops.can("finance.manage") ? { budget_amount: f.budget_amount ?? null, contract_value: f.contract_value ?? null } : {}), currency: f.currency || "SAR", status: f.status ?? "received", priority: f.priority ?? "medium",
       risk_level: f.risk_level ?? "low", progress_method: f.progress_method ?? "weighted_tasks", overall_progress: f.overall_progress ?? 0, notes: f.notes || null,
     };
     const r = f.id ? await sb().from("projects").update(v).eq("id", f.id).select("id").single() : await sb().from("projects").insert(v).select("id").single();
@@ -51,8 +51,14 @@ export function ProjectForm({ value, onClose, onSaved }: { value: Partial<Projec
         <Field label="الوصف"><textarea className="input" value={f.description ?? ""} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="مرجع العقد"><input className="input" value={f.contract_reference ?? ""} onChange={(e) => setF({ ...f, contract_reference: e.target.value })} /></Field>
-          {ops.can("finance.manage") && <Field label="الميزانية (ر.س)"><input className="input" type="number" min={0} step="0.01" dir="ltr" value={f.budget_amount ?? ""} onChange={(e) => setF({ ...f, budget_amount: num(e.target.value) })} /></Field>}
+          {ops.can("finance.manage") && <Field label="قيمة العقد (ر.س، قبل الضريبة)"><input className="input" type="number" min={0} step="0.01" dir="ltr" value={f.contract_value ?? ""} onChange={(e) => setF({ ...f, contract_value: num(e.target.value) })} /></Field>}
         </div>
+        {ops.can("finance.manage") && (
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="ميزانية التكلفة (ر.س)"><input className="input" type="number" min={0} step="0.01" dir="ltr" value={f.budget_amount ?? ""} onChange={(e) => setF({ ...f, budget_amount: num(e.target.value) })} /></Field>
+            <p className="self-end pb-2 text-xs text-muted">قيمة العقد = الإيراد. الميزانية = التكلفة المخططة. الفرق يظهر هامشًا في لوحة الإدارة العليا.</p>
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <Field label="المسمى المسؤول (مدير المشروع)"><Pick value={f.project_manager_role_id} onChange={(v) => setF({ ...f, project_manager_role_id: v })} options={ops.titles.filter((t) => t.is_active).map((t) => ({ id: t.id, label: `${t.name_ar} · ${ops.dept(t.department_id)}` }))} /></Field>
           <Field label="الشخص (اختياري)"><Pick value={f.project_manager_user_id} onChange={(v) => setF({ ...f, project_manager_user_id: v })} options={ops.people.filter((p) => p.active && p.ops_role_id).map((p) => ({ id: p.id, label: p.full_name }))} empty="— يحدد لاحقًا —" /></Field>

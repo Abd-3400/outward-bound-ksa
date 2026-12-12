@@ -83,7 +83,8 @@ export default function ProjectPage() {
             <Info k="العميل" v={x.client_name} /><Info k="مرجع العقد" v={x.contract_reference} />
             <Info k="البداية" v={fmtD(x.start_date)} /><Info k="النهاية" v={fmtD(x.end_date)} />
             <Info k="المسمى المسؤول" v={x.project_manager_role_name} /><Info k="مدير المشروع" v={x.project_manager_name ?? "يحدد لاحقًا"} />
-            <Info k="الميزانية" v={ops.can("finance.view") ? money(x.budget_amount, x.currency) : "مقيّدة (صلاحية المالية)"} /><Info k="آخر تحديث" v={fmtD(x.updated_at)} />
+            <Info k="قيمة العقد" v={ops.can("finance.view") ? money(x.contract_value ?? null, x.currency) : "مقيّدة (صلاحية المالية)"} />
+            <Info k="ميزانية التكلفة" v={ops.can("finance.view") ? money(x.budget_amount, x.currency) : "مقيّدة (صلاحية المالية)"} /><Info k="آخر تحديث" v={fmtD(x.updated_at)} />
             <div className="sm:col-span-2"><Info k="نطاق العمل" v={x.scope} /></div>
             <div className="sm:col-span-2"><Info k="الوصف" v={x.description} /></div>
             {x.notes && <div className="sm:col-span-2"><Info k="ملاحظات" v={x.notes} /></div>}

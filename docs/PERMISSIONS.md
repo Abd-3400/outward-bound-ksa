@@ -47,6 +47,9 @@ Permissions are `module.action` keys. Roles get default sets, and an admin can c
 | Quality / Auditor | Read everything including audit; export |
 | Viewer | Read-only |
 
+## Delegation
+Anyone with an operations role can delegate, for up to 90 days, the approval and decision permissions (`*.approve`, `*.decide`) their own role has. `users.manage` holders can set one up for someone else. Separation of duties still applies to the delegate.
+
 ## Rules that do not depend on the matrix
 - Nobody can raise their own permissions or grant a role with permissions they do not hold.
 - Nobody approves their own work (deliverables and tasks).

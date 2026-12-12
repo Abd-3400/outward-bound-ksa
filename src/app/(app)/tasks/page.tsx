@@ -59,7 +59,7 @@ function Tasks() {
 
   return (
     <div className="space-y-4 pb-10">
-      <PageHeader title="مهام الفريق" subtitle="متابعات يحتاجها المشاركون من موظف" actions={<button className="btn-primary btn-sm" onClick={() => setCreate({ title: "", details: "", assignee_id: profile?.id ?? "", due: "", course_id: "" })}><Plus className="h-4 w-4" /> مهمة</button>} />
+      <PageHeader title="مهام المتابعة" subtitle="متابعات يحتاجها المشاركون من موظف" actions={<button className="btn-primary btn-sm" onClick={() => setCreate({ title: "", details: "", assignee_id: profile?.id ?? "", due: "", course_id: "" })}><Plus className="h-4 w-4" /> مهمة</button>} />
       <div className="flex flex-wrap gap-2">
         {(["open", "done"] as const).map((s) => <button key={s} className={`chip ${status === s ? "bg-navy text-white" : "bg-white"}`} onClick={() => setStatus(s)}>{s === "open" ? "المفتوحة" : "المنجزة"}</button>)}
         <button className={`chip ${mine ? "bg-forest text-white" : "bg-white"}`} onClick={() => setMine(!mine)}>مهامي فقط</button>

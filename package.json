@@ -10,7 +10,8 @@
     "seed": "tsx scripts/seed.ts",
     "test:db": "bash scripts/test-db.sh",
     "test:unit": "node --import tsx --test tests/unit/*.test.ts",
-    "test": "npm run test:unit && npm run test:db"
+    "test": "npm run test:unit && npm run test:db",
+    "test:e2e": "node tests/e2e/smoke.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",

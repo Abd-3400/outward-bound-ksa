@@ -22,7 +22,7 @@ export interface Site extends Stamp { id: string; site_code: string; name: strin
 export interface Project extends Stamp {
   id: string; project_code: string; client_id: string | null; project_name: string; description: string | null; scope: string | null; contract_reference: string | null;
   start_date: string | null; end_date: string | null; project_manager_role_id: string | null; project_manager_user_id: string | null;
-  budget_amount: number | null; currency: string; status: ProjectStatus; priority: Priority; progress_method: "weighted_tasks" | "manual";
+  budget_amount: number | null; contract_value?: number | null; currency: string; status: ProjectStatus; priority: Priority; progress_method: "weighted_tasks" | "manual";
   overall_progress: number; risk_level: "low" | "medium" | "high" | "critical"; notes: string | null;
 }
 export interface ProjectV extends Project { client_name: string | null; project_manager_role_name: string | null; project_manager_name: string | null; progress: number; programs_count: number; courses_count: number; open_tasks: number; overdue_tasks: number }

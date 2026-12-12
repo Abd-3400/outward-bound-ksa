@@ -35,7 +35,7 @@ function Reports() {
 
   return (
     <div className="space-y-5 pb-10">
-      <PageHeader title="التقارير" subtitle="صدّر أي تقرير PDF أو Excel حسب الفلاتر" />
+      <PageHeader title="تقارير التقييم الميداني" subtitle="صدّر أي تقرير PDF أو Excel حسب الفلاتر" />
       <div className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
         <Field label="من تاريخ"><input type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
         <Field label="إلى تاريخ"><input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></Field>

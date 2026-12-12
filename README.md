@@ -165,7 +165,7 @@ Always press "الوقت الحقيقي" when finished.
 
 Projects → programs → courses, departments and roles, task templates, the Task Center, readiness and GO/NO-GO, logistics and assets, safety and incidents, finance, internal operations (initiatives, SOPs, requests, recurring tasks, meetings, decisions), reports (Excel/CSV/PDF), import, notification rules and attachments. An English switch is in the top bar.
 - It is the home page (**الرئيسية**) for admins and for anyone given an ops role in *التشغيل → الإعدادات والصلاحيات → المستخدمون*.
-- Database: `supabase/migrations/0004` … `0009` (apply in order). Each is safe to re-run. `0009` schedules the daily notification scan with pg_cron (enable the `pg_cron` extension in Supabase first).
+- Database: `supabase/migrations/0004` … `0010` (apply in order). Each is safe to re-run. `0009` schedules the daily notification scan with pg_cron (enable the `pg_cron` extension in Supabase first).
 - Docs:
   - [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
   - [Database design](docs/DATABASE_DESIGN.md)
@@ -178,6 +178,7 @@ Projects → programs → courses, departments and roles, task templates, the Ta
   - `npm test` runs both suites.
   - `npm run test:db` runs a throwaway Postgres 16 with every migration plus the SQL acceptance tests. It needs `postgresql-16` installed locally.
   - `npm run test:unit` runs the unit tests.
+  - `E2E_URL=… E2E_EMAIL=… E2E_PASSWORD=… npm run test:e2e` opens every screen of the live site on desktop and phone (needs Playwright). Credentials come from the environment only.
 
 ## Roles at a glance
 

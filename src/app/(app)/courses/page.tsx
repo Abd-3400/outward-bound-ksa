@@ -34,7 +34,7 @@ export default function CoursesPage() {
   return (
     <div>
       <PageHeader
-        title={isAdmin ? "الدورات" : "دوراتي"}
+        title={isAdmin ? "الكورسات الميدانية" : "دوراتي"}
         subtitle="كل رحلة تبدأ بخطوة"
         actions={isAdmin && <Link href="/courses/edit" className="btn-primary btn-sm"><Plus className="h-4 w-4" /> دورة جديدة</Link>}
       />
