@@ -7,11 +7,23 @@ import type { Priority, TaskTemplate } from "@/lib/ops/types";
 import { PHASES, PRIORITY } from "@/lib/ops/labels";
 import { Field, Modal, PageHeader, useToast } from "@/components/ui";
 import { Spinner } from "@/components/brand";
-import { Confirm, Crumbs, Empty, Pick, Pill, SearchBox } from "@/components/ops/ui";
+import { Confirm, Crumbs, Empty, Pick, Pill, SearchBox, Tabs } from "@/components/ops/ui";
+import { ReadinessTemplates } from "@/components/ops/ReadinessTemplates";
 
 const SCOPE: Record<TaskTemplate["applies_to"], string> = { project: "المشروع", program: "البرنامج", course: "الكورس", development: "مبادرة تطوير" };
 
 export default function TemplatesPage() {
+  const [kind, setKind] = useState<"tasks" | "readiness">("tasks");
+  return (
+    <div className="space-y-4">
+      <Crumbs items={[{ label: "التشغيل", href: "/ops" }, { label: "القوالب" }]} />
+      <Tabs value={kind} onChange={setKind} tabs={[{ key: "tasks", label: "قوالب المهام" }, { key: "readiness", label: "قائمة الجاهزية القياسية" }]} />
+      {kind === "tasks" ? <TaskTemplates /> : <ReadinessTemplates />}
+    </div>
+  );
+}
+
+function TaskTemplates() {
   const ops = useOps();
   const toast = useToast();
   const manage = ops.can("templates.manage");
@@ -58,7 +70,6 @@ export default function TemplatesPage() {
   };
   return (
     <div className="space-y-4">
-      <Crumbs items={[{ label: "التشغيل", href: "/ops" }, { label: "قوالب المهام" }]} />
       <PageHeader title="قوالب المهام" subtitle="القوائم القياسية التي تولّد مهام المشاريع والكورسات لكل قسم"
         actions={manage && <div className="flex gap-2">
           <button className="btn-ghost btn-sm" onClick={() => setCopyTo(`${set}-copy`)}><Copy className="h-4 w-4" /> نسخ المجموعة</button>

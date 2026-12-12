@@ -94,3 +94,29 @@ export function weightedProgress(tasks: { weight: number; progress_percent: numb
 }
 export const money = (n: number | null | undefined, cur = "SAR") =>
   n == null ? "—" : `${Number(n).toLocaleString("ar-SA-u-nu-latn", { maximumFractionDigits: 2 })} ${cur === "SAR" ? "ر.س" : cur}`;
+
+// ------------------------------------------------------------------ phase 3
+export const READINESS: L<"not_ready" | "partial" | "ready" | "not_applicable"> = {
+  not_ready: { label: "غير جاهز", tone: "danger" },
+  partial: { label: "جزئي", tone: "warn" },
+  ready: { label: "جاهز", tone: "forest" },
+  not_applicable: { label: "غير منطبق", tone: "muted" },
+};
+export const INSTRUCTOR_ROLE: Record<string, string> = { lead: "مدرب رئيسي", assistant: "مدرب مساعد", safety: "مسؤول سلامة", specialist: "مختص", trainee: "متدرب" };
+export const ASSIGNMENT: L<"proposed" | "confirmed" | "declined" | "cancelled"> = {
+  proposed: { label: "مقترح", tone: "navy" }, confirmed: { label: "مؤكد", tone: "forest" }, declined: { label: "معتذر", tone: "danger" }, cancelled: { label: "ملغى", tone: "muted" },
+};
+export const AVAILABILITY: L<"available" | "limited" | "unavailable"> = {
+  available: { label: "متاح", tone: "forest" }, limited: { label: "متاح جزئيًا", tone: "warn" }, unavailable: { label: "غير متاح", tone: "danger" },
+};
+export const REGISTRATION: L<"invited" | "registered" | "confirmed" | "withdrawn" | "cancelled"> = {
+  invited: { label: "مدعو", tone: "muted" }, registered: { label: "مسجل", tone: "navy" }, confirmed: { label: "مؤكد", tone: "forest" },
+  withdrawn: { label: "منسحب", tone: "danger" }, cancelled: { label: "ملغى", tone: "muted" },
+};
+export const ATTENDANCE: Record<string, string> = { pending: "لم يبدأ", attending: "حاضر", partial: "حضور جزئي", absent: "غائب", completed: "أكمل" };
+export const DAY_ATTENDANCE: L<"present" | "absent" | "late" | "excused"> = {
+  present: { label: "حاضر", tone: "forest" }, absent: { label: "غائب", tone: "danger" }, late: { label: "متأخر", tone: "warn" }, excused: { label: "معذور", tone: "muted" },
+};
+export const CONSENT: Record<string, string> = { pending: "بانتظار الموافقة", given: "موافق", refused: "رافض", withdrawn: "سحب الموافقة" };
+export const PRIVACY: Record<string, string> = { pending: "بانتظار", accepted: "مقبولة", declined: "مرفوضة" };
+export const ASSESS: Record<string, string> = { pending: "بانتظار", done: "منجز", not_required: "غير مطلوب" };

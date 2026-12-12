@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui";
 import { Spinner } from "@/components/brand";
 import { Empty, Kpi, Pill, fmtD, fmtDT } from "@/components/ops/ui";
 
-type Course = { id: string; name: string; course_code: string; start_date: string; days: number; lifecycle_status: CourseLifecycle; go_no_go_decision: string; projects: { project_code: string } | null };
+type Course = { id: string; name: string; course_code: string; start_date: string; days: number; lifecycle_status: CourseLifecycle; go_no_go_decision: string; readiness_percentage: number; projects: { project_code: string } | null };
 type DeptStat = { department_id: string | null; open_count: number; overdue_count: number; blocked_count: number; completed_count: number };
 const addDays = (d: string, n: number) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 
@@ -19,7 +19,7 @@ export default function OpsDashboard() {
   const me = profile?.id ?? "";
   const today = todayRiyadh();
   const projects = useLoad<{ status: ProjectStatus }[]>(() => sb().from("projects").select("status").is("deleted_at", null).limit(5000), []);
-  const courses = useLoad<Course[]>(() => sb().from("courses").select("id,name,course_code,start_date,days,lifecycle_status,go_no_go_decision,projects(project_code)").not("project_id", "is", null).is("deleted_at", null)
+  const courses = useLoad<Course[]>(() => sb().from("courses").select("id,name,course_code,start_date,days,lifecycle_status,go_no_go_decision,readiness_percentage,projects(project_code)").not("project_id", "is", null).is("deleted_at", null)
     .not("lifecycle_status", "in", "(closed,cancelled,completed)").lte("start_date", addDays(today, 60)).order("start_date").limit(300) as never, [today]);
   const depts = useLoad<DeptStat[]>(() => sb().from("task_dept_stats").select("*"), []);
   const mine = useLoad<{ id: string }[]>(() => sb().from("tasks").select("id", { count: "exact", head: true }).eq("assignee_user_id", me).not("status", "in", "(completed,cancelled)").is("deleted_at", null) as never, [me]);
@@ -104,7 +104,7 @@ function CourseList({ title, items, empty = "لا توجد كورسات." }: { t
         <ul className="divide-y divide-sand text-sm">
           {items.slice(0, 12).map((c) => (
             <li key={c.id}><Link href={`/ops/course?id=${c.id}`} className="flex flex-wrap items-center gap-2 py-2 hover:bg-sand-light/50">
-              <b>{c.name}</b><span className="text-xs text-muted">{c.projects?.project_code} · {fmtD(c.start_date)}</span>
+              <b>{c.name}</b><span className="text-xs text-muted">{c.projects?.project_code} · {fmtD(c.start_date)} · جاهزية {c.readiness_percentage}%</span>
               <span className="ms-auto"><Pill map={COURSE_STATUS} value={c.lifecycle_status} /></span>
             </Link></li>
           ))}

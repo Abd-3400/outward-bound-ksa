@@ -28,6 +28,11 @@ The app uses Supabase's auto-generated REST API (PostgREST) through `@supabase/s
 | `project_progress` | `{ p }` | % |
 | `can_update_task` | `{ t }` | boolean (used to show/hide the update panel) |
 | `touch_last_login` | — | records last login |
+| `generate_readiness` | `{ p_course, p_template_set? }` | number of items created |
+| `course_readiness` | `{ c }` | readiness % |
+| `open_critical_items` | `{ c }` | JSON list of open critical items |
+| `decide_go_no_go` | `{ p_course, p_decision, p_reason, p_review_due?, p_override? }` | decision id |
+| `instructor_conflicts` | `{ p_instructor, p_course }` | overlapping assignments |
 
 Errors are raised in Arabic by the database (for example "لا يمكن اعتماد مهمة مسندة إليك") and shown to the user as-is.
 

@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Briefcase, Building2, CalendarRange, FileStack, Gauge, ListChecks, Search, Settings2, Tent } from "lucide-react";
+import { Briefcase, Building2, CalendarRange, FileStack, Gauge, ListChecks, Search, Settings2, Tent, UserCheck, Users } from "lucide-react";
 import { OpsProvider, useOps } from "@/lib/ops/data";
 import { useAuth } from "@/lib/auth";
 import { Spinner } from "@/components/brand";
@@ -12,8 +12,10 @@ const NAV = [
   { href: "/ops/projects", label: "المشاريع", icon: Briefcase, perm: null },
   { href: "/ops/courses", label: "البرامج والكورسات", icon: Tent, perm: null },
   { href: "/ops/tasks", label: "مركز المهام", icon: ListChecks, perm: null },
+  { href: "/ops/participants", label: "المشاركون", icon: Users, perm: "participants.view" },
+  { href: "/ops/instructors", label: "المدربون", icon: UserCheck, perm: "instructors.view" },
   { href: "/ops/clients", label: "العملاء", icon: Building2, perm: "clients.view" },
-  { href: "/ops/templates", label: "قوالب المهام", icon: FileStack, perm: "templates.view" },
+  { href: "/ops/templates", label: "القوالب", icon: FileStack, perm: "templates.view" },
   { href: "/ops/settings", label: "الإعدادات والصلاحيات", icon: Settings2, perm: "settings_any" },
 ] as const;
 
@@ -32,7 +34,7 @@ function Shell({ children }: { children: ReactNode }) {
   if (!allowed) return <div className="card p-6 text-center text-muted">منظومة التشغيل متاحة لمن لديه دور تشغيلي. اطلب من مدير النظام إسناد دور لك.</div>;
   if (!ops.ready) return <Spinner label="جارٍ تحميل منظومة التشغيل…" />;
   const show = (p: string | null) => !p || (p === "settings_any" ? ["settings.manage", "users.manage", "roles.manage", "departments.manage"].some(ops.can) : ops.can(p));
-  const active = (href: string) => (href === "/ops" ? path === "/ops" : path.startsWith(href) || (href === "/ops/projects" && path.startsWith("/ops/project")) || (href === "/ops/courses" && (path.startsWith("/ops/course") || path.startsWith("/ops/program"))) || (href === "/ops/tasks" && path.startsWith("/ops/task")));
+  const active = (href: string) => (href === "/ops" ? path === "/ops" : path.startsWith(href) || (href === "/ops/projects" && path.startsWith("/ops/project")) || (href === "/ops/courses" && (path.startsWith("/ops/course") || path.startsWith("/ops/program"))) || (href === "/ops/tasks" && path.startsWith("/ops/task")) || (href === "/ops/participants" && path.startsWith("/ops/participant")) || (href === "/ops/instructors" && path.startsWith("/ops/instructor")));
   return (
     <div className="flex flex-col gap-4 md:flex-row">
       <aside className="md:w-56 md:shrink-0">
@@ -46,7 +48,7 @@ function Shell({ children }: { children: ReactNode }) {
               <n.icon className="h-4 w-4" /> {n.label}
             </Link>
           ))}
-          <span className="hidden px-3 pt-3 text-[11px] text-muted md:flex md:items-center md:gap-1"><CalendarRange className="h-3 w-3" /> المراحل 3–7 تُضاف تباعًا</span>
+          <span className="hidden px-3 pt-3 text-[11px] text-muted md:flex md:items-center md:gap-1"><CalendarRange className="h-3 w-3" /> المراحل التالية تُضاف تباعًا</span>
         </nav>
       </aside>
       <section className="min-w-0 flex-1">{children}</section>

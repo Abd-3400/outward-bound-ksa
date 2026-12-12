@@ -30,11 +30,25 @@ Legend: ✅ complete and tested · 🟡 partial · ⏳ not started (planned phas
 | Timeline (Gantt) view of tasks | ⏳ Phase 7 |
 | Saved filters | ⏳ Phase 7 |
 
+## Phase 3 — Course operations: readiness, GO/NO-GO, people
+| Feature | Status |
+|---|---|
+| Readiness categories (9) and standard readiness items (26, 12 safety-critical), editable in Templates | ✅ |
+| Generate a course's readiness checklist (no duplicates), owners, departments, due dates, evidence, comments | ✅ |
+| Readiness % = ready ÷ applicable (N/A excluded, partial = not ready), kept on the course | ✅ (DB tests) |
+| Open items and open critical items with owners | ✅ |
+| GO/NO-GO decision: maker, date, reason, readiness snapshot, open items, review date, history, audit, notifications | ✅ (DB tests) |
+| GO blocked while a critical item is open or below the policy minimum; override only if policy allows, with `readiness.override` and a written justification | ✅ (DB tests) |
+| GO withdrawn automatically if a critical item stops being ready | ✅ (DB tests) |
+| Instructors: profile, competencies, first-aid expiry, availability | ✅ |
+| Course instructor assignments: roles, status, briefing/evaluation, overlap conflicts blocked on confirm | ✅ (DB tests) |
+| Participants: profiles, enrolment, registration status, groups (capacity), daily attendance, pre/post assessment, consent | ✅ |
+| Sensitive participant data in a separate table, `participants.view_sensitive` only, audited by field name | ✅ (DB tests) |
+| Field app keeps working with the tightened participant visibility | ✅ (live check) |
+
 ## Later phases
 | Feature | Phase |
 |---|---|
-| Readiness checklist and GO/NO-GO decision screen | ⏳ 3 |
-| Participants (with sensitive medical data), instructors, assignments, conflicts | ⏳ 3 |
 | Logistics, transport, accommodation, site booking, equipment allocation | ⏳ 4 |
 | Risks, incidents (restricted), emergency plans | ⏳ 5 |
 | Budgets, expenses, approvals, variance | ⏳ 5 |
@@ -52,5 +66,6 @@ Scenarios covered by `tests/db/*.test.sql`:
 - Templates do not silently change existing tasks.
 - Course and project closing gates.
 - No self-approval; budget restriction; audit with old/new.
+- Readiness % calculation (test 9), GO blocked by an open critical item (test 10), the decision recorded with maker, date and reason (test 11), participants and instructors added and linked to a course (test 12).
 
 They were also exercised end to end on the live site with a browser.

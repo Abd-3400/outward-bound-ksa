@@ -36,14 +36,13 @@ Decisions taken where the master prompt left a choice open or where it conflicte
     - It reaches `in_progress` only from `go`, and `completed` only from `in_progress`.
     - It reaches `closed` only from completed/cancelled with no open tasks.
     - A project is completed only by `projects.approve` holders, and only when every course is closed/cancelled, every task is done and every deliverable is approved or cancelled.
-    - The GO/NO-GO decision screen itself is Phase 3.
 11. **No self-approval.**
     - A deliverable cannot be approved by whoever submitted it.
     - A task cannot be approved by its assignee.
     - A rejected task returns to "in progress".
 12. **Sensitive data.**
     - The project budget is readable only by `finance.view` holders and editable only by `finance.manage` holders. The column itself is not granted to app users; `projects_v` masks it.
-    - Incident and medical data (Phase 3/5) will follow the same pattern.
+    - Participant emergency/requirement data follows the same pattern (Phase 3). Incident data will too (Phase 5).
 13. **Soft delete.**
     - Clients, projects, programs, courses and tasks use `deleted_at`.
     - Soft-deleting a task requires `tasks.delete`.
@@ -55,3 +54,10 @@ Decisions taken where the master prompt left a choice open or where it conflicte
     - Only reference data is seeded: 14 departments, 30 job titles, 9 roles, 41 permissions, about 80 standard task templates and one organization row.
     - There are no clients, projects, people or metrics (spec §13).
 18. **Codes** (P-0001, PG-0001, C-0001, T-000001, CL-0001) come from a counter table under a row lock, so they are gap-free per prefix in normal use and never reused.
+19. **Readiness %** counts only ready items over applicable items. "Partial" counts as not ready, and N/A is excluded. GO is not 100%: the decision is a separate, recorded act.
+20. **Critical = safety-critical.** Any open critical item blocks GO. An override exists only if the organization enables it in settings (off by default), the user holds `readiness.override`, and they write a justification of at least 20 characters. It is audited.
+21. **GO is withdrawn automatically** (back to readiness review, with a recorded automatic decision and notifications) if a critical item stops being ready after GO.
+22. **Enrolment** reuses the field app's `participants` table, linked to a reusable `participant_profiles` record. Groups map to the field app's team number.
+23. **Sensitive participant data** lives in its own table and is visible only with `participants.view_sensitive`. The audit records which fields changed, never the values.
+24. **Instructor conflicts.** Overlapping proposed assignments are shown as warnings. Confirming an overlapping assignment, or assigning an inactive or unavailable instructor, is rejected.
+25. **Scope split.** The spec's Phase 3 also lists sites, logistics, equipment and safety registers. They are delivered in Phases 4 and 5.

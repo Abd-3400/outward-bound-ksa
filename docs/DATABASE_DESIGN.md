@@ -79,8 +79,24 @@ audit_log (every insert/update/delete with old/new)   code_counters (P, PG, C, T
 - **Settings tables** (departments, roles, permissions): readable by ops users; writable only with the matching `*.manage` permission.
 - **Audit log:** readable with `audit.view` (or legacy admin).
 
+## Tables added in 0005 (Phase 3)
+- `readiness_categories`, `readiness_item_templates` (template set, category, department, critical flag, relative due days).
+- `course_readiness_checks` (one per course per template; status not_ready/partial/ready/not_applicable; evidence, comments, checked by/at).
+- `go_no_go_decisions` (append-only: decision, reason, readiness %, open critical items JSON, open item count, override flag and justification, automatic flag, maker user and role, review date).
+- `instructors`, `course_instructors` (role, status, briefing, evaluation).
+- `participant_profiles`, `participant_sensitive` (emergency contact, relevant requirements), `participant_groups`, `attendance_records`.
+- The existing `participants` table is the enrolment record. It gained profile, registration, attendance, group, assessment and consent columns, so the field app keeps working.
+
+Key rules:
+- `course_readiness(c)` = ready ÷ non-N/A.
+- `decide_go_no_go` is the only way to change a course's decision columns. `guard_course_decision` enforces this through the `obksa.ctx` setting.
+- `readiness_after` recalculates the course %. It withdraws a GO automatically if a critical item stops being ready.
+- Critical items can be marked N/A or un-flagged only with `readiness.decide` and a comment.
+- Group capacity and the attendance date range are enforced by triggers. Confirming an instructor on an overlapping course is rejected.
+- Views (security invoker): `course_readiness_v`, `course_participants_v`, `course_instructors_v`.
+- RLS: readiness follows course visibility and the item owner; decisions are read-only; sensitive data needs `participants.view_sensitive`. The `participants` read policy was tightened to field staff of the course, or `participants.view` plus course visibility.
+
 ## Designed for later phases
-- `courses.readiness_percentage` and `go_no_go_decision` with DB gates are ready for Phase 3 (readiness items and GO/NO-GO).
 - `tasks.workstream` and `tasks.development_initiative_id` are ready for Phase 6. The FK is added when `development_initiatives` lands.
 - `client_requirements.evidence_attachment_id` is ready for attachments (Phase 7).
 - Finance, safety, incident and participant-sensitive permissions are already seeded and mapped to roles.

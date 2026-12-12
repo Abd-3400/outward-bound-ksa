@@ -13,17 +13,22 @@ import { Confirm, Crumbs, Empty, Kpi, Pill, Progress, Tabs, fmtD } from "@/compo
 import { CourseForm } from "@/components/ops/forms";
 import { TaskTable } from "@/components/ops/TaskTable";
 import { ActivityLog } from "@/components/ops/ActivityLog";
+import { Readiness } from "@/components/ops/course/Readiness";
+import { GoDecision } from "@/components/ops/course/GoDecision";
+import { Participants } from "@/components/ops/course/Participants";
+import { Instructors } from "@/components/ops/course/Instructors";
 
 type C = OpsCourse & { projects: { id: string; project_code: string; project_name: string } | null; programs: { id: string; name: string; program_code: string } | null; sites: { name: string } | null };
 
-/** Moves after the GO decision. GO/NO-GO itself is taken in the readiness review (phase 3) and enforced by the database. */
-const AFTER_GO: Partial<Record<CourseLifecycle, CourseLifecycle[]>> = { go: ["in_progress", "cancelled"], in_progress: ["completed"], completed: ["closed"], cancelled: ["closed"], no_go: ["planning", "cancelled"], readiness_review: ["preparation", "cancelled"], ready: ["preparation", "cancelled"] };
+/** Manual moves around the GO decision. GO / NO-GO themselves are recorded in the decision tab; the database enforces every gate. */
+const AFTER_GO: Partial<Record<CourseLifecycle, CourseLifecycle[]>> = { go: ["in_progress", "cancelled"], in_progress: ["completed"], completed: ["closed"], cancelled: ["closed"], no_go: ["preparation", "cancelled"], readiness_review: ["ready", "preparation", "cancelled"], ready: ["readiness_review", "cancelled"] };
+type Tab = "overview" | "readiness" | "decision" | "participants" | "instructors" | "tasks" | "activity";
 
 export default function CoursePage() {
   const id = useQueryParam("id");
   const ops = useOps();
   const toast = useToast();
-  const [tab, setTab] = useState<"overview" | "tasks" | "activity">("overview");
+  const [tab, setTab] = useState<Tab>("overview");
   const [editing, setEditing] = useState(false);
   const [tset, setTset] = useState("standard");
   const sets = useLoad<{ template_set: string }[]>(() => sb().from("task_templates").select("template_set").eq("applies_to", "course").eq("active", true).limit(2000), []);
@@ -65,9 +70,10 @@ export default function CoursePage() {
         {ops.can("courses.manage") && moves.map((m) => (
           <Confirm key={m} label={`← ${COURSE_STATUS[m].label}`} message={`نقل الكورس إلى مرحلة «${COURSE_STATUS[m].label}»؟`} onConfirm={() => move(m)} className={m === "cancelled" ? "btn-ghost btn-sm text-danger" : "btn-ghost btn-sm"} />
         ))}
-        {["readiness_review", "ready"].includes(x.lifecycle_status) && <span className="text-xs text-muted">قرار GO/NO-GO يُتخذ من مراجعة الجاهزية (المرحلة 3).</span>}
+        {["readiness_review", "ready", "preparation", "no_go"].includes(x.lifecycle_status) && ops.can("readiness.decide") && <button className="btn-ghost btn-sm" onClick={() => setTab("decision")}>قرار GO/NO-GO ←</button>}
       </div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ key: "overview", label: "نظرة عامة" }, { key: "tasks", label: "المهام", count: open.length }, { key: "activity", label: "سجل النشاط" }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ key: "overview", label: "نظرة عامة" }, { key: "readiness", label: `الجاهزية ${x.readiness_percentage}%` }, { key: "decision", label: "قرار GO/NO-GO" },
+        { key: "participants", label: "المشاركون" }, { key: "instructors", label: "المدربون" }, { key: "tasks", label: "المهام", count: open.length }, { key: "activity", label: "سجل النشاط" }]} />
       {tab === "overview" && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -87,6 +93,10 @@ export default function CoursePage() {
           </div>
         </div>
       )}
+      {tab === "readiness" && <Readiness courseId={x.id} onChange={() => void c.reload()} />}
+      {tab === "decision" && <GoDecision course={x} onDone={reload} />}
+      {tab === "participants" && <Participants course={x} />}
+      {tab === "instructors" && <Instructors course={x} />}
       {tab === "tasks" && <TaskTable scope={{ project_id: x.project_id ?? undefined, program_id: x.program_id ?? undefined, course_id: x.id }} showContext={false} allowCreate={!!x.project_id} />}
       {tab === "activity" && <ActivityLog courseId={x.id} />}
       {editing && <CourseForm value={x} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); reload(); }} />}

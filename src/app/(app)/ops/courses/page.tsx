@@ -91,7 +91,7 @@ export default function CoursesPage() {
       ) : (
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[820px] text-sm">
-            <thead className="bg-sand/60 text-xs text-ink/70"><tr><th className="p-3 text-start">الكورس</th><th className="p-3 text-start">المشروع / البرنامج</th><th className="p-3">البداية</th><th className="p-3">الأيام</th><th className="p-3">المشاركون</th><th className="p-3">المرحلة</th><th className="p-3">قرار GO</th></tr></thead>
+            <thead className="bg-sand/60 text-xs text-ink/70"><tr><th className="p-3 text-start">الكورس</th><th className="p-3 text-start">المشروع / البرنامج</th><th className="p-3">البداية</th><th className="p-3">الأيام</th><th className="p-3">المشاركون</th><th className="p-3">الجاهزية</th><th className="p-3">المرحلة</th><th className="p-3">قرار GO</th></tr></thead>
             <tbody className="divide-y divide-sand">
               {list.data.map((c) => (
                 <tr key={c.id} className="cursor-pointer hover:bg-sand-light/50" onClick={() => router.push(`/ops/course?id=${c.id}`)}>
@@ -100,6 +100,7 @@ export default function CoursesPage() {
                   <td className="p-3 text-center text-xs">{fmtD(c.start_date)}</td>
                   <td className="p-3 text-center">{c.days}</td>
                   <td className="p-3 text-center">{c.planned_participants ?? "—"}</td>
+                  <td className="p-3 text-center text-xs">{c.readiness_percentage}%</td>
                   <td className="p-3 text-center"><Pill map={COURSE_STATUS} value={c.lifecycle_status} /></td>
                   <td className="p-3 text-center text-xs">{c.go_no_go_decision === "go" ? "GO" : c.go_no_go_decision === "no_go" ? "NO-GO" : "—"}</td>
                 </tr>

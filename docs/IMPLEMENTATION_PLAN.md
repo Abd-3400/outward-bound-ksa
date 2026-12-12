@@ -21,7 +21,7 @@ This system is built **inside the existing Outward Bound KSA field app** (Next.j
 |---|---|---|
 | 1 | Foundation: organization, departments, job titles, roles, permissions, user mapping, membership history, audit, settings UI | **Done** |
 | 2 | Delivery core: clients, projects, programs, courses, milestones, deliverables, client requirements, task templates, task generation, task center (list/board/calendar), task detail (checklist, comments, history, dependencies, subtasks, RACI, approval), dashboard, global search, CSV export | **Done** |
-| 3 | Readiness & GO/NO-GO, participants, instructors and assignments | Next. The schema hooks already exist (`courses.readiness_percentage`, `go_no_go_decision`, and lifecycle gates in the DB). |
+| 3 | Readiness & GO/NO-GO, participants, instructors and assignments | **Done** |
 | 4 | Logistics, transport, accommodation, sites, equipment allocation (linking to the existing equipment module) | Planned |
 | 5 | Safety (risks, incidents with restricted visibility), finance (budgets, expenses, approvals) | Planned. The permissions are already seeded. |
 | 6 | Internal operations: development initiatives, SOPs, internal requests, recurring tasks, meetings, decisions, issues | Planned. `tasks.workstream` already supports the internal workstreams. |
@@ -41,3 +41,10 @@ Each phase ships only after its tests pass: SQL acceptance tests, a type check, 
 - Tests: `tests/db/10_foundation`, `20_delivery`, `30_deliverables`, `40_sensitive`, and `tests/unit/ops-labels`.
 
 See `FEATURE_STATUS.md` for the item-by-item list.
+
+## Phase 3 delivery
+- Migration: `supabase/migrations/0005_course_operations.sql`. It can be re-run safely; the test harness applies it twice.
+- Course screen tabs: readiness, GO/NO-GO decision, participants (enrolment, groups, attendance), instructors.
+- Screens: `/ops/participants`, `/ops/participant?id=`, `/ops/instructors`, `/ops/instructor?id=`. Templates gained a "standard readiness list" tab. Settings gained "GO rules".
+- Tests: `tests/db/50_course_ops`.
+- The spec's Phase 3 also lists sites, logistics, equipment and safety. Here they remain Phases 4 and 5.

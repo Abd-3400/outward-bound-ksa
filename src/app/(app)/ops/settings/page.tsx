@@ -40,8 +40,10 @@ function OrgTab() {
   const [f, setF] = useState<Partial<Organization> | null>(null);
   useEffect(() => { if (org.data) setF(org.data); }, [org.data]);
   if (!f) return <Spinner />;
+  const rules = ((f.settings_json ?? {}) as { go_rules?: { min_readiness?: number; allow_safety_override?: boolean } }).go_rules ?? {};
+  const setRules = (patch: Record<string, unknown>) => setF({ ...f, settings_json: { ...(f.settings_json ?? {}), go_rules: { ...rules, ...patch } } });
   const save = async () => {
-    const { error } = await sb().from("organizations").update({ name: f.name, legal_name: f.legal_name, logo_url: f.logo_url, timezone: f.timezone, default_currency: f.default_currency, default_locale: f.default_locale }).eq("id", f.id!);
+    const { error } = await sb().from("organizations").update({ name: f.name, legal_name: f.legal_name, logo_url: f.logo_url, timezone: f.timezone, default_currency: f.default_currency, default_locale: f.default_locale, settings_json: f.settings_json }).eq("id", f.id!);
     toast(error ? error.message : "تم الحفظ ✓", error ? "err" : undefined);
   };
   return (
@@ -53,6 +55,14 @@ function OrgTab() {
         <Field label="المنطقة الزمنية"><input className="input" dir="ltr" value={f.timezone ?? ""} onChange={(e) => setF({ ...f, timezone: e.target.value })} /></Field>
         <Field label="العملة"><input className="input" dir="ltr" maxLength={3} value={f.default_currency ?? ""} onChange={(e) => setF({ ...f, default_currency: e.target.value.toUpperCase() })} /></Field>
         <Field label="اللغة"><select className="input" value={f.default_locale} onChange={(e) => setF({ ...f, default_locale: e.target.value })}><option value="ar">العربية</option><option value="en">English</option></select></Field>
+      </div>
+      <div className="rounded-2xl border border-sand p-3">
+        <h3 className="mb-2 text-sm font-bold">شروط قرار GO</h3>
+        <p className="mb-2 text-xs text-muted">GO يُرفض دائمًا عند وجود عنصر سلامة حرج غير مكتمل. يمكنك إضافة حد أدنى لنسبة الجاهزية.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="الحد الأدنى لنسبة الجاهزية %"><input type="number" min={0} max={100} className="input" value={Number(rules.min_readiness ?? 0)} onChange={(e) => setRules({ min_readiness: Math.max(0, Math.min(100, Number(e.target.value))) })} /></Field>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!rules.allow_safety_override} onChange={(e) => setRules({ allow_safety_override: e.target.checked })} /> السماح باستثناء موثق (لمن يملك صلاحية الاستثناء فقط)</label>
+        </div>
       </div>
       <button className="btn-primary" onClick={save}><Save className="h-4 w-4" /> حفظ</button>
     </div>

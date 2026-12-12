@@ -65,3 +65,44 @@ export interface Milestone { id: string; project_id: string; title: string; desc
 export interface Deliverable { id: string; project_id: string; title: string; description: string | null; acceptance_criteria: string | null; due_date: string | null; status: string; approved_at: string | null }
 export interface Requirement { id: string; project_id: string; requirement: string; category: string; priority: Priority; owner_role_id: string | null; due_date: string | null; status: string }
 export interface AuditRow { id: number; entity: string; entity_id: string | null; action: string; user_id: string | null; details: { old?: Record<string, unknown> | null; new?: Record<string, unknown> | null } | null; created_at: string }
+
+// ------------------------------------------------------------------ phase 3: readiness, GO/NO-GO, instructors, participants
+export type ReadinessStatus = "not_ready" | "partial" | "ready" | "not_applicable";
+export interface ReadinessCategory { id: string; code: string; name_ar: string; name_en: string; default_department_id: string | null; sort_order: number; is_active: boolean }
+export interface ReadinessTemplate { id: string; template_set: string; category_id: string; title: string; description: string | null; department_id: string | null; job_title_id: string | null; is_critical: boolean; relative_due_days: number | null; sort_order: number; active: boolean }
+export interface ReadinessCheck {
+  id: string; course_id: string; category_id: string; template_id: string | null; item_title: string; requirement_description: string | null;
+  responsible_department_id: string | null; responsible_role_id: string | null; responsible_user_id: string | null; status: ReadinessStatus;
+  is_critical: boolean; evidence_note: string | null; due_date: string | null; checked_by: string | null; checked_at: string | null; comments: string | null; sort_order: number;
+}
+export interface CourseReadiness { course_id: string; total_items: number; ready_items: number; partial_items: number; not_ready_items: number; na_items: number; open_critical: number; overdue_items: number }
+export interface OpenCritical { id: string; title: string; status: ReadinessStatus; department: string | null; role: string | null; user: string | null; due_date: string | null }
+export interface GoDecision {
+  id: string; course_id: string; decision: "pending" | "go" | "no_go"; decision_reason: string; readiness_percentage: number | null; open_critical_items: OpenCritical[];
+  open_items_count: number; is_override: boolean; override_justification: string | null; is_automatic: boolean; decision_maker_user_id: string | null; decided_at: string; review_due_at: string | null;
+}
+export type InstructorRole = "lead" | "assistant" | "safety" | "specialist" | "trainee";
+export interface Instructor {
+  id: string; instructor_code: string; full_name: string; phone: string | null; email: string | null; profile_id: string | null; qualifications: string | null;
+  competencies: string[]; first_aid_expiry: string | null; availability_status: "available" | "limited" | "unavailable"; notes: string | null; status: "active" | "inactive";
+}
+export interface CourseInstructorV {
+  id: string; course_id: string; instructor_id: string; assigned_role: InstructorRole; assignment_status: "proposed" | "confirmed" | "declined" | "cancelled";
+  briefing_status: "pending" | "done"; evaluation_status: "pending" | "done"; notes: string | null; instructor_code: string; full_name: string; phone: string | null;
+  availability_status: Instructor["availability_status"]; first_aid_expiry: string | null; course_code: string; course_name: string; start_date: string; days: number;
+  lifecycle_status: CourseLifecycle; conflicts: number; first_aid_expires: boolean;
+}
+export interface ParticipantProfile {
+  id: string; participant_code: string; full_name: string; phone: string | null; email: string | null; organization: string | null; client_id: string | null;
+  consent_status: "pending" | "given" | "refused" | "withdrawn"; data_privacy_status: "pending" | "accepted" | "declined"; notes: string | null; status: "active" | "inactive"; created_at: string;
+}
+export interface ParticipantSensitive { participant_id: string; emergency_contact_name: string | null; emergency_contact_phone: string | null; emergency_contact_relation: string | null; relevant_requirements: string | null }
+export type RegistrationStatus = "invited" | "registered" | "confirmed" | "withdrawn" | "cancelled";
+export interface CourseParticipantV {
+  id: string; course_id: string; profile_id: string | null; full_name: string; phone: string | null; email: string | null; team: number;
+  registration_status: RegistrationStatus; attendance_status: "pending" | "attending" | "partial" | "absent" | "completed"; group_id: string | null;
+  pre_assessment_status: "pending" | "done" | "not_required"; post_assessment_status: "pending" | "done" | "not_required"; consent_status: ParticipantProfile["consent_status"];
+  notes: string | null; participant_code: string | null; organization: string | null; group_name: string | null; has_emergency_contact: boolean | null; days_present: number; days_absent: number;
+}
+export interface ParticipantGroup { id: string; course_id: string; group_name: string; team_number: number | null; group_lead_instructor_id: string | null; capacity: number | null }
+export interface AttendanceRecord { id: string; course_id: string; participant_id: string; session_date: string; attendance_status: "present" | "absent" | "late" | "excused"; notes: string | null }

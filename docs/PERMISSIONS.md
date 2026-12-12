@@ -24,8 +24,11 @@ Permissions are `module.action` keys. Roles get default sets, and an admin can c
 | reports.view / export | Reports; CSV export (exports are audited) |
 | finance.view / manage / approve | Budgets (view masks the project budget; manage sets it) |
 | safety.view / manage, incidents.view_restricted | Safety (Phase 5) |
-| readiness.manage / decide | Readiness items / GO-NO-GO decision (Phase 3) |
-| participants.view_sensitive | Medical and emergency data (Phase 3) |
+| readiness.manage / decide | Readiness items / GO-NO-GO decision; decide also allows marking critical items N/A |
+| readiness.override | Record GO despite open critical items, only if org policy allows, with written justification |
+| participants.view / manage | Participant profiles, enrolment, groups, attendance |
+| participants.view_sensitive | Emergency contact and relevant requirements (separate table, audited) |
+| instructors.view / manage | Instructor profiles and course assignments |
 | development.view / manage, internal.manage | Internal operations (Phase 6) |
 
 ## Default role sets
@@ -46,3 +49,5 @@ Permissions are `module.action` keys. Roles get default sets, and an admin can c
 - Nobody can raise their own permissions or grant a role with permissions they do not hold.
 - Nobody approves their own work (deliverables and tasks).
 - Legacy field-app admins have every permission.
+- GO is never possible while a critical safety item is open, unless an override is allowed by policy (Settings → GO rules, off by default) and documented.
+- New in Phase 3: the Operations Director and Project Manager get participants and instructors view/manage (the Director also gets sensitive data). Department Manager, Safety Officer and Quality get view. Nobody gets `readiness.override` except the System Administrator.

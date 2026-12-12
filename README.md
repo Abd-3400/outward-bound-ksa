@@ -165,7 +165,7 @@ Always press "الوقت الحقيقي" when finished.
 
 Projects → programs → courses, departments and roles, task templates, and the Task Center.
 - Open it from **التشغيل** in the top bar. It is visible to admins and to anyone given an ops role in *التشغيل → الإعدادات والصلاحيات → المستخدمون*.
-- Database: `supabase/migrations/0004_ops_foundation.sql` (safe to re-run).
+- Database: `supabase/migrations/0004_ops_foundation.sql` and `0005_course_operations.sql` (readiness, GO/NO-GO, participants, instructors). Both are safe to re-run.
 - Docs:
   - [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
   - [Database design](docs/DATABASE_DESIGN.md)
