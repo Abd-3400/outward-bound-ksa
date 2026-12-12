@@ -1,0 +1,48 @@
+# Permissions
+
+Permissions are `module.action` keys. Roles get default sets, and an admin can change any role except System Administrator in **Settings → Roles & permissions** (the matrix). Changes take effect immediately and are audited.
+
+| Permission | Meaning |
+|---|---|
+| settings.manage | Organization settings |
+| users.manage | Link users to departments, titles, ops roles, managers |
+| roles.manage | Edit roles and the permission matrix |
+| departments.manage | Departments and job titles |
+| audit.view | Full audit log |
+| clients.view / create / edit / delete | Clients |
+| sites.manage | Sites |
+| projects.view_all / create / edit / delete | Projects (edit includes milestones, deliverables, requirements) |
+| projects.approve | Approve deliverables, close projects |
+| programs.manage, courses.manage | Programs, courses and course lifecycle moves |
+| tasks.view_all / view_department | Task visibility beyond your own |
+| tasks.create | Create tasks, generate from templates |
+| tasks.edit_all / edit_department | Edit any task / your department's tasks |
+| tasks.assign | Assign people and roles |
+| tasks.delete | Delete tasks |
+| tasks.approve | Approve completed tasks that require approval |
+| templates.view / manage | Task templates (manage = edit, copy, sync) |
+| reports.view / export | Reports; CSV export (exports are audited) |
+| finance.view / manage / approve | Budgets (view masks the project budget; manage sets it) |
+| safety.view / manage, incidents.view_restricted | Safety (Phase 5) |
+| readiness.manage / decide | Readiness items / GO-NO-GO decision (Phase 3) |
+| participants.view_sensitive | Medical and emergency data (Phase 3) |
+| development.view / manage, internal.manage | Internal operations (Phase 6) |
+
+## Default role sets
+
+| Role | Highlights |
+|---|---|
+| System Administrator | Everything |
+| Operations Director | Sees everything; approves projects and tasks; finance view/approve; GO/NO-GO; audit |
+| Project Manager | Creates and runs projects, programs, courses and tasks; assigns; exports; finance view (not budget edit) |
+| Department Manager | Their department's tasks: view, create, update, assign |
+| Task Owner | Only tasks assigned to them; can report status/progress/blockers, comment, tick checklists |
+| Finance | Department tasks; finance view, manage and approve |
+| Safety Officer | All tasks visible; safety, incidents and readiness |
+| Quality / Auditor | Read everything including audit; export |
+| Viewer | Read-only |
+
+## Rules that do not depend on the matrix
+- Nobody can raise their own permissions or grant a role with permissions they do not hold.
+- Nobody approves their own work (deliverables and tasks).
+- Legacy field-app admins have every permission.

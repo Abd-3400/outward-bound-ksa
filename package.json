@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "test:db": "bash scripts/test-db.sh",
+    "test:unit": "node --import tsx --test tests/unit/*.test.ts",
+    "test": "npm run test:unit && npm run test:db"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",

@@ -161,6 +161,24 @@ Open `/journey/simulator`, pick the course, move the clock (ضبط الساعة)
 Tap the buttons in the phone view as the participant. "إعادة الدورة للبداية" clears the course's journey data.
 Always press "الوقت الحقيقي" when finished.
 
+## Operations Management System (`/ops`)
+
+Projects → programs → courses, departments and roles, task templates, and the Task Center.
+- Open it from **التشغيل** in the top bar. It is visible to admins and to anyone given an ops role in *التشغيل → الإعدادات والصلاحيات → المستخدمون*.
+- Database: `supabase/migrations/0004_ops_foundation.sql` (safe to re-run).
+- Docs:
+  - [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
+  - [Database design](docs/DATABASE_DESIGN.md)
+  - [Permissions](docs/PERMISSIONS.md)
+  - [API](docs/API.md)
+  - [Assumptions](docs/ASSUMPTIONS.md)
+  - [Feature status](docs/FEATURE_STATUS.md)
+  - [Backup & restore](docs/BACKUP_RESTORE.md)
+- Tests:
+  - `npm test` runs both suites.
+  - `npm run test:db` runs a throwaway Postgres 16 with every migration plus the SQL acceptance tests. It needs `postgresql-16` installed locally.
+  - `npm run test:unit` runs the unit tests.
+
 ## Roles at a glance
 
 | | Admin | Warehouse | Trainer | Bus supervisor | Coordinator |

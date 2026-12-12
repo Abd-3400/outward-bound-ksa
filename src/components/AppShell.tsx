@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3, Bell, Boxes, ClipboardList, CloudOff, Home, LogOut, Menu, RefreshCw, Settings, Tent, Users, Activity, History, Package,
-  MessagesSquare, ListChecks, SlidersHorizontal, HelpCircle,
-} from "lucide-react";
+  MessagesSquare, ListChecks, SlidersHorizontal, HelpCircle, Briefcase,
+}  from "lucide-react";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useOnline, usePending } from "@/lib/hooks";
@@ -18,6 +18,7 @@ interface NavItem { href: string; label: string; icon: ReactNode; roles: Role[] 
 
 const NAV: NavItem[] = [
   { href: "/", label: "الرئيسية", icon: <Home className="h-5 w-5" />, roles: ["admin", "warehouse", "trainer", "bus_supervisor", "coordinator"] },
+  { href: "/ops", label: "التشغيل", icon: <Briefcase className="h-5 w-5" />, roles: ["admin", "warehouse", "trainer", "bus_supervisor", "coordinator"] },
   { href: "/journey", label: "المتابعة", icon: <MessagesSquare className="h-5 w-5" />, roles: ["coordinator"] },
   { href: "/tasks", label: "المهام", icon: <ListChecks className="h-5 w-5" />, roles: ["coordinator"] },
   { href: "/courses", label: "الدورات", icon: <Tent className="h-5 w-5" />, roles: ["admin", "trainer", "bus_supervisor"] },
@@ -54,7 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!profile || !("serviceWorker" in navigator)) return;
     navigator.serviceWorker.ready.then((reg) =>
-      reg.active?.postMessage({ type: "precache", urls: NAV.filter((n) => n.roles.includes(profile.role)).map((n) => n.href) }),
+      reg.active?.postMessage({ type: "precache", urls: NAV.filter((n) => n.roles.includes(profile.role) && n.href !== "/ops").map((n) => n.href) }),
     ).catch(() => {});
   }, [profile]);
 
@@ -87,7 +88,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     );
 
-  const nav = NAV.filter((n) => n.roles.includes(profile.role));
+  const hasOps = profile.role === "admin" || !!profile.ops_role_id;
+  const nav = NAV.filter((n) => n.roles.includes(profile.role) && (n.href !== "/ops" || hasOps));
   const extra = ADMIN_MENU.filter((n) => n.roles.includes(profile.role));
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 

@@ -3,7 +3,7 @@ export type ItemCategory = "individual" | "group" | "consumable";
 export type QtyRule = "per_participant" | "per_team" | "per_x_participants" | "fixed";
 export type OrderStatus = "issued" | "received" | "returned" | "verified";
 
-export interface Profile { id: string; full_name: string; email: string | null; phone: string | null; role: Role; active: boolean }
+export interface Profile { id: string; full_name: string; email: string | null; phone: string | null; role: Role; active: boolean; ops_role_id?: string | null; department_id?: string | null }
 export interface Item {
   id: string; name_ar: string; name_en: string | null; category: ItemCategory; rule_type: QtyRule; rule_value: number;
   total_stock: number; low_stock_threshold: number; sort_order: number; active: boolean; out_qty?: number;
