@@ -120,3 +120,33 @@ export const DAY_ATTENDANCE: L<"present" | "absent" | "late" | "excused"> = {
 export const CONSENT: Record<string, string> = { pending: "بانتظار الموافقة", given: "موافق", refused: "رافض", withdrawn: "سحب الموافقة" };
 export const PRIVACY: Record<string, string> = { pending: "بانتظار", accepted: "مقبولة", declined: "مرفوضة" };
 export const ASSESS: Record<string, string> = { pending: "بانتظار", done: "منجز", not_required: "غير مطلوب" };
+
+// ------------------------------------------------------------------ Phase 4: logistics, equipment, safety
+type O = Record<string, { label: string; tone: Tone }>;
+const o = (m: Record<string, [string, Tone?]>): O => Object.fromEntries(Object.entries(m).map(([k, [label, tone]]) => [k, { label, tone: tone ?? "navy" }]));
+export const SUPPLIER_CAT = o({ transport: ["نقل"], accommodation: ["سكن"], catering: ["إعاشة"], equipment: ["معدات"], venue: ["مكان/قاعة"], medical: ["طبي"], services: ["خدمات"], other: ["أخرى", "muted"] });
+export const SUPPLIER_STATUS = o({ active: ["نشط", "forest"], inactive: ["غير نشط", "muted"], blocked: ["محظور", "danger"] });
+export const SITE_TYPE = o({ outdoor: ["خارجي"], camp: ["مخيم"], indoor: ["داخلي"], urban: ["حضري"], desert: ["صحراوي"], mountain: ["جبلي"], coastal: ["ساحلي"], other: ["أخرى", "muted"] });
+export const PERMIT = o({ not_required: ["لا يلزم", "muted"], pending: ["قيد الإصدار", "warn"], approved: ["معتمد", "forest"], expired: ["منتهي", "danger"], rejected: ["مرفوض", "danger"] });
+export const ACTIVE = o({ active: ["نشط", "forest"], inactive: ["غير نشط", "muted"] });
+export const LOG_CAT = o({ transportation: ["النقل"], accommodation: ["السكن"], catering: ["الإعاشة"], water: ["المياه"], venue: ["المكان"], permits: ["التصاريح"], other: ["أخرى", "muted"] });
+export const LOG_STATUS = o({ pending: ["لم يُطلب", "muted"], requested: ["مطلوب", "warn"], confirmed: ["مؤكد", "navy"], delivered: ["منفّذ", "forest"], cancelled: ["ملغى", "muted"] });
+export const ASSET_CAT = o({ climbing: ["تسلق"], camping: ["تخييم"], water: ["مائية"], navigation: ["ملاحة"], safety: ["سلامة"], vehicle: ["مركبات"], electronics: ["إلكترونيات"], first_aid: ["إسعافات"], other: ["أخرى", "muted"] });
+export const CONDITION = o({ new: ["جديد", "forest"], good: ["جيد", "forest"], fair: ["مقبول", "navy"], poor: ["ضعيف", "warn"], damaged: ["تالف", "danger"], retired: ["مستبعد", "muted"] });
+export const ASSET_STATUS = o({ available: ["متاح", "forest"], allocated: ["مصروف لكورس", "desert"], maintenance: ["في الصيانة", "warn"], retired: ["مستبعد", "muted"], lost: ["مفقود", "danger"] });
+export const ALLOC_STATUS = o({ planned: ["مخطط", "navy"], issued: ["مصروف", "desert"], returned: ["مُرجَع", "forest"], cancelled: ["ملغى", "muted"] });
+export const MAINT_TYPE = o({ preventive: ["وقائية"], corrective: ["تصحيحية", "warn"], inspection: ["فحص"] });
+export const MAINT_STATUS = o({ scheduled: ["مجدولة", "navy"], in_progress: ["جارية", "desert"], completed: ["منجزة", "forest"], cancelled: ["ملغاة", "muted"] });
+export const RISK_STATUS = o({ draft: ["مسودة", "muted"], under_review: ["قيد المراجعة", "warn"], approved: ["معتمد", "forest"], closed: ["مغلق", "muted"] });
+export const RISK_LEVEL = o({ low: ["منخفض", "forest"], medium: ["متوسط", "warn"], high: ["مرتفع", "danger"] });
+export const PLAN_STATUS = o({ draft: ["مسودة", "muted"], submitted: ["مقدمة للاعتماد", "warn"], approved: ["معتمدة", "forest"], rejected: ["مرفوضة", "danger"], superseded: ["إصدار سابق", "muted"] });
+export const SEVERITY = o({ minor: ["بسيط", "navy"], moderate: ["متوسط", "warn"], major: ["كبير", "danger"], critical: ["حرج", "danger"] });
+export const INVESTIGATION = o({ reported: ["مُبلَّغ", "warn"], under_investigation: ["قيد التحقيق", "desert"], action_required: ["بانتظار إجراءات", "warn"], closed: ["مغلق", "forest"] });
+export const CA_STATUS = o({ open: ["مفتوح", "warn"], in_progress: ["قيد التنفيذ", "desert"], completed: ["منجز — بانتظار التحقق", "navy"], verified: ["تم التحقق", "forest"], cancelled: ["ملغى", "muted"] });
+export const CA_SOURCE = o({ incident: ["حادث"], risk: ["تقييم مخاطر"], inspection: ["فحص"], audit: ["تدقيق"], lesson: ["درس مستفاد"], other: ["أخرى", "muted"] });
+export const LESSON_CAT = o({ operations: ["التشغيل"], safety: ["السلامة"], program: ["البرنامج"], logistics: ["اللوجستيات"], client: ["العميل"], instructors: ["المدربون"], finance: ["المالية"], other: ["أخرى", "muted"] });
+export const LESSON_STATUS = o({ new: ["جديد", "warn"], reviewed: ["تمت مراجعته", "navy"], applied: ["مطبّق", "forest"], rejected: ["غير معتمد", "muted"] });
+export const QC_TYPE = o({ course_delivery: ["تنفيذ الكورس"], site: ["الموقع"], equipment: ["المعدات"], documentation: ["التوثيق"], client_feedback: ["رضا العميل"], audit: ["تدقيق"] });
+export const QC_RESULT = o({ pass: ["مطابق", "forest"], minor_findings: ["ملاحظات بسيطة", "warn"], major_findings: ["ملاحظات جوهرية", "danger"], fail: ["غير مطابق", "danger"] });
+export const LIKERT5 = o({ "1": ["1 — نادر/طفيف"], "2": ["2"], "3": ["3 — محتمل/متوسط"], "4": ["4"], "5": ["5 — شبه مؤكد/كارثي"] });
+export const riskLevel = (score: number | null | undefined) => (score == null ? null : score >= 15 ? "high" : score >= 8 ? "medium" : "low");

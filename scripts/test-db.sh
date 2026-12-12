@@ -17,7 +17,7 @@ for m in supabase/migrations/0*.sql; do
   "${PSQL[@]}" -f "$m" >/dev/null 2>"$TMP/err" || { echo "✗ migration $m"; cat "$TMP/err"; exit 1; }
 done
 # re-running migrations must be safe
-for m in supabase/migrations/000[45]_*.sql; do "${PSQL[@]}" -f "$m" >/dev/null 2>"$TMP/err" || { echo "✗ re-run $m"; cat "$TMP/err"; exit 1; }; done
+for m in supabase/migrations/000[4-9]_*.sql; do "${PSQL[@]}" -f "$m" >/dev/null 2>"$TMP/err" || { echo "✗ re-run $m"; cat "$TMP/err"; exit 1; }; done
 pass=0; fail=0
 for t in tests/db/*.test.sql; do
   if "${PSQL[@]}" -f tests/db/helpers.sql -f "$t" >"$TMP/out" 2>&1; then echo "✓ $(basename "$t")"; pass=$((pass+1))

@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Briefcase, Building2, CalendarRange, FileStack, Gauge, ListChecks, Search, Settings2, Tent, UserCheck, Users } from "lucide-react";
+import { Briefcase, Building2, CalendarRange, FileStack, Gauge, ListChecks, Search, Settings2, ShieldAlert, Tent, Truck, UserCheck, Users } from "lucide-react";
 import { OpsProvider, useOps } from "@/lib/ops/data";
 import { useAuth } from "@/lib/auth";
 import { Spinner } from "@/components/brand";
@@ -14,6 +14,8 @@ const NAV = [
   { href: "/ops/tasks", label: "مركز المهام", icon: ListChecks, perm: null },
   { href: "/ops/participants", label: "المشاركون", icon: Users, perm: "participants.view" },
   { href: "/ops/instructors", label: "المدربون", icon: UserCheck, perm: "instructors.view" },
+  { href: "/ops/logistics", label: "اللوجستيات والأصول", icon: Truck, perm: null },
+  { href: "/ops/safety", label: "السلامة والجودة", icon: ShieldAlert, perm: null },
   { href: "/ops/clients", label: "العملاء", icon: Building2, perm: "clients.view" },
   { href: "/ops/templates", label: "القوالب", icon: FileStack, perm: "templates.view" },
   { href: "/ops/settings", label: "الإعدادات والصلاحيات", icon: Settings2, perm: "settings_any" },
@@ -34,7 +36,7 @@ function Shell({ children }: { children: ReactNode }) {
   if (!allowed) return <div className="card p-6 text-center text-muted">منظومة التشغيل متاحة لمن لديه دور تشغيلي. اطلب من مدير النظام إسناد دور لك.</div>;
   if (!ops.ready) return <Spinner label="جارٍ تحميل منظومة التشغيل…" />;
   const show = (p: string | null) => !p || (p === "settings_any" ? ["settings.manage", "users.manage", "roles.manage", "departments.manage"].some(ops.can) : ops.can(p));
-  const active = (href: string) => (href === "/ops" ? path === "/ops" : path.startsWith(href) || (href === "/ops/projects" && path.startsWith("/ops/project")) || (href === "/ops/courses" && (path.startsWith("/ops/course") || path.startsWith("/ops/program"))) || (href === "/ops/tasks" && path.startsWith("/ops/task")) || (href === "/ops/participants" && path.startsWith("/ops/participant")) || (href === "/ops/instructors" && path.startsWith("/ops/instructor")));
+  const active = (href: string) => (href === "/ops" ? path === "/ops" : path.startsWith(href) || (href === "/ops/projects" && path.startsWith("/ops/project")) || (href === "/ops/courses" && (path.startsWith("/ops/course") || path.startsWith("/ops/program"))) || (href === "/ops/tasks" && path.startsWith("/ops/task")) || (href === "/ops/participants" && path.startsWith("/ops/participant")) || (href === "/ops/instructors" && path.startsWith("/ops/instructor")) || (href === "/ops/safety" && path.startsWith("/ops/incident")));
   return (
     <div className="flex flex-col gap-4 md:flex-row">
       <aside className="md:w-56 md:shrink-0">
