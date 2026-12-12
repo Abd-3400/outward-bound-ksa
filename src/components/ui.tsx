@@ -48,11 +48,11 @@ export function PageHeader({ title, subtitle, back, actions }: { title: string; 
           <ChevronRight className="h-5 w-5" />
         </Link>
       )}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1" data-tour="page-title">
         <h1 className="text-xl font-bold text-navy sm:text-2xl">{title}</h1>
         {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
       </div>
-      {actions && <div className="flex shrink-0 gap-2 print:hidden">{actions}</div>}
+      {actions && <div className="flex shrink-0 gap-2 print:hidden" data-tour="page-actions">{actions}</div>}
     </div>
   );
 }

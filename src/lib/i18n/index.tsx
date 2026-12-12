@@ -64,11 +64,11 @@ export function I18nRuntime() {
 }
 
 /** Small switch for the header / login page. */
-export function LangToggle({ className = "" }: { className?: string }) {
+export function LangToggle({ className = "", ...rest }: { className?: string; "data-tour"?: string }) {
   const [cur, setCur] = useState<Lang>("ar");
   useEffect(() => setCur(getLang()), []);
   return (
-    <button type="button" data-no-i18n className={className} onClick={() => setLang(cur === "en" ? "ar" : "en")} aria-label={cur === "en" ? "التبديل إلى العربية" : "Switch to English"}>
+    <button type="button" data-no-i18n {...rest} className={className} onClick={() => setLang(cur === "en" ? "ar" : "en")} aria-label={cur === "en" ? "التبديل إلى العربية" : "Switch to English"}>
       {cur === "en" ? "العربية" : "English"}
     </button>
   );

@@ -50,7 +50,7 @@ export function SearchBox({ value, onChange, placeholder = "بحث…" }: { valu
 
 export function Tabs<K extends string>({ tabs, value, onChange }: { tabs: { key: K; label: string; count?: number }[]; value: K; onChange: (k: K) => void }) {
   return (
-    <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-sand">
+    <div role="tablist" data-tour="tabs" className="flex gap-1 overflow-x-auto border-b border-sand">
       {tabs.map((t) => (
         <button key={t.key} role="tab" aria-selected={value === t.key} onClick={() => onChange(t.key)}
           className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold ${value === t.key ? "border-navy text-navy" : "border-transparent text-muted hover:text-ink"}`}>

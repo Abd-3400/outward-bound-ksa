@@ -40,7 +40,7 @@ export default function OpsDashboard() {
   return (
     <div className="space-y-4">
       <PageHeader title="الرئيسية" subtitle={`اليوم ${fmtD(today)} — كل رقم قابل للنقر`} />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8" data-tour="kpis">
         <Kpi label="مشاريع مفتوحة" value={openProjects} href="/ops/projects?status=open" />
         <Kpi label="كورسات جارية" value={active.length} href="/ops/courses?status=in_progress" tone="forest" />
         <Kpi label="كورسات خلال 30 يومًا" value={upcoming.length} href="/ops/courses?when=next30" />
@@ -124,7 +124,7 @@ function Control({ c }: { c: Ctl }) {
   const s = c.safety, f = c.finance, d = c.development, i = c.internal;
   const util = f && f.approved_budget ? Math.round((f.actual / f.approved_budget) * 100) : null;
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4" data-tour="control">
       {i && <Block title="القرارات والأعمال الداخلية" href="/ops/internal" rows={[
         ["قرارات بانتظاري", i.decisions_mine, "/ops/internal?tab=decisions", i.decisions_mine ? "warn" : undefined],
         ["قرارات معلقة (متأخرة)", `${i.decisions_pending} (${i.decisions_overdue})`, "/ops/internal?tab=decisions", i.decisions_overdue ? "danger" : undefined],
