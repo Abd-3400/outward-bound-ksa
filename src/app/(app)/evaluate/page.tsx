@@ -223,7 +223,7 @@ export default function EvaluatePage() {
           const low = CRITERIA.some((k) => r[k.key] <= LOW_RATING);
           const star = CRITERIA.some((k) => r[k.key] === 5);
           return (
-            <div key={m.id} className={`card border-s-4 p-4 ${low ? "border-danger" : star ? "border-forest" : "border-transparent"}`}>
+            <div key={m.id} className={`card border p-4 ${low ? "border-danger/40 bg-danger/[0.04]" : star ? "border-forest/40 bg-forest/[0.04]" : "border-transparent"}`}>
               <div className="mb-2 flex items-center justify-between">
                 <span className="font-bold">{m.full_name}</span>
                 {low && <Badge tone="danger">متابعة</Badge>}

@@ -112,7 +112,7 @@ export default function CourseHub() {
 
 function Tile({ href, icon, label, sub }: { href: string; icon: React.ReactNode; label: string; sub: string }) {
   return (
-    <Link href={href} className="card flex flex-col gap-2 p-4 transition hover:shadow-lg">
+    <Link href={href} className="card flex flex-col gap-2 p-4">
       <span className="w-fit rounded-2xl bg-desert/15 p-2.5 text-desert">{icon}</span>
       <span className="font-bold text-navy">{label}</span>
       <span className="text-xs text-muted">{sub}</span>

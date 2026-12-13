@@ -223,7 +223,7 @@ function TrainerHome({ userId }: { userId: string }) {
   return (
     <>
       {followUps.length > 0 && (
-        <div className="card border-s-4 border-danger p-4">
+        <div className="card border border-danger/40 bg-danger/[0.04] p-4">
           <div className="mb-2 flex items-center gap-2 font-bold text-danger"><AlertTriangle className="h-5 w-5" /> يحتاجون متابعتك</div>
           <ul className="space-y-1 text-sm">
             {followUps.slice(0, 8).map((l) => (

@@ -129,8 +129,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Full menu (phones) */}
       {drawer && (
         <div className="fixed inset-0 z-50 md:hidden print:hidden" role="dialog" aria-modal="true" aria-label="القائمة">
-          <div className="absolute inset-0 bg-ink/40" onClick={() => setDrawer(false)} />
-          <div className="absolute inset-y-0 start-0 flex w-[86%] max-w-sm flex-col bg-white shadow-xl">
+          <div className="ob-overlay absolute inset-0 bg-ink/40" onClick={() => setDrawer(false)} />
+          <div className="ob-drawer absolute inset-y-0 start-0 flex w-[86%] max-w-sm flex-col bg-white shadow-xl">
             <div className="flex items-center gap-3 border-b border-sand px-4 py-3" style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}>
               <div className="min-w-0 flex-1">
                 <div className="truncate font-bold">{profile.full_name}</div>

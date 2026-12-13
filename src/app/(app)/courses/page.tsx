@@ -52,7 +52,7 @@ export default function CoursesPage() {
           {list.map((c) => {
             const p = courseProgress(c, teamDays.data ?? []);
             return (
-              <Link key={c.id} href={`/course?id=${c.id}`} className="card block p-4 transition hover:shadow-lg">
+              <Link key={c.id} href={`/course?id=${c.id}`} className="card block p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="font-bold text-navy">{c.name}</div>

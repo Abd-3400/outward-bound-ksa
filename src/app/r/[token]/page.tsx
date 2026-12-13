@@ -96,11 +96,11 @@ export default async function PublicReportPage({ params }: { params: Promise<{ t
             )}
 
             <section className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border-s-4 border-forest bg-forest/5 p-4">
+              <div className="rounded-2xl border border-forest/30 bg-forest/5 p-4">
                 <h3 className="mb-2 font-bold text-forest">نقاط قوتك</h3>
                 <div className="text-ink/90">{paras(r.report.strengths)}</div>
               </div>
-              <div className="rounded-2xl border-s-4 border-desert bg-desert/5 p-4">
+              <div className="rounded-2xl border border-desert/30 bg-desert/5 p-4">
                 <h3 className="mb-2 font-bold text-desert">مساحات للنمو</h3>
                 <div className="text-ink/90">{paras(r.report.improvements)}</div>
               </div>

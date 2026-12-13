@@ -21,7 +21,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {items.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto rounded-2xl px-4 py-3 text-sm font-semibold text-white shadow-lg ${
+            className={`ob-toast pointer-events-auto rounded-2xl px-4 py-3 text-sm font-semibold text-white shadow-lg ${
               t.kind === "ok" ? "bg-forest" : t.kind === "warn" ? "bg-desert" : "bg-danger"
             }`}
           >
@@ -72,10 +72,10 @@ export function Badge({ children, tone = "navy" }: { children: ReactNode; tone?:
 export function Stat({ label, value, icon, tone = "navy", href }: { label: string; value: ReactNode; icon?: ReactNode; tone?: "navy" | "forest" | "desert" | "danger"; href?: string }) {
   const colors = { navy: "text-navy bg-navy/10", forest: "text-forest bg-forest/10", desert: "text-desert bg-desert/15", danger: "text-danger bg-danger/10" };
   const body = (
-    <div className="card flex items-center gap-3 p-4">
+    <div className="card card-hover flex items-center gap-3 p-4">
       {icon && <div className={`rounded-2xl p-3 ${colors[tone]}`}>{icon}</div>}
       <div>
-        <div className="text-2xl font-bold text-ink">{value}</div>
+        <div className="text-2xl font-bold tabular-nums text-ink">{value}</div>
         <div className="text-xs text-muted">{label}</div>
       </div>
     </div>
@@ -207,8 +207,8 @@ export function NoteInput({ value, onChange, placeholder = "ملاحظة (اخت
 export function Modal({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 sm:items-center print:hidden" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+    <div className="ob-overlay fixed inset-0 z-50 flex items-end justify-center bg-ink/50 sm:items-center print:hidden" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="ob-dialog max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold text-navy">{title}</h2>
           <button onClick={onClose} className="rounded-full p-2 hover:bg-sand-light" aria-label="إغلاق">

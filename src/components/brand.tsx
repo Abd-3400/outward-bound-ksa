@@ -86,7 +86,7 @@ export function Landscape({ className = "", night = false }: { className?: strin
 
 export function Spinner({ label = "جارٍ التحميل..." }: { label?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 py-16 text-navy">
+    <div className="ob-delayed flex flex-col items-center justify-center gap-3 py-16 text-navy" role="status">
       <CompassRose className="h-14 w-14" spin />
       <span className="text-sm text-muted">{label}</span>
     </div>

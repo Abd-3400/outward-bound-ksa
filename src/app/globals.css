@@ -9,20 +9,38 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Motion tokens (Emil Kowalski): strong ease-out for anything entering or responding,
+   ease-in-out for things moving on screen, the iOS drawer curve for sheets. Never ease-in. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 @layer base {
-  html { -webkit-tap-highlight-color: transparent; }
+  html { -webkit-tap-highlight-color: transparent; scrollbar-color: rgb(var(--sand-dark)) transparent; }
   body {
     @apply bg-sand-light font-sans text-ink antialiased;
     font-feature-settings: "ss01";
   }
   input, select, textarea, button { font: inherit; }
+  /* Browser surfaces in the brand palette instead of defaults (Impeccable craft floor). */
+  ::selection { background: rgb(var(--navy) / 0.16); color: rgb(var(--ink)); }
+  input, textarea { caret-color: rgb(var(--navy)); }
+  :focus-visible { outline: 2px solid rgb(var(--navy-light)); outline-offset: 2px; border-radius: 0.5rem; }
+  .input:focus-visible { outline: none; }
+  a { text-underline-offset: 3px; }
+  /* Figures that change or sit in columns keep their width. */
+  table, .tabular { font-variant-numeric: tabular-nums; }
 }
 
 @layer components {
   .card { @apply rounded-card bg-surface shadow-card; }
   .btn {
-    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-5 text-base font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-5 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-50;
+    transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease, filter 150ms ease, transform 160ms var(--ease-out);
   }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
   .btn-primary { @apply btn bg-navy text-white hover:bg-navy-dark; }
   .btn-secondary { @apply btn bg-forest text-white hover:brightness-110; }
   .btn-accent { @apply btn bg-desert-light text-ink hover:brightness-105; }
@@ -30,11 +48,45 @@
   .btn-danger { @apply btn bg-danger text-white; }
   .btn-sm { @apply min-h-[38px] rounded-xl px-3 text-sm; }
   .input {
-    @apply w-full rounded-xl border border-sand-dark/70 bg-white px-3.5 py-3 text-base outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/15;
+    @apply w-full rounded-xl border border-sand-dark/70 bg-white px-3.5 py-3 text-base outline-none focus:border-navy focus:ring-2 focus:ring-navy/15;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
   }
-  .chip { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold transition; }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold;
+    transition: background-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out);
+  }
+  .chip:active { transform: scale(0.97); }
+
+  /* A card that is a link lifts 2px on hover (pointer devices only) — the only hover motion on cards. */
+  @media (hover: hover) and (pointer: fine) {
+    a.card, a .card-hover { transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
+    a.card:hover, a:hover > .card-hover { transform: translateY(-2px); box-shadow: 0 8px 24px -10px rgb(var(--navy) / 0.28); }
+  }
+
+  /* Overlays: dialogs fade and settle from 0.96 (never from 0), centred; phone sheets and the
+     menu drawer slide on the drawer curve. Exits are instant, which suits daily-use tools. */
+  .ob-overlay { animation: ob-fade 180ms ease both; }
+  .ob-dialog { animation: ob-pop 220ms var(--ease-out) both; }
+  @media (max-width: 639px) { .ob-dialog { animation: ob-sheet 320ms var(--ease-drawer) both; } }
+  .ob-drawer { animation: ob-drawer 300ms var(--ease-drawer) both; }
+  .ob-toast { animation: ob-toast 260ms var(--ease-out) both; }
+  /* Loading indicator waits 300ms so fast pages never flash it. */
+  .ob-delayed { animation: ob-fade 200ms ease 300ms both; }
   .topo { background-image: url("/topo.svg"); background-size: 400px 200px; }
   .topo-dark { @apply topo bg-navy; }
+}
+
+@keyframes ob-fade { from { opacity: 0; } }
+@keyframes ob-pop { from { opacity: 0; transform: scale(0.96); } }
+@keyframes ob-sheet { from { transform: translateY(100%); } }
+@keyframes ob-drawer { from { transform: translateX(100%); } }
+[dir="ltr"] .ob-drawer { animation-name: ob-drawer-ltr; }
+@keyframes ob-drawer-ltr { from { transform: translateX(-100%); } }
+@keyframes ob-toast { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+  .btn:active:not(:disabled), .chip:active, a.card:hover, a:hover > .card-hover { transform: none; }
 }
 
 @media print {

@@ -53,7 +53,7 @@ export function Tabs<K extends string>({ tabs, value, onChange }: { tabs: { key:
     <div role="tablist" data-tour="tabs" className="flex gap-1 overflow-x-auto border-b border-sand">
       {tabs.map((t) => (
         <button key={t.key} role="tab" aria-selected={value === t.key} onClick={() => onChange(t.key)}
-          className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold ${value === t.key ? "border-navy text-navy" : "border-transparent text-muted hover:text-ink"}`}>
+          className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold transition-colors duration-150 ${value === t.key ? "border-navy text-navy" : "border-transparent text-muted hover:text-ink"}`}>
           {t.label}{t.count != null && <span className="ms-1 rounded-full bg-sand-light px-1.5 text-[11px]">{t.count}</span>}
         </button>
       ))}
@@ -105,7 +105,7 @@ export function Kpi({ label, value, href, tone = "navy", hint }: { label: string
       {hint && <div className="mt-0.5 text-[11px] text-muted">{hint}</div>}
     </>
   );
-  return href ? <Link href={href} className="card block p-4 transition hover:ring-2 hover:ring-navy/30">{body}</Link> : <div className="card p-4">{body}</div>;
+  return href ? <Link href={href} className="card block p-4">{body}</Link> : <div className="card p-4">{body}</div>;
 }
 
 export const fmtD = (d: string | null | undefined) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "short", year: "numeric" }) : "—");
