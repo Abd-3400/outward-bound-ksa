@@ -90,7 +90,7 @@ export function FormFields({ fields, value, onChange, maps, editing }: { fields:
             </select>); break;
           case "person": input = <Pick value={val(v) || null} onChange={(x) => set(f.key, x)} options={ops.people.filter((p) => p.active).map((p) => ({ id: p.id, label: p.full_name }))} />; break;
           case "title": input = <Pick value={val(v) || null} onChange={(x) => set(f.key, x)} options={ops.titles.map((t) => ({ id: t.id, label: `${t.name_ar} · ${ops.dept(t.department_id)}` }))} />; break;
-          case "dept": input = <Pick value={val(v) || null} onChange={(x) => set(f.key, x)} options={ops.departments.map((d) => ({ id: d.id, label: d.name_ar }))} />; break;
+          case "dept": input = <Pick value={val(v) || null} onChange={(x) => set(f.key, x)} options={ops.deptOptions(val(v) || null)} />; break;
           case "ref": input = <Pick value={val(v) || null} onChange={(x) => set(f.key, x)} options={maps[f.key] ?? []} />; break;
           default: input = <input className="input" disabled={dis} value={val(v)} placeholder={f.placeholder} onChange={(e) => set(f.key, e.target.value)} />;
         }

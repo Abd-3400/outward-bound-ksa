@@ -112,11 +112,19 @@ export const fmtD = (d: string | null | undefined) => (d ? new Date(d.length ===
 export const fmtDT = (d: string | null | undefined) => (d ? new Date(d).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
 
 /** Small helper for <select> of id/name lists with an empty option. */
-export function Pick({ value, onChange, options, empty = "—", className = "input" }: { value: string | null | undefined; onChange: (v: string | null) => void; options: { id: string; label: string }[]; empty?: string; className?: string }) {
+export interface PickOption { id: string; label: string; group?: string }
+export function Pick({ value, onChange, options, empty = "—", className = "input" }: { value: string | null | undefined; onChange: (v: string | null) => void; options: PickOption[]; empty?: string; className?: string }) {
+  // consecutive options sharing a `group` render inside one <optgroup>
+  const blocks: { group?: string; items: PickOption[] }[] = [];
+  for (const o of options) {
+    const last = blocks[blocks.length - 1];
+    if (last && last.group === o.group) last.items.push(o); else blocks.push({ group: o.group, items: [o] });
+  }
+  const opt = (o: PickOption) => <option key={o.id} value={o.id}>{o.label}</option>;
   return (
     <select className={className} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
       <option value="">{empty}</option>
-      {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+      {blocks.map((b, i) => (b.group ? <optgroup key={b.group + i} label={b.group}>{b.items.map(opt)}</optgroup> : b.items.map(opt)))}
     </select>
   );
 }

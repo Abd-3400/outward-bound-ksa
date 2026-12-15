@@ -24,10 +24,10 @@ with x as (insert into courses(name, program_id, start_date, days) values ('دف
 select pg_temp.check((select count(*) from courses where project_id = (select v from ids where k='project')) = 3, 'courses inherit project from program');
 select pg_temp.check((select count(distinct course_code) from courses where project_id = (select v from ids where k='project')) = 3, 'course codes unique');
 -- 4. generate template tasks, no duplicates on second run
-select pg_temp.check(generate_tasks(p_course => (select v from ids where k='c1')) >= 70, 'tasks generated for course 1');
+select pg_temp.check(generate_tasks(p_course => (select v from ids where k='c1')) = (select count(*) from task_templates where template_set = 'standard' and applies_to = 'course' and active) and (select count(*) from task_templates where template_set = 'standard' and applies_to = 'course' and active) >= 60, 'tasks generated for course 1 (every active template)');
 select pg_temp.check(generate_tasks(p_course => (select v from ids where k='c1')) = 0, 'second generation creates no duplicates');
 select generate_tasks(p_course => (select v from ids where k='c2'));
-select pg_temp.check(generate_tasks(p_project => (select v from ids where k='project')) = 8, 'project-level tasks generated');
+select pg_temp.check(generate_tasks(p_project => (select v from ids where k='project')) = (select count(*) from task_templates where template_set = 'standard' and applies_to = 'project' and active), 'project-level tasks generated');
 select pg_temp.check((select count(*) from tasks where course_id = (select v from ids where k='c1') and due_date = '2027-03-20') > 0, 'due dates relative to course start');
 select pg_temp.check((select count(*) from task_checklist_items ci join tasks t on t.id = ci.task_id where t.course_id = (select v from ids where k='c1')) > 0, 'checklists copied');
 -- RACI: exactly one accountable per task
@@ -37,7 +37,7 @@ select pg_temp.check((select count(*) from tasks t where t.project_id = (select 
 -- 5/6. task center sees everything for the PM; filters by department / course / status
 select pg_temp.check((select count(*) from tasks_v where project_id = (select v from ids where k='project')) =
                      (select count(*) from tasks where project_id = (select v from ids where k='project')), 'all tasks visible in task center');
-select pg_temp.check((select count(*) from tasks_v where department_name = 'اللوجستيات والنقل' and course_id = (select v from ids where k='c1')) = 7, 'filter by department + course');
+select pg_temp.check((select count(*) from tasks_v where department_name = 'قسم النقل' and course_id = (select v from ids where k='c1')) = 7, 'filter by department + course');
 -- assign a logistics task to the owner
 update tasks set assignee_user_id = (select own from u) where id = (select id from tasks where course_id = (select v from ids where k='c1') and title = 'تأكيد الحجوزات');
 insert into ids select 'task', id from tasks where course_id = (select v from ids where k='c1') and title = 'تأكيد الحجوزات';
@@ -67,7 +67,7 @@ select pg_temp.check((select progress_percent = 100 and completed_at is not null
 
 -- department manager sees department tasks across courses, not others
 select pg_temp.as_user((select dm from u));
-select pg_temp.check((select count(*) from tasks_v) = 14 and (select bool_and(department_name = 'اللوجستيات والنقل') from tasks_v), 'department view across courses');
+select pg_temp.check((select count(*) from tasks_v) = 14 and (select bool_and(department_name = 'قسم النقل') from tasks_v), 'department view across courses');
 
 -- 8. overdue derived from dates, not from a status
 select pg_temp.as_service();

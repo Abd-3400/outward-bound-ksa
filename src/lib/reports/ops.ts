@@ -8,7 +8,7 @@ import type { Cell, Column, ReportDoc, Section } from "./doc";
 
 export interface OpsFilters { from?: string; to?: string; project?: string; department?: string }
 export const OPS_REPORTS: { key: string; title: string; hint: string; perm?: string }[] = [
-  { key: "projects", title: "تقرير المشاريع", hint: "حالة كل مشروع، التقدم، الكورسات، المهام المفتوحة والمتأخرة" },
+  { key: "projects", title: "تقرير طلبات التشغيل", hint: "حالة كل طلب، التقدم، الكورسات، المهام المفتوحة والمتأخرة" },
   { key: "courses", title: "تقرير الكورسات", hint: "الكورسات حسب الفترة: الحالة، الجاهزية، قرار GO/NO-GO، المشاركون المخطط لهم" },
   { key: "dept_tasks", title: "مهام الأقسام", hint: "المفتوح والمتأخر والمتعطل والمنجز لكل قسم، مع قائمة المهام المفتوحة" },
   { key: "readiness", title: "تقرير الجاهزية", hint: "الكورسات القادمة: الجاهزية، اللوجستيات المعلقة، المعدات، المخاطر، خطة الطوارئ" },
@@ -43,10 +43,11 @@ type R = Record<string, unknown>;
 const table = (title: string, columns: Column[], rows: Record<string, Cell>[], empty = "لا توجد بيانات"): Section => ({ kind: "table", title, columns, rows, empty });
 
 async function names(db: SupabaseClient) {
-  const [d, p] = await Promise.all([q<R>(db.from("departments").select("id,name_ar")), q<R>(db.from("profiles").select("id,full_name"))]);
+  const [d, p] = await Promise.all([q<R>(db.from("departments").select("id,name_ar,parent_id")), q<R>(db.from("profiles").select("id,full_name"))]);
   const dm = new Map(d.map((x) => [x.id as string, x.name_ar as string]));
+  const kids = (id: string) => [id, ...d.filter((x) => x.parent_id === id).map((x) => x.id as string)];
   const pm = new Map(p.map((x) => [x.id as string, x.full_name as string]));
-  return { dept: (id: unknown) => (id ? dm.get(id as string) ?? "—" : "—"), person: (id: unknown) => (id ? pm.get(id as string) ?? "—" : "—") };
+  return { units: kids, dept: (id: unknown) => (id ? dm.get(id as string) ?? "—" : "—"), person: (id: unknown) => (id ? pm.get(id as string) ?? "—" : "—") };
 }
 
 function filterLabels(f: OpsFilters, n: { dept: (x: unknown) => string }, projectName?: string) {
@@ -77,7 +78,7 @@ export async function buildOpsReport(db: SupabaseClient, key: string, f: OpsFilt
       { label: "متوسط التقدم", value: `${rows.length ? Math.round(rows.reduce((s, r) => s + num(r.progress), 0) / rows.length) : 0}%` },
     ] });
     sections.push(table("المشاريع", [
-      { key: "code", label: "الرمز" }, { key: "name", label: "المشروع", width: 30 }, { key: "client", label: "العميل" }, { key: "status", label: "الحالة" },
+      { key: "code", label: "الرمز" }, { key: "name", label: "المشروع", width: 30 }, { key: "client", label: "الجهة الطالبة" }, { key: "status", label: "الحالة" },
       { key: "pm", label: "مدير المشروع" }, { key: "start", label: "البداية" }, { key: "end", label: "النهاية" }, { key: "progress", label: "التقدم %", num: true },
       { key: "courses", label: "الكورسات", num: true }, { key: "open", label: "مهام مفتوحة", num: true }, { key: "overdue", label: "متأخرة", num: true },
     ], rows.map((r) => ({ code: r.project_code as string, name: r.project_name as string, client: (r.client_name as string) ?? "—", status: lab("project", r.status),
@@ -133,13 +134,13 @@ export async function buildOpsReport(db: SupabaseClient, key: string, f: OpsFilt
     let x = db.from("tasks_v").select("task_code,title,status,priority,due_date,department_id,assignee_name,project_code,course_code,initiative_code,workstream,is_overdue,last_update")
       .not("status", "in", "(completed,cancelled)").order("due_date", { nullsFirst: false });
     if (key === "overdue") x = x.eq("is_overdue", true);
-    if (f.department) x = x.eq("department_id", f.department);
+    if (f.department) x = x.in("department_id", n.units(f.department));
     if (f.project) x = x.eq("project_id", f.project);
     if (f.from) x = x.gte("due_date", f.from);
     if (f.to) x = x.lte("due_date", f.to);
     const rows = await q<R>(x.limit(5000));
     if (key === "dept_tasks") {
-      const st = stats.filter((s) => !f.department || s.department_id === f.department);
+      const st = stats.filter((s) => !f.department || n.units(f.department).includes(s.department_id as string));
       sections.push({ kind: "chart", title: "المهام المفتوحة حسب القسم", chart: { type: "bar", labels: st.map((s) => n.dept(s.department_id)), series: [
         { name: "مفتوحة", values: st.map((s) => num(s.open_count)) }, { name: "متأخرة", values: st.map((s) => num(s.overdue_count)), color: "#B42318" }] } });
       sections.push(table("ملخص الأقسام", [{ key: "d", label: "القسم" }, { key: "o", label: "مفتوحة", num: true }, { key: "od", label: "متأخرة", num: true }, { key: "b", label: "متعطلة", num: true }, { key: "c", label: "منجزة", num: true }],
@@ -182,7 +183,7 @@ export async function buildOpsReport(db: SupabaseClient, key: string, f: OpsFilt
 
   if (key === "development") {
     let x = db.from("initiatives_v").select("*").order("target_date", { nullsFirst: false });
-    if (f.department) x = x.eq("department_id", f.department);
+    if (f.department) x = x.in("department_id", n.units(f.department));
     if (f.from) x = x.gte("target_date", f.from);
     if (f.to) x = x.lte("start_date", f.to);
     const rows = await q<R>(x.limit(2000));

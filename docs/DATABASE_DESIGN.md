@@ -119,6 +119,14 @@ Key rules:
 - `client_errors` — browser errors (insert by any user, read by admins; 30 per user per 10 minutes; pruned after 90 days).
 - `executive_summary(from, to)`.
 
+## Added in 0011 (operations organization)
+- `departments.parent_id`, `departments.kind` (`office` | `directorate` | `section`). Trigger `guard_department_tree`: a section's parent must be a directorate; directorates and the office have no parent; a directorate with sections cannot be demoted.
+- Structure: office «مكتب مدير التشغيل» (OPS); directorates PRG (programs & projects), INS (instructors), PTC (participants), SAS (sites & safety), LGS (logistics); 14 active sections. QUAL, OPEX and ADMIN were merged (all references moved); FIN and PROC are inactive, since finance and procurement belong to the upper level.
+- One manager title per unit (`manager_role_id`), named «مدير …» for a directorate and «رئيس …» for a section.
+- `in_my_scope(uuid)` replaces direct comparisons with `my_department()` in the visibility functions and policies.
+- Role `upper_management`.
+- The operating request on `projects`: `requesting_entity`, `program_type`, `planned_participants`, `planned_cohorts`, `preferred_city`. `projects_v.client_name` = the requesting entity, or the linked client's name for older rows.
+
 ## Notes on earlier placeholders
 - `tasks.workstream` and `tasks.development_initiative_id` now have their FK (0008).
 - `client_requirements.evidence_attachment_id` can point to a row in `attachments`.

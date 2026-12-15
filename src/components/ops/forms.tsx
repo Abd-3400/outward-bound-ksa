@@ -2,10 +2,11 @@
 import { useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useOps } from "@/lib/ops/data";
-import type { Client, OpsCourse, Priority, Program, Project, Task } from "@/lib/ops/types";
+import type { OpsCourse, Priority, Program, Project, Task } from "@/lib/ops/types";
 import { PRIORITY, PROGRAM_STATUS, PROJECT_STATUS, RISK, TASK_STATUS, WORKSTREAM } from "@/lib/ops/labels";
 import { Field, Modal, useToast } from "@/components/ui";
 import { Pick } from "./ui";
+import { isRequester } from "@/lib/nav";
 
 const opts = <K extends string>(m: Record<K, { label: string }>) => (Object.keys(m) as K[]).map((k) => ({ id: k, label: m[k].label }));
 const num = (v: string) => (v === "" ? null : Number(v));
@@ -13,24 +14,33 @@ const footer = (save: () => void, close: () => void, busy: boolean) => (
   <><button className="btn-primary flex-1" disabled={busy} onClick={save}>{busy ? "جارٍ الحفظ…" : "حفظ"}</button><button className="btn-ghost" onClick={close}>إلغاء</button></>
 );
 
-// ------------------------------------------------------------------ project
+// ------------------------------------------------------------------ operating request (stored as a project)
+export const PROGRAM_TYPES = ["برنامج قيادي", "بناء فريق", "برنامج مغامرات خارجية", "مخيم صيفي", "برنامج مدرسي", "برنامج جامعي", "برنامج مؤسسي", "أخرى"];
+export const CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "أبها", "الطائف", "تبوك", "حائل", "العلا", "الباحة", "جازان", "نجران", "القصيم"];
+
 export function ProjectForm({ value, onClose, onSaved }: { value: Partial<Project>; onClose: () => void; onSaved: (id: string) => void }) {
   const ops = useOps();
   const toast = useToast();
   const [f, setF] = useState<Partial<Project>>(value);
-  const [clients, setClients] = useState<Client[]>([]);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { sb().from("clients").select("*").is("deleted_at", null).order("name").then(({ data }) => setClients((data ?? []) as Client[])); }, []);
+  // the operations team also plans the request (owner, status, priority, risk); upper management only enters it
+  const staff = !isRequester(ops.perms);
   const save = async () => {
-    if (!f.project_name?.trim()) return toast("اسم المشروع مطلوب", "warn");
+    if (!f.requesting_entity?.trim()) return toast("الجهة الطالبة مطلوبة", "warn");
+    if (!f.program_type?.trim()) return toast("نوع البرنامج مطلوب", "warn");
     if (f.start_date && f.end_date && f.end_date < f.start_date) return toast("تاريخ النهاية قبل البداية", "warn");
+    if ((f.planned_participants ?? 0) < 0 || (f.planned_cohorts ?? 0) < 0) return toast("الأعداد لا تكون سالبة", "warn");
     setBusy(true);
+    const name = f.project_name?.trim() || `${f.program_type.trim()} — ${f.requesting_entity.trim()}`;
     const v = {
-      project_name: f.project_name.trim(), client_id: f.client_id || null, description: f.description || null, scope: f.scope || null,
-      contract_reference: f.contract_reference || null, start_date: f.start_date || null, end_date: f.end_date || null,
-      project_manager_role_id: f.project_manager_role_id || null, project_manager_user_id: f.project_manager_user_id || null,
-      ...(ops.can("finance.manage") ? { budget_amount: f.budget_amount ?? null, contract_value: f.contract_value ?? null } : {}), currency: f.currency || "SAR", status: f.status ?? "received", priority: f.priority ?? "medium",
-      risk_level: f.risk_level ?? "low", progress_method: f.progress_method ?? "weighted_tasks", overall_progress: f.overall_progress ?? 0, notes: f.notes || null,
+      project_name: name, requesting_entity: f.requesting_entity.trim(), program_type: f.program_type.trim(),
+      planned_participants: f.planned_participants ?? null, planned_cohorts: f.planned_cohorts ?? null, preferred_city: f.preferred_city?.trim() || null,
+      start_date: f.start_date || null, end_date: f.end_date || null, description: f.description || null, notes: f.notes || null,
+      ...(staff ? {
+        project_manager_role_id: f.project_manager_role_id || null, project_manager_user_id: f.project_manager_user_id || null,
+        status: f.status ?? "received", priority: f.priority ?? "medium", risk_level: f.risk_level ?? "low",
+        progress_method: f.progress_method ?? "weighted_tasks", overall_progress: f.overall_progress ?? 0,
+      } : {}),
     };
     const r = f.id ? await sb().from("projects").update(v).eq("id", f.id).select("id").single() : await sb().from("projects").insert(v).select("id").single();
     setBusy(false);
@@ -38,45 +48,56 @@ export function ProjectForm({ value, onClose, onSaved }: { value: Partial<Projec
     toast("تم الحفظ ✓");
     onSaved(r.data.id);
   };
+  const n = (k: "planned_participants" | "planned_cohorts") => (
+    <input className="input tabular-nums" type="number" min={0} inputMode="numeric" dir="ltr" value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: num(e.target.value) })} />
+  );
   return (
-    <Modal open onClose={onClose} title={f.id ? `تعديل ${f.project_code}` : "مشروع جديد"} footer={footer(save, onClose, busy)}>
+    <Modal open onClose={onClose} title={f.id ? `تعديل طلب التشغيل ${f.project_code}` : "طلب تشغيل جديد"} footer={footer(save, onClose, busy)}>
       <div className="grid gap-3">
-        <Field label="اسم المشروع"><input className="input" value={f.project_name ?? ""} onChange={(e) => setF({ ...f, project_name: e.target.value })} /></Field>
-        <Field label="العميل"><Pick value={f.client_id} onChange={(v) => setF({ ...f, client_id: v })} options={clients.map((c) => ({ id: c.id, label: `${c.name} (${c.client_code})` }))} empty="— بدون عميل —" /></Field>
+        <Field label="الجهة الطالبة"><input className="input" placeholder="مثال: شركة / مدرسة / جهة حكومية" value={f.requesting_entity ?? ""} onChange={(e) => setF({ ...f, requesting_entity: e.target.value })} /></Field>
+        <Field label="نوع البرنامج">
+          <input className="input" list="ob-program-types" value={f.program_type ?? ""} onChange={(e) => setF({ ...f, program_type: e.target.value })} />
+          <datalist id="ob-program-types">{PROGRAM_TYPES.map((t) => <option key={t} value={t} />)}</datalist>
+        </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="البداية"><input type="date" className="input" value={f.start_date ?? ""} onChange={(e) => setF({ ...f, start_date: e.target.value })} /></Field>
-          <Field label="النهاية"><input type="date" className="input" value={f.end_date ?? ""} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></Field>
-        </div>
-        <Field label="نطاق العمل"><textarea className="input min-h-[70px]" value={f.scope ?? ""} onChange={(e) => setF({ ...f, scope: e.target.value })} /></Field>
-        <Field label="الوصف"><textarea className="input" value={f.description ?? ""} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="مرجع العقد"><input className="input" value={f.contract_reference ?? ""} onChange={(e) => setF({ ...f, contract_reference: e.target.value })} /></Field>
-          {ops.can("finance.manage") && <Field label="قيمة العقد (ر.س، قبل الضريبة)"><input className="input" type="number" min={0} step="0.01" dir="ltr" value={f.contract_value ?? ""} onChange={(e) => setF({ ...f, contract_value: num(e.target.value) })} /></Field>}
-        </div>
-        {ops.can("finance.manage") && (
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="ميزانية التكلفة (ر.س)"><input className="input" type="number" min={0} step="0.01" dir="ltr" value={f.budget_amount ?? ""} onChange={(e) => setF({ ...f, budget_amount: num(e.target.value) })} /></Field>
-            <p className="self-end pb-2 text-xs text-muted">قيمة العقد = الإيراد. الميزانية = التكلفة المخططة. الفرق يظهر هامشًا في لوحة الإدارة العليا.</p>
-          </div>
-        )}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="المسمى المسؤول (مدير المشروع)"><Pick value={f.project_manager_role_id} onChange={(v) => setF({ ...f, project_manager_role_id: v })} options={ops.titles.filter((t) => t.is_active).map((t) => ({ id: t.id, label: `${t.name_ar} · ${ops.dept(t.department_id)}` }))} /></Field>
-          <Field label="الشخص (اختياري)"><Pick value={f.project_manager_user_id} onChange={(v) => setF({ ...f, project_manager_user_id: v })} options={ops.people.filter((p) => p.active && p.ops_role_id).map((p) => ({ id: p.id, label: p.full_name }))} empty="— يحدد لاحقًا —" /></Field>
-        </div>
-        <div className="grid grid-cols-3 gap-3">
-          <Field label="الحالة"><Pick value={f.status ?? "received"} onChange={(v) => setF({ ...f, status: (v ?? "received") as Project["status"] })} options={opts(PROJECT_STATUS)} /></Field>
-          <Field label="الأولوية"><Pick value={f.priority ?? "medium"} onChange={(v) => setF({ ...f, priority: (v ?? "medium") as Priority })} options={opts(PRIORITY)} /></Field>
-          <Field label="مستوى المخاطر"><Pick value={f.risk_level ?? "low"} onChange={(v) => setF({ ...f, risk_level: (v ?? "low") as Project["risk_level"] })} options={opts(RISK)} /></Field>
+          <Field label="عدد المشاركين">{n("planned_participants")}</Field>
+          <Field label="عدد الدفعات">{n("planned_cohorts")}</Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="طريقة حساب التقدم" hint="الموزون: مجموع (وزن × تقدم) ÷ مجموع الأوزان للمهام غير الملغاة">
-            <select className="input" value={f.progress_method ?? "weighted_tasks"} onChange={(e) => setF({ ...f, progress_method: e.target.value as Project["progress_method"] })}>
-              <option value="weighted_tasks">موزون من المهام</option><option value="manual">يدوي</option>
-            </select>
-          </Field>
-          {f.progress_method === "manual" && <Field label="التقدم اليدوي %"><input className="input" type="number" min={0} max={100} value={f.overall_progress ?? 0} onChange={(e) => setF({ ...f, overall_progress: Number(e.target.value) })} /></Field>}
+          <Field label="من تاريخ"><input type="date" className="input" value={f.start_date ?? ""} onChange={(e) => setF({ ...f, start_date: e.target.value })} /></Field>
+          <Field label="إلى تاريخ"><input type="date" className="input" value={f.end_date ?? ""} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></Field>
         </div>
+        <Field label="المدينة المفضلة">
+          <input className="input" list="ob-cities" value={f.preferred_city ?? ""} onChange={(e) => setF({ ...f, preferred_city: e.target.value })} />
+          <datalist id="ob-cities">{CITIES.map((c) => <option key={c} value={c} />)}</datalist>
+        </Field>
+        <Field label="اسم مختصر للطلب (اختياري)" hint="إن تركته فارغًا: نوع البرنامج — الجهة"><input className="input" value={f.project_name ?? ""} onChange={(e) => setF({ ...f, project_name: e.target.value })} /></Field>
         <Field label="ملاحظات"><textarea className="input" value={f.notes ?? ""} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
+        {staff && (
+          <details className="rounded-xl border border-sand p-3" open={!!f.id}>
+            <summary className="cursor-pointer text-sm font-bold text-navy">التخطيط التشغيلي</summary>
+            <div className="mt-3 grid gap-3">
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="المسمى المسؤول"><Pick value={f.project_manager_role_id} onChange={(v) => setF({ ...f, project_manager_role_id: v })} options={ops.titles.filter((t) => t.is_active).map((t) => ({ id: t.id, label: `${t.name_ar} · ${ops.dept(t.department_id)}` }))} /></Field>
+                <Field label="الشخص (اختياري)"><Pick value={f.project_manager_user_id} onChange={(v) => setF({ ...f, project_manager_user_id: v })} options={ops.people.filter((p) => p.active && p.ops_role_id).map((p) => ({ id: p.id, label: p.full_name }))} empty="— يحدد لاحقًا —" /></Field>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <Field label="الحالة"><Pick value={f.status ?? "received"} onChange={(v) => setF({ ...f, status: (v ?? "received") as Project["status"] })} options={opts(PROJECT_STATUS)} /></Field>
+                <Field label="الأولوية"><Pick value={f.priority ?? "medium"} onChange={(v) => setF({ ...f, priority: (v ?? "medium") as Priority })} options={opts(PRIORITY)} /></Field>
+                <Field label="مستوى المخاطر"><Pick value={f.risk_level ?? "low"} onChange={(v) => setF({ ...f, risk_level: (v ?? "low") as Project["risk_level"] })} options={opts(RISK)} /></Field>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="طريقة حساب التقدم" hint="الموزون: مجموع (وزن × تقدم) ÷ مجموع الأوزان للمهام غير الملغاة">
+                  <select className="input" value={f.progress_method ?? "weighted_tasks"} onChange={(e) => setF({ ...f, progress_method: e.target.value as Project["progress_method"] })}>
+                    <option value="weighted_tasks">موزون من المهام</option><option value="manual">يدوي</option>
+                  </select>
+                </Field>
+                {f.progress_method === "manual" && <Field label="التقدم اليدوي %"><input className="input" type="number" min={0} max={100} value={f.overall_progress ?? 0} onChange={(e) => setF({ ...f, overall_progress: Number(e.target.value) })} /></Field>}
+              </div>
+              <Field label="وصف إضافي"><textarea className="input" value={f.description ?? ""} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+            </div>
+          </details>
+        )}
       </div>
     </Modal>
   );
@@ -231,7 +252,7 @@ export function TaskForm({ value, onClose, onSaved }: { value: Partial<Task>; on
         )}
         <Field label="الوصف"><textarea className="input" value={f.description ?? ""} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="القسم المسؤول"><Pick value={f.department_id} onChange={(v) => setF({ ...f, department_id: v, responsible_role_id: null })} options={ops.departments.filter((d) => d.is_active).map((d) => ({ id: d.id, label: d.name_ar }))} /></Field>
+          <Field label="القسم المسؤول"><Pick value={f.department_id} onChange={(v) => setF({ ...f, department_id: v, responsible_role_id: null })} options={ops.deptOptions(f.department_id)} /></Field>
           <Field label="المسمى المسؤول"><Pick value={f.responsible_role_id} onChange={(v) => setF({ ...f, responsible_role_id: v })} options={ops.titles.filter((t) => !f.department_id || t.department_id === f.department_id).map((t) => ({ id: t.id, label: t.name_ar }))} /></Field>
         </div>
         <div className="grid grid-cols-2 gap-3">

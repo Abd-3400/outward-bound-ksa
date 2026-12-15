@@ -99,6 +99,16 @@ Legend: ✅ complete and tested · 🟡 partial · ⏳ not started (planned phas
 | Live smoke test in the repo (`npm run test:e2e`) | ✅ |
 | WhatsApp/email to staff | ❌ needs the WhatsApp Cloud API / email provider keys |
 
+## Operations organization (`0011_operations_org.sql`)
+| Feature | Status |
+|---|---|
+| Hierarchy: director's office → 5 directorates → sections; managed in Settings as a tree | ✅ (DB tests + live) |
+| Directorate managers see all their sections; section heads see only their section | ✅ (DB tests) |
+| Department lists grouped by directorate; a directorate filter includes its sections | ✅ |
+| Upper management role: enters operating requests, reads the numbers | ✅ (DB tests) |
+| Projects shown as operating requests (entity, program type, participants, cohorts, dates, city) | ✅ |
+| Finance, clients, contract value and sales hidden from the operations interface (data kept) | ✅ |
+
 ## Acceptance tests (spec §14)
 Scenarios covered by `tests/db/*.test.sql`:
 - Client → project → programs → courses.

@@ -87,8 +87,11 @@ function DepartmentsTab() {
   const [dEdit, setDEdit] = useState<Partial<Department> | null>(null);
   const [tEdit, setTEdit] = useState<Partial<JobTitle> | null>(null);
   const saveDept = async () => {
-    const v = { code: dEdit!.code?.toUpperCase().trim(), name_ar: dEdit!.name_ar?.trim(), name_en: dEdit!.name_en?.trim(), manager_role_id: dEdit!.manager_role_id || null, is_active: dEdit!.is_active ?? true, sort_order: dEdit!.sort_order ?? ops.departments.length + 1 };
+    const kind = dEdit!.kind ?? "section";
+    const v = { code: dEdit!.code?.toUpperCase().trim(), name_ar: dEdit!.name_ar?.trim(), name_en: dEdit!.name_en?.trim(), manager_role_id: dEdit!.manager_role_id || null, is_active: dEdit!.is_active ?? true, sort_order: dEdit!.sort_order ?? ops.departments.length + 1,
+      kind, parent_id: kind === "section" ? dEdit!.parent_id || null : null };
     if (!v.code || !v.name_ar || !v.name_en) return toast("أكمل الرمز والاسمين", "warn");
+    if (kind === "section" && !v.parent_id) return toast("اختر الإدارة التي يتبعها القسم", "warn");
     const { error } = dEdit!.id ? await sb().from("departments").update(v).eq("id", dEdit!.id) : await sb().from("departments").insert(v);
     if (error) return toast(error.message, "err");
     setDEdit(null); toast("تم الحفظ ✓"); void ops.reload();
@@ -100,36 +103,64 @@ function DepartmentsTab() {
     if (error) return toast(error.message, "err");
     setTEdit(null); toast("تم الحفظ ✓"); void ops.reload();
   };
+  const [showOff, setShowOff] = useState(false);
+  const visible = ops.departments.filter((d) => showOff || d.is_active);
+  const office = visible.filter((d) => d.kind === "office");
+  const dirs = visible.filter((d) => d.kind === "directorate");
+  const placed = new Set([...office, ...dirs].map((d) => d.id).concat(visible.filter((d) => d.kind === "section" && dirs.some((x) => x.id === d.parent_id)).map((d) => d.id)));
+  const orphans = visible.filter((d) => !placed.has(d.id));
+  const KIND = { office: "مكتب", directorate: "إدارة", section: "قسم" } as const;
+  const unit = (d: Department, head: boolean) => {
+    const titles = ops.titles.filter((t) => t.department_id === d.id && (showOff || t.is_active));
+    return (
+      <div key={d.id} className={`${head ? "" : "card p-4"} ${d.is_active ? "" : "opacity-60"}`}>
+        <div className="flex items-start gap-2">
+          <div className="flex-1">
+            <div className={`font-bold text-navy ${head ? "text-lg" : ""}`}><Badge tone={d.kind === "section" ? "muted" : "navy"}>{KIND[d.kind] ?? d.kind}</Badge> {d.name_ar} <span className="text-xs font-normal text-muted" dir="ltr">· {d.code}</span></div>
+            <div className="text-xs text-muted">المسؤول: {ops.title(d.manager_role_id)} · الأعضاء: {ops.people.filter((p) => p.department_id === d.id).length}{d.is_active ? "" : " · موقوف"}</div>
+          </div>
+          <button className="btn-ghost btn-sm" onClick={() => setDEdit(d)}>تعديل</button>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {titles.map((t) => <button key={t.id} onClick={() => setTEdit(t)} className={`rounded-full border px-2.5 py-1 text-xs ${t.is_active ? "border-sand" : "border-dashed text-muted"}`}>{t.name_ar}{t.is_manager ? " ★" : ""}</button>)}
+          <button onClick={() => setTEdit({ department_id: d.id, is_active: true })} className="rounded-full border border-dashed border-navy/40 px-2.5 py-1 text-xs text-navy">+ مسمى</button>
+        </div>
+      </div>
+    );
+  };
   return (
     <div className="space-y-3">
-      <div className="flex justify-end"><button className="btn-primary btn-sm" onClick={() => setDEdit({ is_active: true })}><Plus className="h-4 w-4" /> قسم</button></div>
-      <div className="grid gap-3 lg:grid-cols-2">
-        {ops.departments.map((d) => {
-          const titles = ops.titles.filter((t) => t.department_id === d.id);
-          return (
-            <div key={d.id} className={`card p-4 ${d.is_active ? "" : "opacity-60"}`}>
-              <div className="flex items-start gap-2">
-                <div className="flex-1">
-                  <div className="font-bold text-navy">{d.name_ar} <span className="text-xs font-normal text-muted" dir="ltr">· {d.code} · {d.name_en}</span></div>
-                  <div className="text-xs text-muted">المسمى المسؤول: {ops.title(d.manager_role_id)} · الأعضاء: {ops.people.filter((p) => p.department_id === d.id).length}</div>
-                </div>
-                <button className="btn-ghost btn-sm" onClick={() => setDEdit(d)}>تعديل</button>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {titles.map((t) => <button key={t.id} onClick={() => setTEdit(t)} className={`rounded-full border px-2.5 py-1 text-xs ${t.is_active ? "border-sand" : "border-dashed text-muted"}`}>{t.name_ar}{t.is_manager ? " ★" : ""}</button>)}
-                <button onClick={() => setTEdit({ department_id: d.id, is_active: true })} className="rounded-full border border-dashed border-navy/40 px-2.5 py-1 text-xs text-navy">+ مسمى</button>
-              </div>
-            </div>
-          );
-        })}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <label className="me-auto flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={showOff} onChange={(e) => setShowOff(e.target.checked)} /> إظهار الوحدات الموقوفة</label>
+        <button className="btn-ghost btn-sm" onClick={() => setDEdit({ is_active: true, kind: "directorate" })}><Plus className="h-4 w-4" /> إدارة</button>
+        <button className="btn-primary btn-sm" onClick={() => setDEdit({ is_active: true, kind: "section" })}><Plus className="h-4 w-4" /> قسم</button>
       </div>
-      <Modal open={!!dEdit} onClose={() => setDEdit(null)} title={dEdit?.id ? "تعديل قسم" : "قسم جديد"} footer={<><button className="btn-primary flex-1" onClick={saveDept}>حفظ</button><button className="btn-ghost" onClick={() => setDEdit(null)}>إلغاء</button></>}>
+      {office.map((d) => unit(d, true))}
+      {dirs.map((dir) => (
+        <section key={dir.id} className={`rounded-2xl border border-sand p-3 ${dir.is_active ? "" : "opacity-60"}`}>
+          {unit(dir, true)}
+          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+            {visible.filter((d) => d.kind === "section" && d.parent_id === dir.id).map((d) => unit(d, false))}
+            <button onClick={() => setDEdit({ is_active: true, kind: "section", parent_id: dir.id })} className="rounded-xl border border-dashed border-navy/40 p-3 text-sm text-navy">+ قسم في {dir.name_ar}</button>
+          </div>
+        </section>
+      ))}
+      {orphans.length > 0 && <div className="grid gap-3 lg:grid-cols-2">{orphans.map((d) => unit(d, false))}</div>}
+      <Modal open={!!dEdit} onClose={() => setDEdit(null)} title={dEdit?.id ? `تعديل ${KIND[dEdit.kind ?? "section"]}` : dEdit?.kind === "directorate" ? "إدارة جديدة" : "قسم جديد"} footer={<><button className="btn-primary flex-1" onClick={saveDept}>حفظ</button><button className="btn-ghost" onClick={() => setDEdit(null)}>إلغاء</button></>}>
         {dEdit && (
           <div className="grid gap-3">
+            {dEdit.kind !== "office" && (
+              <Field label="النوع"><select className="input" value={dEdit.kind ?? "section"} onChange={(e) => setDEdit({ ...dEdit, kind: e.target.value as Department["kind"] })}>
+                <option value="directorate">إدارة (تحتها أقسام)</option><option value="section">قسم داخل إدارة</option>
+              </select></Field>
+            )}
+            {(dEdit.kind ?? "section") === "section" && (
+              <Field label="الإدارة التي يتبعها"><Pick value={dEdit.parent_id} onChange={(v) => setDEdit({ ...dEdit, parent_id: v })} options={ops.departments.filter((d) => d.kind === "directorate" && (d.is_active || d.id === dEdit.parent_id)).map((d) => ({ id: d.id, label: d.name_ar }))} /></Field>
+            )}
             <Field label="الرمز (إنجليزي كبير)"><input className="input" dir="ltr" value={dEdit.code ?? ""} onChange={(e) => setDEdit({ ...dEdit, code: e.target.value })} /></Field>
             <Field label="الاسم بالعربية"><input className="input" value={dEdit.name_ar ?? ""} onChange={(e) => setDEdit({ ...dEdit, name_ar: e.target.value })} /></Field>
             <Field label="الاسم بالإنجليزية"><input className="input" dir="ltr" value={dEdit.name_en ?? ""} onChange={(e) => setDEdit({ ...dEdit, name_en: e.target.value })} /></Field>
-            {dEdit.id && <Field label="المسمى المسؤول عن القسم"><Pick value={dEdit.manager_role_id} onChange={(v) => setDEdit({ ...dEdit, manager_role_id: v })} options={ops.titles.filter((t) => t.department_id === dEdit.id).map((t) => ({ id: t.id, label: t.name_ar }))} /></Field>}
+            {dEdit.id && <Field label="المسمى المسؤول"><Pick value={dEdit.manager_role_id} onChange={(v) => setDEdit({ ...dEdit, manager_role_id: v })} options={ops.titles.filter((t) => t.department_id === dEdit.id).map((t) => ({ id: t.id, label: t.name_ar }))} /></Field>}
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dEdit.is_active ?? true} onChange={(e) => setDEdit({ ...dEdit, is_active: e.target.checked })} /> نشط</label>
           </div>
         )}
@@ -137,11 +168,11 @@ function DepartmentsTab() {
       <Modal open={!!tEdit} onClose={() => setTEdit(null)} title={tEdit?.id ? "تعديل مسمى" : "مسمى جديد"} footer={<><button className="btn-primary flex-1" onClick={saveTitle}>حفظ</button><button className="btn-ghost" onClick={() => setTEdit(null)}>إلغاء</button></>}>
         {tEdit && (
           <div className="grid gap-3">
-            <Field label="القسم"><Pick value={tEdit.department_id} onChange={(v) => setTEdit({ ...tEdit, department_id: v ?? undefined })} options={ops.departments.map((d) => ({ id: d.id, label: d.name_ar }))} /></Field>
+            <Field label="القسم"><Pick value={tEdit.department_id} onChange={(v) => setTEdit({ ...tEdit, department_id: v ?? undefined })} options={ops.deptOptions(tEdit.department_id)} /></Field>
             <Field label="المسمى بالعربية"><input className="input" value={tEdit.name_ar ?? ""} onChange={(e) => setTEdit({ ...tEdit, name_ar: e.target.value })} /></Field>
             <Field label="المسمى بالإنجليزية"><input className="input" dir="ltr" value={tEdit.name_en ?? ""} onChange={(e) => setTEdit({ ...tEdit, name_en: e.target.value })} /></Field>
             <Field label="الوصف"><textarea className="input" value={tEdit.description ?? ""} onChange={(e) => setTEdit({ ...tEdit, description: e.target.value })} /></Field>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!tEdit.is_manager} onChange={(e) => setTEdit({ ...tEdit, is_manager: e.target.checked })} /> مسمى قيادي (مدير قسم)</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!tEdit.is_manager} onChange={(e) => setTEdit({ ...tEdit, is_manager: e.target.checked })} /> مسمى قيادي (مدير إدارة / رئيس قسم)</label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={tEdit.is_active ?? true} onChange={(e) => setTEdit({ ...tEdit, is_active: e.target.checked })} /> نشط</label>
           </div>
         )}
@@ -262,7 +293,7 @@ function UsersTab() {
       <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.full_name ?? ""} footer={<><button className="btn-primary flex-1" onClick={save}>حفظ</button><button className="btn-ghost" onClick={() => setEdit(null)}>إلغاء</button></>}>
         {edit && (
           <div className="grid gap-3">
-            <Field label="القسم"><Pick value={edit.department_id} onChange={(v) => setEdit({ ...edit, department_id: v, job_title_id: null })} options={ops.departments.filter((d) => d.is_active).map((d) => ({ id: d.id, label: d.name_ar }))} /></Field>
+            <Field label="القسم"><Pick value={edit.department_id} onChange={(v) => setEdit({ ...edit, department_id: v, job_title_id: null })} options={ops.deptOptions(edit.department_id)} /></Field>
             <Field label="المسمى الوظيفي"><Pick value={edit.job_title_id} onChange={(v) => setEdit({ ...edit, job_title_id: v })} options={ops.titles.filter((t) => t.is_active && (!edit.department_id || t.department_id === edit.department_id)).map((t) => ({ id: t.id, label: t.name_ar }))} /></Field>
             <Field label="الدور التشغيلي (الصلاحيات)"><Pick value={edit.ops_role_id} onChange={(v) => setEdit({ ...edit, ops_role_id: v })} options={ops.roles.map((r) => ({ id: r.id, label: r.name_ar }))} empty="بدون وصول لمنظومة التشغيل" /></Field>
             <Field label="المدير المباشر / مسؤول الاعتماد"><Pick value={edit.manager_id} onChange={(v) => setEdit({ ...edit, manager_id: v })} options={ops.people.filter((p) => p.id !== edit.id && p.active).map((p) => ({ id: p.id, label: p.full_name }))} /></Field>

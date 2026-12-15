@@ -59,7 +59,7 @@ export function ReadinessTemplates() {
           <Field label="البند"><input className="input" value={edit.title ?? ""} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></Field>
           <Field label="الوصف"><textarea className="input" value={edit.description ?? ""} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="القسم (افتراضي: قسم الفئة)"><Pick value={edit.department_id} onChange={(v) => setEdit({ ...edit, department_id: v, job_title_id: null })} options={ops.departments.map((d) => ({ id: d.id, label: d.name_ar }))} /></Field>
+            <Field label="القسم (افتراضي: قسم الفئة)"><Pick value={edit.department_id} onChange={(v) => setEdit({ ...edit, department_id: v, job_title_id: null })} options={ops.deptOptions(edit.department_id)} /></Field>
             <Field label="المسمى"><Pick value={edit.job_title_id} onChange={(v) => setEdit({ ...edit, job_title_id: v })} options={ops.titles.filter((t) => !edit.department_id || t.department_id === edit.department_id).map((t) => ({ id: t.id, label: t.name_ar }))} /></Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -79,7 +79,7 @@ export function ReadinessTemplates() {
             <Field label="الاسم بالعربية"><input className="input" value={cat.name_ar ?? ""} onChange={(e) => setCat({ ...cat, name_ar: e.target.value })} /></Field>
             <Field label="الاسم بالإنجليزية"><input className="input" dir="ltr" value={cat.name_en ?? ""} onChange={(e) => setCat({ ...cat, name_en: e.target.value })} /></Field>
           </div>
-          <Field label="القسم الافتراضي"><Pick value={cat.default_department_id} onChange={(v) => setCat({ ...cat, default_department_id: v })} options={ops.departments.map((d) => ({ id: d.id, label: d.name_ar }))} /></Field>
+          <Field label="القسم الافتراضي"><Pick value={cat.default_department_id} onChange={(v) => setCat({ ...cat, default_department_id: v })} options={ops.deptOptions(cat.default_department_id)} /></Field>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cat.is_active ?? true} onChange={(e) => setCat({ ...cat, is_active: e.target.checked })} /> نشطة</label>
         </div>}
       </Modal>

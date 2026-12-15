@@ -26,7 +26,7 @@ const SORTS: { key: keyof TaskV; label: string }[] = [
 ];
 
 /** Builds the PostgREST query for the current filters (used for the table, the board and CSV export). */
-function query(scope: TaskScope, f: TaskFilters, me: string, myDept: string | null, select = "*", count = true) {
+function query(scope: TaskScope, f: TaskFilters, me: string, myDept: string | null, units: (id: string) => string[], select = "*", count = true) {
   let x = sb().from("tasks_v").select(select, count ? { count: "exact" } : undefined);
   if (scope.project_id) x = x.eq("project_id", scope.project_id);
   if (scope.program_id) x = x.eq("program_id", scope.program_id);
@@ -36,7 +36,7 @@ function query(scope: TaskScope, f: TaskFilters, me: string, myDept: string | nu
   if (f.status === "open") x = x.not("status", "in", "(completed,cancelled)");
   else if (f.status) x = x.eq("status", f.status);
   if (f.priority) x = x.eq("priority", f.priority);
-  if (f.department) x = x.eq("department_id", f.department);
+  if (f.department) x = x.in("department_id", units(f.department));
   if (f.role) x = x.eq("responsible_role_id", f.role);
   if (f.assignee === "none") x = x.is("assignee_user_id", null);
   else if (f.assignee) x = x.eq("assignee_user_id", f.assignee);
@@ -48,7 +48,7 @@ function query(scope: TaskScope, f: TaskFilters, me: string, myDept: string | nu
   if (f.overdue) x = x.eq("is_overdue", true);
   if (f.blocked) x = x.eq("status", "blocked");
   if (f.mine) x = x.eq("assignee_user_id", me);
-  if (f.myDept && myDept) x = x.eq("department_id", myDept);
+  if (f.myDept && myDept) x = x.in("department_id", units(myDept));
   if (f.q.trim()) x = x.or(`title.ilike.${likeQ(f.q)},task_code.ilike.${likeQ(f.q)},next_action.ilike.${likeQ(f.q)}`);
   return x;
 }
@@ -69,7 +69,7 @@ export function TaskTable({ scope = {}, initial, showContext = true, allowCreate
   const [month, setMonth] = useState(todayRiyadh().slice(0, 7));
 
   const list = useLoad<TaskV[]>(() => {
-    let x = query(scope, f, uid, myDept);
+    let x = query(scope, f, uid, myDept, ops.units);
     if (view === "calendar") x = x.gte("due_date", `${month}-01`).lte("due_date", `${month}-31`).order("due_date").limit(500);
     else if (view === "board") x = x.order("due_date", { ascending: true, nullsFirst: false }).limit(300);
     else x = x.order(sort.key as string, { ascending: sort.asc, nullsFirst: false }).order("task_code").range(...range(page));
@@ -88,7 +88,7 @@ export function TaskTable({ scope = {}, initial, showContext = true, allowCreate
     setSel(new Set()); setBulk(null); void list.reload();
   };
   const exportCsv = async () => {
-    const { data, error } = await query(scope, f, uid, myDept, "task_code,title,workstream,project_code,course_code,department_name,responsible_role_name,assignee_name,status,priority,progress_percent,due_date,is_overdue,next_action,blocker_description", false)
+    const { data, error } = await query(scope, f, uid, myDept, ops.units, "task_code,title,workstream,project_code,course_code,department_name,responsible_role_name,assignee_name,status,priority,progress_percent,due_date,is_overdue,next_action,blocker_description", false)
       .order("due_date").limit(5000);
     if (error) return toast(error.message, "err");
     const head = ["الكود", "المهمة", "المسار", "المشروع", "الكورس", "القسم", "المسمى", "المسؤول", "الحالة", "الأولوية", "التقدم %", "الاستحقاق", "متأخرة", "الخطوة التالية", "العائق"];
@@ -121,8 +121,8 @@ export function TaskTable({ scope = {}, initial, showContext = true, allowCreate
           <option value="open">كل المفتوحة</option><option value="">كل الحالات</option>
           {(Object.keys(TASK_STATUS) as TaskStatus[]).map((k) => <option key={k} value={k}>{TASK_STATUS[k].label}</option>)}
         </select>
-        <Pick value={f.department} onChange={(v) => set({ department: v ?? "", role: "" })} options={ops.departments.map((d) => ({ id: d.id, label: d.name_ar }))} empty="كل الأقسام" />
-        <Pick value={f.role} onChange={(v) => set({ role: v ?? "" })} options={ops.titles.filter((t) => !f.department || t.department_id === f.department).map((t) => ({ id: t.id, label: t.name_ar }))} empty="كل المسميات" />
+        <Pick value={f.department} onChange={(v) => set({ department: v ?? "", role: "" })} options={ops.deptOptions(f.department)} empty="كل الأقسام" />
+        <Pick value={f.role} onChange={(v) => set({ role: v ?? "" })} options={ops.titles.filter((t) => t.is_active && (!f.department || ops.units(f.department).includes(t.department_id))).map((t) => ({ id: t.id, label: t.name_ar }))} empty="كل المسميات" />
         <select className="input" value={f.assignee} onChange={(e) => set({ assignee: e.target.value })} aria-label="المسؤول">
           <option value="">كل المسؤولين</option><option value="none">غير معيّن</option>
           {ops.people.filter((p) => p.ops_role_id || p.role === "admin").map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
@@ -300,7 +300,7 @@ function BulkAssign({ onApply }: { onApply: (p: Partial<Task>) => Promise<void> 
   const [user, setUser] = useState<string | null>(null);
   return (
     <div className="grid gap-3">
-      <Field label="القسم"><Pick value={dept} onChange={(v) => { setDept(v); setRole(null); }} options={ops.departments.map((d) => ({ id: d.id, label: d.name_ar }))} empty="— بدون تغيير —" /></Field>
+      <Field label="القسم"><Pick value={dept} onChange={(v) => { setDept(v); setRole(null); }} options={ops.deptOptions(dept)} empty="— بدون تغيير —" /></Field>
       <Field label="المسمى"><Pick value={role} onChange={setRole} options={ops.titles.filter((t) => !dept || t.department_id === dept).map((t) => ({ id: t.id, label: t.name_ar }))} empty="— بدون تغيير —" /></Field>
       <Field label="الشخص"><Pick value={user} onChange={setUser} options={ops.people.filter((p) => p.active && p.ops_role_id).map((p) => ({ id: p.id, label: p.full_name }))} empty="— بدون تغيير —" /></Field>
       <button className="btn-primary" disabled={!dept && !role && !user} onClick={() => onApply({ ...(dept ? { department_id: dept } : {}), ...(role ? { responsible_role_id: role } : {}), ...(user ? { assignee_user_id: user } : {}) })}>تأكيد الإسناد</button>

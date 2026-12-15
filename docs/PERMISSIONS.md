@@ -38,9 +38,10 @@ Permissions are `module.action` keys. Roles get default sets, and an admin can c
 | Role | Highlights |
 |---|---|
 | System Administrator | Everything |
-| Operations Director | Sees everything; approves projects and tasks; finance view/approve; GO/NO-GO; audit |
+| Operations Director (مدير التشغيل) | Sees everything; approves projects and tasks; finance view/approve; GO/NO-GO; audit |
 | Project Manager | Creates and runs projects, programs, courses and tasks; assigns; exports; finance view (not budget edit) |
-| Department Manager | Their department's tasks: view, create, update, assign |
+| Department Manager (مدير إدارة / رئيس قسم) | Their unit's tasks: view, create, update, assign. A directorate manager also sees every section under the directorate; a section head sees only their section |
+| Upper Management (الإدارة العليا) | Enters operating requests (projects: view all, create, edit) and reads the executive and operations reports. No tasks, no finance. Their menu shows only requests and the dashboards |
 | Task Owner | Only tasks assigned to them; can report status/progress/blockers, comment, tick checklists |
 | Finance | Department tasks; finance view, manage and approve |
 | Safety Officer | All tasks visible; safety, incidents and readiness |
@@ -49,6 +50,9 @@ Permissions are `module.action` keys. Roles get default sets, and an admin can c
 
 ## Delegation
 Anyone with an operations role can delegate, for up to 90 days, the approval and decision permissions (`*.approve`, `*.decide`) their own role has. `users.manage` holders can set one up for someone else. Separation of duties still applies to the delegate.
+
+## Organization scope (0011)
+Units form a tree: the operations director's office, five directorates, and sections inside each directorate. `in_my_scope(unit)` is true for your own unit, for any section of your directorate, and for every unit if you belong to the office. Every "same department" rule (tasks, readiness items, SOPs, internal requests, purchase requests, entity visibility) uses it.
 
 ## Rules that do not depend on the matrix
 - Nobody can raise their own permissions or grant a role with permissions they do not hold.

@@ -165,7 +165,7 @@ Always press "الوقت الحقيقي" when finished.
 
 Projects → programs → courses, departments and roles, task templates, the Task Center, readiness and GO/NO-GO, logistics and assets, safety and incidents, finance, internal operations (initiatives, SOPs, requests, recurring tasks, meetings, decisions), reports (Excel/CSV/PDF), import, notification rules and attachments. An English switch is in the top bar.
 - It is the home page (**الرئيسية**) for admins and for anyone given an ops role in *التشغيل → الإعدادات والصلاحيات → المستخدمون*.
-- Database: `supabase/migrations/0004` … `0010` (apply in order). Each is safe to re-run. `0009` schedules the daily notification scan with pg_cron (enable the `pg_cron` extension in Supabase first).
+- Database: `supabase/migrations/0004` … `0011` (apply in order). Each is safe to re-run. `0009` schedules the daily notification scan with pg_cron (enable the `pg_cron` extension in Supabase first).
 - Docs:
   - [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
   - [Database design](docs/DATABASE_DESIGN.md)

@@ -38,7 +38,7 @@ function TaskTemplates() {
   const list = useLoad<TaskTemplate[]>(() => {
     let x = sb().from("task_templates").select("*").eq("template_set", set);
     if (scope) x = x.eq("applies_to", scope);
-    if (dept) x = x.eq("department_id", dept);
+    if (dept) x = x.in("department_id", ops.units(dept));
     if (!inactive) x = x.eq("active", true);
     if (q.trim()) x = x.ilike("default_title", likeQ(q));
     return x.order("applies_to").order("sort_order").order("default_title");
@@ -78,7 +78,7 @@ function TaskTemplates() {
       <div className="card grid gap-2 p-3 sm:grid-cols-5">
         <select className="input" value={set} onChange={(e) => setSet(e.target.value)} aria-label="المجموعة">{(setNames.length ? setNames : ["standard"]).map((s) => <option key={s} value={s}>{s === "standard" ? "القياسية (standard)" : s}</option>)}</select>
         <select className="input" value={scope} onChange={(e) => setScope(e.target.value)} aria-label="المستوى"><option value="">كل المستويات</option>{Object.entries(SCOPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <Pick value={dept} onChange={setDept} options={ops.departments.map((d) => ({ id: d.id, label: d.name_ar }))} empty="كل الأقسام" />
+        <Pick value={dept} onChange={setDept} options={ops.deptOptions(dept)} empty="كل الأقسام" />
         <SearchBox value={q} onChange={setQ} placeholder="بحث في العناوين" />
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={inactive} onChange={(e) => setInactive(e.target.checked)} /> إظهار غير النشطة</label>
       </div>
@@ -116,7 +116,7 @@ function TaskTemplates() {
               <Field label="المرحلة"><select className="input" value={edit.phase ?? "preparation"} onChange={(e) => setEdit({ ...edit, phase: e.target.value })}>{Object.entries(PHASES).filter(([k]) => k !== "execution").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="القسم"><Pick value={edit.department_id} onChange={(v) => setEdit({ ...edit, department_id: v ?? undefined, job_title_id: null })} options={ops.departments.map((d) => ({ id: d.id, label: d.name_ar }))} /></Field>
+              <Field label="القسم"><Pick value={edit.department_id} onChange={(v) => setEdit({ ...edit, department_id: v ?? undefined, job_title_id: null })} options={ops.deptOptions(edit.department_id)} /></Field>
               <Field label="المسمى المسؤول"><Pick value={edit.job_title_id} onChange={(v) => setEdit({ ...edit, job_title_id: v })} options={ops.titles.filter((t) => t.department_id === edit.department_id).map((t) => ({ id: t.id, label: t.name_ar }))} /></Field>
             </div>
             <div className="grid grid-cols-3 gap-3">

@@ -10,7 +10,7 @@ export type RaciType = "accountable" | "responsible" | "consulted" | "informed";
 interface Stamp { created_at: string; updated_at?: string; created_by?: string | null; updated_by?: string | null }
 
 export interface Organization extends Stamp { id: string; name: string; legal_name: string | null; logo_url: string | null; timezone: string; default_currency: string; default_locale: string; settings_json: Record<string, unknown> }
-export interface Department extends Stamp { id: string; code: string; name_ar: string; name_en: string; manager_role_id: string | null; sort_order: number; is_active: boolean }
+export interface Department extends Stamp { id: string; code: string; name_ar: string; name_en: string; manager_role_id: string | null; sort_order: number; is_active: boolean; parent_id: string | null; kind: "office" | "directorate" | "section" }
 export interface JobTitle extends Stamp { id: string; department_id: string; name_ar: string; name_en: string; description: string | null; is_manager: boolean; is_active: boolean }
 export interface OpsRole extends Stamp { id: string; key: string; name_ar: string; name_en: string; description: string | null; is_system: boolean }
 export interface Permission { key: string; module: string; action: string; description: string; sort_order: number }
@@ -24,6 +24,8 @@ export interface Project extends Stamp {
   start_date: string | null; end_date: string | null; project_manager_role_id: string | null; project_manager_user_id: string | null;
   budget_amount: number | null; contract_value?: number | null; currency: string; status: ProjectStatus; priority: Priority; progress_method: "weighted_tasks" | "manual";
   overall_progress: number; risk_level: "low" | "medium" | "high" | "critical"; notes: string | null;
+  /** The operating request (what the upper level asks the operations team to deliver). */
+  requesting_entity: string | null; program_type: string | null; planned_participants: number | null; planned_cohorts: number | null; preferred_city: string | null;
 }
 export interface ProjectV extends Project { client_name: string | null; project_manager_role_name: string | null; project_manager_name: string | null; progress: number; programs_count: number; courses_count: number; open_tasks: number; overdue_tasks: number }
 export interface Program extends Stamp {

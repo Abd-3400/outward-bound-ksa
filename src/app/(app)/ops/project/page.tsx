@@ -7,7 +7,7 @@ import { sb } from "@/lib/supabase";
 import { useQueryParam } from "@/lib/hooks";
 import { useLoad, useOps } from "@/lib/ops/data";
 import type { OpsCourse, Program, ProjectV } from "@/lib/ops/types";
-import { COURSE_STATUS, PRIORITY, PROGRAM_STATUS, PROJECT_STATUS, RISK, money } from "@/lib/ops/labels";
+import { COURSE_STATUS, PRIORITY, PROGRAM_STATUS, PROJECT_STATUS, RISK } from "@/lib/ops/labels";
 import { PageHeader, useToast } from "@/components/ui";
 import { Spinner } from "@/components/brand";
 import { Confirm, Crumbs, Empty, Kpi, Pill, Progress, Tabs, fmtD } from "@/components/ops/ui";
@@ -15,13 +15,13 @@ import { CourseForm, ProgramForm, ProjectForm } from "@/components/ops/forms";
 import { TaskTable } from "@/components/ops/TaskTable";
 import { SubList } from "@/components/ops/SubList";
 import { ActivityLog } from "@/components/ops/ActivityLog";
-import { FinancePanel } from "@/components/ops/finance";
+import { isRequester } from "@/lib/nav";
 import { ChangeRequests, DecisionsPanel, IssuesPanel } from "@/components/ops/internal";
 import { Registry } from "@/components/ops/Registry";
 import { RISK_COLS, RISK_FIELDS } from "@/components/ops/defs4";
 import { RISK_STATUS } from "@/lib/ops/labels";
 
-type Tab = "overview" | "structure" | "tasks" | "milestones" | "deliverables" | "requirements" | "finance" | "risks" | "issues" | "files" | "activity";
+type Tab = "overview" | "structure" | "tasks" | "milestones" | "deliverables" | "requirements" | "risks" | "issues" | "files" | "activity";
 
 export default function ProjectPage() {
   const id = useQueryParam("id");
@@ -29,13 +29,14 @@ export default function ProjectPage() {
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("overview");
   const [editing, setEditing] = useState(false);
+  const requester = isRequester(ops.perms);
   const [progForm, setProgForm] = useState<Partial<Program> | null>(null);
   const [courseForm, setCourseForm] = useState<{ program_id: string } | null>(null);
   const p = useLoad<ProjectV>(() => sb().from("projects_v").select("*").eq("id", id!).single(), [id]);
   const progs = useLoad<Program[]>(() => sb().from("programs").select("*").eq("project_id", id!).is("deleted_at", null).order("created_at"), [id]);
   const courses = useLoad<OpsCourse[]>(() => sb().from("courses").select("*").eq("project_id", id!).is("deleted_at", null).order("start_date"), [id]);
   if (!id) return null;
-  if (p.error) return <Empty title="المشروع غير متاح" hint="قد لا تملك صلاحية عرضه." />;
+  if (p.error) return <Empty title="طلب التشغيل غير متاح" hint="قد لا تملك صلاحية عرضه." />;
   if (!p.data) return <Spinner />;
   const x = p.data;
   const reload = () => { void p.reload(); void progs.reload(); void courses.reload(); };
@@ -53,25 +54,27 @@ export default function ProjectPage() {
 
   return (
     <div className="space-y-4">
-      <Crumbs items={[{ label: "التشغيل", href: "/ops" }, { label: "المشاريع", href: "/ops/projects" }, { label: x.project_code }]} />
-      <PageHeader title={x.project_name} subtitle={`${x.project_code}${x.client_name ? ` · ${x.client_name}` : ""}`}
+      <Crumbs items={[{ label: "التشغيل", href: "/ops" }, { label: "طلبات التشغيل", href: "/ops/projects" }, { label: x.project_code }]} />
+      <PageHeader title={x.project_name} subtitle={`طلب تشغيل ${x.project_code}${x.client_name ? ` · ${x.client_name}` : ""}`}
         actions={<div className="flex flex-wrap gap-2">
           {ops.can("projects.edit") && <button className="btn-ghost btn-sm" onClick={() => setEditing(true)}>تعديل</button>}
           {ops.can("tasks.create") && <Confirm label="توليد مهام المشروع" message="سيُنشئ مهام إدارة المشروع من القالب القياسي (دون تكرار ما أُنشئ سابقًا)." onConfirm={genProject} className="btn-ghost btn-sm"><Wand2 className="h-4 w-4" /> مهام المشروع</Confirm>}
-          {ops.can("projects.approve") && x.status !== "completed" && <Confirm label="إغلاق المشروع" message="يُغلق المشروع فقط إذا أُغلقت كل الكورسات واكتملت المهام واعتُمدت المخرجات." onConfirm={() => setStatus("completed")} className="btn-primary btn-sm">إغلاق المشروع</Confirm>}
+          {ops.can("projects.approve") && x.status !== "completed" && <Confirm label="إغلاق الطلب" message="يُغلق الطلب فقط إذا أُغلقت كل الكورسات واكتملت المهام واعتُمدت المخرجات." onConfirm={() => setStatus("completed")} className="btn-primary btn-sm">إغلاق الطلب</Confirm>}
         </div>} />
       <div className="flex flex-wrap gap-2"><Pill map={PROJECT_STATUS} value={x.status} /><Pill map={PRIORITY} value={x.priority} /><span className="text-xs text-muted">المخاطر:</span><Pill map={RISK} value={x.risk_level} /></div>
-      <Tabs value={tab} onChange={setTab} tabs={[
-        { key: "overview", label: "نظرة عامة" }, { key: "structure", label: "البرامج والكورسات", count: (progs.data?.length ?? 0) + (courses.data?.length ?? 0) },
-        { key: "tasks", label: "المهام", count: x.open_tasks }, { key: "milestones", label: "المراحل" }, { key: "deliverables", label: "المخرجات" },
-        { key: "requirements", label: "متطلبات العميل" }, { key: "finance", label: "المالية" }, { key: "risks", label: "المخاطر" }, { key: "issues", label: "العوائق والتغييرات" }, { key: "files", label: "المرفقات" }, { key: "activity", label: "سجل النشاط" },
-      ]} />
+      <Tabs value={tab} onChange={setTab} tabs={(requester
+        ? [{ key: "overview", label: "الطلب" }, { key: "structure", label: "التنفيذ", count: courses.data?.length ?? 0 }, { key: "files", label: "المرفقات" }]
+        : [
+          { key: "overview", label: "الطلب" }, { key: "structure", label: "البرامج والكورسات", count: (progs.data?.length ?? 0) + (courses.data?.length ?? 0) },
+          { key: "tasks", label: "المهام", count: x.open_tasks }, { key: "milestones", label: "المراحل" }, { key: "deliverables", label: "المخرجات" },
+          { key: "requirements", label: "متطلبات الجهة" }, { key: "risks", label: "المخاطر" }, { key: "issues", label: "العوائق والتغييرات" }, { key: "files", label: "المرفقات" }, { key: "activity", label: "سجل النشاط" },
+        ]) as { key: Tab; label: string; count?: number }[]} />
 
       {tab === "overview" && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Kpi label="البرامج" value={x.programs_count} />
-            <Kpi label="الكورسات" value={x.courses_count} />
+            <Kpi label="المشاركون المطلوبون" value={x.planned_participants ?? "—"} />
+            <Kpi label="الدفعات: مطلوبة / مخططة" value={`${x.planned_cohorts ?? "—"} / ${x.courses_count}`} tone={x.planned_cohorts && x.courses_count < x.planned_cohorts ? "warn" : "navy"} />
             <Kpi label="المهام المفتوحة" value={x.open_tasks} />
             <Kpi label="المهام المتأخرة" value={x.overdue_tasks} tone={x.overdue_tasks ? "danger" : "forest"} />
           </div>
@@ -80,13 +83,13 @@ export default function ProjectPage() {
             <Progress value={x.progress} />
           </div>
           <div className="card grid gap-3 p-4 text-sm sm:grid-cols-2">
-            <Info k="العميل" v={x.client_name} /><Info k="مرجع العقد" v={x.contract_reference} />
-            <Info k="البداية" v={fmtD(x.start_date)} /><Info k="النهاية" v={fmtD(x.end_date)} />
-            <Info k="المسمى المسؤول" v={x.project_manager_role_name} /><Info k="مدير المشروع" v={x.project_manager_name ?? "يحدد لاحقًا"} />
-            <Info k="قيمة العقد" v={ops.can("finance.view") ? money(x.contract_value ?? null, x.currency) : "مقيّدة (صلاحية المالية)"} />
-            <Info k="ميزانية التكلفة" v={ops.can("finance.view") ? money(x.budget_amount, x.currency) : "مقيّدة (صلاحية المالية)"} /><Info k="آخر تحديث" v={fmtD(x.updated_at)} />
-            <div className="sm:col-span-2"><Info k="نطاق العمل" v={x.scope} /></div>
-            <div className="sm:col-span-2"><Info k="الوصف" v={x.description} /></div>
+            <Info k="الجهة الطالبة" v={x.client_name} /><Info k="نوع البرنامج" v={x.program_type} />
+            <Info k="عدد المشاركين" v={x.planned_participants != null ? String(x.planned_participants) : null} /><Info k="عدد الدفعات" v={x.planned_cohorts != null ? String(x.planned_cohorts) : null} />
+            <Info k="من تاريخ" v={fmtD(x.start_date)} /><Info k="إلى تاريخ" v={fmtD(x.end_date)} />
+            <Info k="المدينة المفضلة" v={x.preferred_city} /><Info k="آخر تحديث" v={fmtD(x.updated_at)} />
+            <Info k="المسمى المسؤول" v={x.project_manager_role_name} /><Info k="المسؤول" v={x.project_manager_name ?? "يحدد لاحقًا"} />
+            {x.scope && <div className="sm:col-span-2"><Info k="نطاق العمل" v={x.scope} /></div>}
+            {x.description && <div className="sm:col-span-2"><Info k="الوصف" v={x.description} /></div>}
             {x.notes && <div className="sm:col-span-2"><Info k="ملاحظات" v={x.notes} /></div>}
           </div>
         </div>
@@ -126,7 +129,6 @@ export default function ProjectPage() {
       {tab === "milestones" && <SubList kind="milestones" projectId={x.id} canEdit={ops.can("projects.edit")} />}
       {tab === "deliverables" && <SubList kind="deliverables" projectId={x.id} canEdit={ops.can("projects.edit")} canApprove={ops.can("projects.approve")} />}
       {tab === "requirements" && <SubList kind="requirements" projectId={x.id} canEdit={ops.can("projects.edit")} />}
-      {tab === "finance" && <FinancePanel projectId={x.id} />}
       {tab === "issues" && <div className="space-y-6"><IssuesPanel title="سجل العوائق" scope={{ project_id: x.id }} /><ChangeRequests projectId={x.id} /><DecisionsPanel title="القرارات" rel={{ type: "project", id: x.id }} /></div>}
       {tab === "risks" && <Registry table="risk_assessments" view="risk_register_v" scope={{ project_id: x.id }} fields={RISK_FIELDS} columns={RISK_COLS} order={[{ col: "risk_score", asc: false }]}
         statusKey="status" statusMap={RISK_STATUS} defaults={{ status: "draft", likelihood: "3", severity: "3" }} canCreate={ops.can("safety.manage")} canEdit={ops.can("safety.manage")} addLabel="تقييم خطر" empty="لا توجد مخاطر مسجلة لهذا المشروع" />}

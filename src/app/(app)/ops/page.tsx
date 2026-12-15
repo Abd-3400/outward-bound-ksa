@@ -1,5 +1,8 @@
 "use client";
 import Link from "next/link";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { isRequester } from "@/lib/nav";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useLoad, useOps } from "@/lib/ops/data";
@@ -20,6 +23,10 @@ export default function OpsDashboard() {
   const { profile } = useAuth();
   const me = profile?.id ?? "";
   const today = todayRiyadh();
+  const router = useRouter();
+  // upper management only enters requests and reads the numbers: their home is the executive dashboard
+  const requester = ops.ready && isRequester(ops.perms);
+  useEffect(() => { if (requester) router.replace("/ops/executive"); }, [requester, router]);
   const projects = useLoad<{ status: ProjectStatus }[]>(() => sb().from("projects").select("status").is("deleted_at", null).limit(5000), []);
   const courses = useLoad<Course[]>(() => sb().from("courses").select("id,name,course_code,start_date,days,lifecycle_status,go_no_go_decision,readiness_percentage,projects(project_code)").not("project_id", "is", null).is("deleted_at", null)
     .not("lifecycle_status", "in", "(closed,cancelled,completed)").lte("start_date", addDays(today, 60)).order("start_date").limit(300) as never, [today]);
@@ -28,7 +35,7 @@ export default function OpsDashboard() {
   const unassigned = useLoad<{ id: string }[]>(() => sb().from("tasks").select("id", { count: "exact", head: true }).is("assignee_user_id", null).not("status", "in", "(completed,cancelled)").is("deleted_at", null) as never, []);
   const ctl = useLoad<Ctl>(() => sb().rpc("ops_control_summary") as never, []);
   const recent = useLoad<(TaskHistory & { tasks: { title: string; task_code: string } | null })[]>(() => sb().from("task_history").select("*, tasks(title,task_code)").neq("field", "created").order("changed_at", { ascending: false }).limit(12) as never, []);
-  if (!projects.data || !courses.data || !depts.data) return <Spinner />;
+  if (requester || !projects.data || !courses.data || !depts.data) return <Spinner />;
   const byStatus = projects.data.reduce<Record<string, number>>((a, p) => ({ ...a, [p.status]: (a[p.status] ?? 0) + 1 }), {});
   const openProjects = projects.data.filter((p) => !["completed", "cancelled"].includes(p.status)).length;
   const end = (c: Course) => addDays(c.start_date, c.days - 1);
@@ -36,12 +43,24 @@ export default function OpsDashboard() {
   const upcoming = courses.data.filter((c) => c.start_date > today && c.start_date <= addDays(today, 30));
   const noGo = courses.data.filter((c) => c.go_no_go_decision !== "go" && c.start_date > today && c.start_date <= addDays(today, 14) && !["in_progress", "go"].includes(c.lifecycle_status));
   const tot = depts.data.reduce((a, d) => ({ open: a.open + d.open_count, overdue: a.overdue + d.overdue_count, blocked: a.blocked + d.blocked_count }), { open: 0, overdue: 0, blocked: 0 });
-  const maxOpen = Math.max(1, ...depts.data.map((d) => d.open_count));
+  // roll section numbers up to their directorate (the office counts as its own group)
+  const groups = new Map<string, DeptStat & { id: string; name: string; sections: DeptStat[] }>();
+  for (const d of depts.data.filter((x) => x.open_count + x.completed_count > 0)) {
+    const dir = ops.directorateOf(d.department_id);
+    const id = dir?.id ?? "none";
+    const g = groups.get(id) ?? { id, name: dir?.name_ar ?? "بدون قسم", department_id: dir?.id ?? null, open_count: 0, overdue_count: 0, blocked_count: 0, completed_count: 0, sections: [] };
+    g.open_count += d.open_count; g.overdue_count += d.overdue_count; g.blocked_count += d.blocked_count; g.completed_count += d.completed_count;
+    if (d.department_id) g.sections.push(d);
+    groups.set(id, g);
+  }
+  const byDir = [...groups.values()].sort((a, b) => b.open_count - a.open_count);
+  byDir.forEach((g) => g.sections.sort((a, b) => b.open_count - a.open_count));
+  const maxOpen = Math.max(1, ...byDir.map((d) => d.open_count));
   return (
     <div className="space-y-4">
       <PageHeader title="الرئيسية" subtitle={`اليوم ${fmtD(today)} — كل رقم قابل للنقر`} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8" data-tour="kpis">
-        <Kpi label="مشاريع مفتوحة" value={openProjects} href="/ops/projects?status=open" />
+        <Kpi label="طلبات تشغيل مفتوحة" value={openProjects} href="/ops/projects?status=open" />
         <Kpi label="كورسات جارية" value={active.length} href="/ops/courses?status=in_progress" tone="forest" />
         <Kpi label="كورسات خلال 30 يومًا" value={upcoming.length} href="/ops/courses?when=next30" />
         <Kpi label="بدون قرار GO (≤14 يومًا)" value={noGo.length} href="/ops/courses?status=no_decision" tone={noGo.length ? "warn" : "forest"} />
@@ -53,8 +72,8 @@ export default function OpsDashboard() {
       {ctl.data && <Control c={ctl.data} />}
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="card p-4">
-          <h3 className="mb-3 text-sm font-bold">المشاريع حسب الحالة</h3>
-          {!projects.data.length ? <Empty title="لا توجد مشاريع" hint="ابدأ بإضافة عميل ثم مشروع." action={ops.can("projects.create") ? <Link href="/ops/projects" className="btn-primary btn-sm">المشاريع</Link> : undefined} /> : (
+          <h3 className="mb-3 text-sm font-bold">طلبات التشغيل حسب الحالة</h3>
+          {!projects.data.length ? <Empty title="لا توجد طلبات تشغيل" hint="ابدأ بإدخال طلب تشغيل." action={ops.can("projects.create") ? <Link href="/ops/projects" className="btn-primary btn-sm">طلبات التشغيل</Link> : undefined} /> : (
             <ul className="space-y-1.5 text-sm">
               {(Object.keys(PROJECT_STATUS) as ProjectStatus[]).filter((k) => byStatus[k]).map((k) => (
                 <li key={k}><Link href={`/ops/projects?status=${k}`} className="flex items-center justify-between rounded-lg px-2 py-1 hover:bg-sand-light"><Pill map={PROJECT_STATUS} value={k} /><b>{byStatus[k]}</b></Link></li>
@@ -63,16 +82,17 @@ export default function OpsDashboard() {
           )}
         </div>
         <div className="card p-4 lg:col-span-2">
-          <h3 className="mb-3 text-sm font-bold">المهام حسب القسم</h3>
-          {!depts.data.length ? <p className="text-sm text-muted">لا توجد مهام بعد.</p> : (
-            <ul className="space-y-1.5 text-sm">
-              {depts.data.filter((d) => d.open_count + d.completed_count > 0).sort((a, b) => b.open_count - a.open_count).map((d) => (
-                <li key={d.department_id ?? "none"}>
-                  <Link href={d.department_id ? `/ops/tasks?department=${d.department_id}` : "/ops/tasks"} className="grid grid-cols-[9rem_1fr_auto] items-center gap-2 rounded-lg px-2 py-1 hover:bg-sand-light">
-                    <span className="truncate">{d.department_id ? ops.dept(d.department_id) : "بدون قسم"}</span>
-                    <span className="h-2 rounded bg-sand"><span className="block h-2 rounded bg-navy" style={{ width: `${(d.open_count / maxOpen) * 100}%` }} /></span>
-                    <span className="text-xs"><b>{d.open_count}</b> مفتوحة{d.overdue_count > 0 && <span className="font-bold text-danger"> · {d.overdue_count} متأخرة</span>}{d.blocked_count > 0 && <span className="text-danger"> · {d.blocked_count} متعطلة</span>}</span>
-                  </Link>
+          <h3 className="mb-3 text-sm font-bold">المهام حسب الإدارة</h3>
+          {!byDir.length ? <p className="text-sm text-muted">لا توجد مهام بعد.</p> : (
+            <ul className="space-y-2 text-sm">
+              {byDir.map((g) => (
+                <li key={g.id}>
+                  <Bar href={g.id !== "none" ? `/ops/tasks?department=${g.id}` : "/ops/tasks"} label={g.name} s={g} max={maxOpen} strong />
+                  {g.sections.length > 1 && (
+                    <ul className="ms-4 mt-0.5 space-y-0.5 border-s border-sand ps-2">
+                      {g.sections.map((d) => <li key={d.department_id ?? "x"}><Bar href={`/ops/tasks?department=${d.department_id}`} label={ops.dept(d.department_id)} s={d} max={maxOpen} /></li>)}
+                    </ul>
+                  )}
                 </li>
               ))}
             </ul>
@@ -100,6 +120,16 @@ export default function OpsDashboard() {
   );
 }
 
+function Bar({ href, label, s, max, strong }: { href: string; label: string; s: DeptStat; max: number; strong?: boolean }) {
+  return (
+    <Link href={href} className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-2 rounded-lg px-2 py-1 hover:bg-sand-light">
+      <span className={`truncate ${strong ? "font-semibold" : "text-muted"}`}>{label}</span>
+      <span className="h-2 rounded bg-sand"><span className={`block h-2 rounded ${strong ? "bg-navy" : "bg-navy/50"}`} style={{ width: `${(s.open_count / max) * 100}%` }} /></span>
+      <span className="text-xs tabular-nums"><b>{s.open_count}</b> مفتوحة{s.overdue_count > 0 && <span className="font-bold text-danger"> · {s.overdue_count} متأخرة</span>}{s.blocked_count > 0 && <span className="text-danger"> · {s.blocked_count} متعطلة</span>}</span>
+    </Link>
+  );
+}
+
 function CourseList({ title, items, empty = "لا توجد كورسات." }: { title: string; items: Course[]; empty?: string }) {
   return (
     <div className="card p-4">
@@ -118,11 +148,9 @@ function CourseList({ title, items, empty = "لا توجد كورسات." }: { t
   );
 }
 
-const sar = (n: number) => `${Math.round(n).toLocaleString("en")} ر.س`;
-/** Control tower: risks, incidents, budget vs actual, development, internal work and decisions — each block only for those allowed to see it. */
+/** Control tower: risks, incidents, development, internal work and decisions — each block only for those allowed to see it. */
 function Control({ c }: { c: Ctl }) {
-  const s = c.safety, f = c.finance, d = c.development, i = c.internal;
-  const util = f && f.approved_budget ? Math.round((f.actual / f.approved_budget) * 100) : null;
+  const s = c.safety, d = c.development, i = c.internal;
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4" data-tour="control">
       {i && <Block title="القرارات والأعمال الداخلية" href="/ops/internal" rows={[
@@ -141,13 +169,6 @@ function Control({ c }: { c: Ctl }) {
         ["حوادث مفتوحة (جسيمة)", `${s.incidents_open} (${s.incidents_serious_open})`, "/ops/safety?tab=incidents", s.incidents_serious_open ? "danger" : undefined],
         ["حوادث آخر 30 يومًا", s.incidents_30d, "/ops/safety?tab=incidents"],
         ["إجراءات تصحيحية متأخرة", s.actions_overdue, "/ops/safety?tab=actions", s.actions_overdue ? "danger" : undefined],
-      ]} />}
-      {f && <Block title="الميزانية مقابل الفعلي" href="/ops/finance" rows={[
-        ["الميزانيات المعتمدة", sar(f.approved_budget), "/ops/finance"],
-        ["الفعلي", `${sar(f.actual)}${util != null ? ` · ${util}%` : ""}`, "/ops/finance", util != null && util > 100 ? "danger" : util != null && util >= 90 ? "warn" : undefined],
-        ["الملتزم به", sar(f.committed), "/ops/finance?tab=commitments"],
-        ["مشاريع تجاوزت / قاربت", `${f.over_budget} / ${f.near_budget}`, "/ops/finance", f.over_budget ? "danger" : f.near_budget ? "warn" : undefined],
-        ["بانتظار الاعتماد المالي", f.pending_expenses + f.pending_budgets + f.pending_prs, "/ops/finance?tab=approvals", f.pending_expenses + f.pending_budgets + f.pending_prs ? "warn" : undefined],
       ]} />}
       {d && <Block title="مبادرات التطوير" href="/ops/development" rows={[
         ["مبادرات نشطة", d.active, "/ops/development"],

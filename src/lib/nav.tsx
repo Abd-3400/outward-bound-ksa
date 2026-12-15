@@ -5,8 +5,8 @@
  */
 import { useEffect, useState, type ComponentType } from "react";
 import {
-  Activity, BarChart3, Boxes, Briefcase, Building2, ClipboardList, FileStack, HelpCircle, History, Home, LineChart, Lightbulb, ListChecks,
-  MessagesSquare, Package, PlayCircle, Settings2, ShieldAlert, SlidersHorizontal, Tent, Truck, Upload, UserCheck, Users, Wallet, Inbox, Bug, UserCog,
+  Activity, BarChart3, Boxes, Briefcase, ClipboardList, FileStack, HelpCircle, History, Home, LineChart, Lightbulb, ListChecks,
+  MessagesSquare, Package, PlayCircle, Settings2, ShieldAlert, SlidersHorizontal, Tent, Truck, Upload, UserCheck, Users, Inbox, Bug, UserCog,
 } from "lucide-react";
 import { sb } from "@/lib/supabase";
 import type { Profile, Role } from "@/lib/types";
@@ -23,6 +23,8 @@ export interface NavItem {
   /** Operations screens: needs operations access, plus this permission when given. */
   ops?: boolean;
   perm?: string;
+  /** Day-to-day operations work: hidden from upper management, who only enter requests and read the numbers. */
+  staff?: boolean;
   /** Other paths that belong to this screen (detail pages). */
   also?: string[];
 }
@@ -33,12 +35,11 @@ const ALL: Role[] = ["admin", "warehouse", "trainer", "bus_supervisor", "coordin
 export const GROUPS: NavGroup[] = [
   {
     key: "delivery", label: "المشاريع والكورسات", items: [
-      { href: "/ops/projects", label: "المشاريع", icon: Briefcase, ops: true, also: ["/ops/project", "/ops/program"] },
-      { href: "/ops/courses", label: "البرامج والكورسات", short: "الكورسات", icon: Tent, ops: true, also: ["/ops/course"] },
-      { href: "/ops/tasks", label: "مركز المهام", short: "المهام", icon: ListChecks, ops: true, also: ["/ops/task"] },
+      { href: "/ops/projects", label: "طلبات التشغيل", short: "الطلبات", icon: Briefcase, ops: true, also: ["/ops/project", "/ops/program"] },
+      { href: "/ops/courses", label: "البرامج والكورسات", short: "الكورسات", icon: Tent, ops: true, staff: true, also: ["/ops/course"] },
+      { href: "/ops/tasks", label: "مركز المهام", short: "المهام", icon: ListChecks, ops: true, staff: true, also: ["/ops/task"] },
       { href: "/ops/participants", label: "المشاركون", icon: Users, ops: true, perm: "participants.view", also: ["/ops/participant"] },
       { href: "/ops/instructors", label: "المدربون", icon: UserCheck, ops: true, perm: "instructors.view", also: ["/ops/instructor"] },
-      { href: "/ops/clients", label: "العملاء", icon: Building2, ops: true, perm: "clients.view" },
     ],
   },
   {
@@ -54,13 +55,12 @@ export const GROUPS: NavGroup[] = [
     key: "operations", label: "العمليات", items: [
       { href: "/ops/logistics", label: "اللوجستيات والأصول", icon: Truck, ops: true, perm: "logistics.view" },
       { href: "/ops/safety", label: "السلامة والجودة", icon: ShieldAlert, ops: true, perm: "safety.view", also: ["/ops/incident"] },
-      { href: "/ops/finance", label: "المالية", icon: Wallet, ops: true, perm: "finance.view", also: ["/ops/budget"] },
     ],
   },
   {
     key: "internal", label: "التطوير والأعمال الداخلية", items: [
       { href: "/ops/development", label: "مركز التطوير", icon: Lightbulb, ops: true, perm: "development.view", also: ["/ops/initiative"] },
-      { href: "/ops/internal", label: "الأعمال الداخلية", icon: Inbox, ops: true, also: ["/ops/meeting"] },
+      { href: "/ops/internal", label: "الأعمال الداخلية", icon: Inbox, ops: true, staff: true, also: ["/ops/meeting"] },
     ],
   },
   {
@@ -73,7 +73,7 @@ export const GROUPS: NavGroup[] = [
   {
     key: "admin", label: "الإدارة والإعدادات", items: [
       { href: "/ops/settings", label: "الأقسام والأدوار والصلاحيات", icon: Settings2, ops: true, perm: "settings_any" },
-      { href: "/ops/delegation", label: "تفويض الاعتماد", icon: UserCog, ops: true },
+      { href: "/ops/delegation", label: "تفويض الاعتماد", icon: UserCog, ops: true, staff: true },
       { href: "/admin/users", label: "حسابات المستخدمين", icon: Users, roles: ["admin"] },
       { href: "/ops/templates", label: "قوالب المهام والجاهزية", icon: FileStack, ops: true, perm: "templates.view" },
       { href: "/ops/import", label: "استيراد البيانات", icon: Upload, ops: true, perm: "import" },
@@ -89,7 +89,7 @@ export const GROUPS: NavGroup[] = [
 ];
 
 /** Phone tab bar: the first four of these that the user can see. */
-const BOTTOM_ORDER = ["/ops/tasks", "/ops/courses", "/courses", "/orders", "/journey", "/tasks", "/stock", "/reports"];
+const BOTTOM_ORDER = ["/ops/tasks", "/ops/projects", "/ops/executive", "/ops/courses", "/courses", "/orders", "/journey", "/tasks", "/stock", "/reports"];
 
 const SETTINGS_ANY = ["settings.manage", "users.manage", "roles.manage", "departments.manage"];
 const IMPORT_ANY = ["clients.create", "suppliers.manage", "sites.manage", "assets.manage"];
@@ -121,12 +121,19 @@ export function useNavPerms(profile: Profile | null): Perms {
 
 export function hasOps(profile: Profile) { return profile.role === "admin" || !!profile.ops_role_id; }
 
+/** Upper management: may enter operating requests but has no task permissions (the operations team does the work). */
+export function isRequester(perms: Perms) {
+  return perms !== "all" && perms.has("projects.create") && ![...perms].some((k) => k.startsWith("tasks."));
+}
+
 export function buildNav(profile: Profile, perms: Perms) {
   const ops = hasOps(profile);
   const can = (p: string) => perms === "all" || perms.has(p);
+  const requester = isRequester(perms);
   const visible = (n: NavItem) => {
     if (n.ops) {
       if (!ops) return false;
+      if (n.staff && requester) return false;
       if (!n.perm) return true;
       if (n.perm === "settings_any") return SETTINGS_ANY.some(can);
       if (n.perm === "import") return IMPORT_ANY.some(can);

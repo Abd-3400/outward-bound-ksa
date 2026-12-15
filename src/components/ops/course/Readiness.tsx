@@ -129,7 +129,7 @@ export function Readiness({ courseId, onChange }: { courseId: string; onChange?:
             <Field label="المتطلب"><textarea className="input" disabled={!manage} value={edit.requirement_description ?? ""} onChange={(e) => setEdit({ ...edit, requirement_description: e.target.value })} /></Field>
             {manage && <>
               <div className="grid grid-cols-2 gap-3">
-                <Field label="القسم"><Pick value={edit.responsible_department_id} onChange={(v) => setEdit({ ...edit, responsible_department_id: v, responsible_role_id: null })} options={ops.departments.map((d) => ({ id: d.id, label: d.name_ar }))} /></Field>
+                <Field label="القسم"><Pick value={edit.responsible_department_id} onChange={(v) => setEdit({ ...edit, responsible_department_id: v, responsible_role_id: null })} options={ops.deptOptions(edit.responsible_department_id)} /></Field>
                 <Field label="المسمى"><Pick value={edit.responsible_role_id} onChange={(v) => setEdit({ ...edit, responsible_role_id: v })} options={ops.titles.filter((t) => !edit.responsible_department_id || t.department_id === edit.responsible_department_id).map((t) => ({ id: t.id, label: t.name_ar }))} /></Field>
               </div>
               <div className="grid grid-cols-2 gap-3">

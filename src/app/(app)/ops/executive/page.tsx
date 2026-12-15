@@ -53,7 +53,7 @@ export default function ExecutivePage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="لوحة الإدارة العليا" subtitle="أداء المنظمة في الفترة المختارة: التنفيذ، الرضا، المدربون، المبيعات، الربحية والسلامة" />
+      <PageHeader title="لوحة الإدارة العليا" subtitle="أرقام التشغيل في الفترة المختارة: التنفيذ، الرضا، المدربون، طلبات التشغيل، الانضباط والسلامة" />
 
       <div className="card flex flex-wrap items-end gap-2 p-3">
         {PERIODS.map((p) => (
@@ -96,30 +96,12 @@ export default function ExecutivePage() {
               cols={[{ k: "name", l: "المدرب", link: (r) => `/ops/instructor?id=${r.id}` }, { k: "days", l: "أيام مؤكدة" }, { k: "pct", l: "الإشغال %" }]} />
           </Section>
 
-          <Section title="مسار المبيعات والمشاريع">
-            {s.pipeline.length === 0 && <p className="col-span-full text-sm text-muted">لا توجد مشاريع بعد.</p>}
+          <Section title="طلبات التشغيل">
+            {s.pipeline.length === 0 && <p className="col-span-full text-sm text-muted">لا توجد طلبات تشغيل بعد.</p>}
             {s.pipeline.map((p) => (
-              <Kpi key={p.status} label={PROJECT_STATUS[p.status]?.label ?? p.status} value={num(p.n)} href={`/ops/projects?status=${p.status}`}
-                hint={s.can_finance && p.value != null ? money(p.value) : undefined} tone={p.status === "cancelled" ? "muted" : "navy"} />
+              <Kpi key={p.status} label={PROJECT_STATUS[p.status]?.label ?? p.status} value={num(p.n)} href={`/ops/projects?status=${p.status}`} tone={p.status === "cancelled" ? "muted" : "navy"} />
             ))}
           </Section>
-
-          {s.finance && (
-            <Section title="الإيرادات والربحية">
-              <Kpi label="عقود في الفترة" value={money(s.finance.contracts_won)} tone="forest" />
-              <Kpi label="مصروف معتمد في الفترة" value={money(s.finance.spent_period)} />
-              <Kpi label="التزامات مفتوحة" value={money(s.finance.committed_open)} />
-              {s.finance.missing_contract_value > 0 && (
-                <Kpi label="مشاريع بلا قيمة عقد" value={num(s.finance.missing_contract_value)} tone="warn" href="/ops/projects" hint="أدخلها ليظهر الهامش" />
-              )}
-              <Table className="col-span-full" title="حسب العميل" empty="أدخل قيمة العقد في المشاريع لتظهر الربحية" rows={s.finance.by_client}
-                cols={[{ k: "name", l: "العميل" }, { k: "projects", l: "المشاريع" }, { k: "revenue", l: "الإيراد", money: true }, { k: "spent", l: "المصروف", money: true },
-                  { k: "committed", l: "ملتزم به", money: true }, { k: "margin", l: "الهامش", money: true }, { k: "margin_pct", l: "الهامش %" }]} />
-              <Table className="col-span-full" title="حسب المشروع" empty="لا توجد مشاريع" rows={s.finance.by_project}
-                cols={[{ k: "name", l: "المشروع", link: (r) => `/ops/project?id=${r.id}` }, { k: "revenue", l: "الإيراد", money: true }, { k: "spent", l: "المصروف", money: true },
-                  { k: "committed", l: "ملتزم به", money: true }, { k: "margin", l: "الهامش", money: true }, { k: "margin_pct", l: "الهامش %" }]} />
-            </Section>
-          )}
 
           <Section title="الانضباط والسلامة">
             <Kpi label="إنجاز المهام في وقتها" value={pct(s.quality.tasks_on_time, s.quality.tasks_completed)} hint={`${num(s.quality.tasks_completed)} مهمة مكتملة`} />

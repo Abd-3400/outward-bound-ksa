@@ -25,7 +25,7 @@ const REPORTS: { key: string; title: string; hint: string; perm?: string }[] = [
 export default function OpsReportsPage() {
   const ops = useOps();
   const toast = useToast();
-  const list = REPORTS.filter((r) => !r.perm || ops.can(r.perm));
+  const list = REPORTS.filter((r) => r.key !== "finance" && (!r.perm || ops.can(r.perm)));
   const [key, setKey] = useState("projects");
   const [f, setF] = useState({ from: "", to: "", project: "", department: "" });
   const [doc, setDoc] = useState<ReportDoc | null>(null);
@@ -62,7 +62,7 @@ export default function OpsReportsPage() {
         <Field label="من تاريخ"><input type="date" className="input" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></Field>
         <Field label="إلى تاريخ"><input type="date" className="input" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></Field>
         <Field label="المشروع"><Pick value={f.project || null} onChange={(v) => setF({ ...f, project: v ?? "" })} options={projects} empty="كل المشاريع" /></Field>
-        <Field label="القسم"><Pick value={f.department || null} onChange={(v) => setF({ ...f, department: v ?? "" })} options={ops.departments.map((d) => ({ id: d.id, label: d.name_ar }))} empty="كل الأقسام" /></Field>
+        <Field label="القسم"><Pick value={f.department || null} onChange={(v) => setF({ ...f, department: v ?? "" })} options={ops.deptOptions(f.department || null)} empty="كل الأقسام" /></Field>
         <div className="flex items-end"><button className="btn-primary w-full" disabled={!!busy} onClick={preview}>{busy === "json" ? "جارٍ…" : "عرض التقرير"}</button></div>
       </div>
       {doc && (

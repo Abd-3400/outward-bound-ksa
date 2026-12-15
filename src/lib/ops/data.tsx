@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { sb } from "../supabase";
 import { useAuth } from "../auth";
 import type { Department, JobTitle, OpsProfile, OpsRole } from "./types";
+import type { PickOption } from "@/components/ops/ui";
 
 /** Online data loader for the operations module (server-side paging, sorting and filters). */
 export function useLoad<T>(fn: () => PromiseLike<{ data: T | null; error: { message: string } | null; count?: number | null }>, deps: unknown[]) {
@@ -31,6 +32,12 @@ interface Refs {
   perms: Set<string>; ready: boolean;
   can: (p: string) => boolean; hasAccess: boolean; dept: (id: string | null | undefined) => string; title: (id: string | null | undefined) => string;
   person: (id: string | null | undefined) => string; reload: () => Promise<void>;
+  /** Active units for a select, grouped by directorate (office first). `keep` keeps an inactive current value visible. */
+  deptOptions: (keep?: string | null) => PickOption[];
+  /** A unit plus its sections (a directorate filter covers all of its sections). */
+  units: (id: string) => string[];
+  /** The directorate a unit belongs to (itself for a directorate or the office). */
+  directorateOf: (id: string | null | undefined) => Department | null;
 }
 const Ctx = createContext<Refs | null>(null);
 
@@ -65,10 +72,30 @@ export function OpsProvider({ children }: { children: ReactNode }) {
       title: (id) => (id ? tm.get(id) ?? "—" : "—"),
       person: (id) => (id ? pm.get(id) ?? "—" : "—"),
       reload: load,
+      deptOptions: (keep) => deptOptions(s.departments, keep),
+      units: (id) => [id, ...s.departments.filter((x) => x.parent_id === id).map((x) => x.id)],
+      directorateOf: (id) => {
+        const d = s.departments.find((x) => x.id === id);
+        if (!d) return null;
+        return d.kind === "section" ? s.departments.find((x) => x.id === d.parent_id) ?? d : d;
+      },
     };
   }, [s, load]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
+export function deptOptions(all: Department[], keep?: string | null): PickOption[] {
+  const live = all.filter((d) => d.is_active || d.id === keep);
+  const out: PickOption[] = [];
+  for (const o of live.filter((d) => d.kind === "office")) out.push({ id: o.id, label: o.name_ar });
+  for (const dir of live.filter((d) => d.kind === "directorate")) {
+    out.push({ id: dir.id, label: `${dir.name_ar} (كامل الإدارة)`, group: dir.name_ar });
+    for (const sec of live.filter((d) => d.kind === "section" && d.parent_id === dir.id)) out.push({ id: sec.id, label: sec.name_ar, group: dir.name_ar });
+  }
+  const seen = new Set(out.map((o) => o.id));
+  for (const d of live) if (!seen.has(d.id)) out.push({ id: d.id, label: d.name_ar, group: "أخرى" });
+  return out;
+}
+
 export function useOps() {
   const v = useContext(Ctx);
   if (!v) throw new Error("useOps outside OpsProvider");
