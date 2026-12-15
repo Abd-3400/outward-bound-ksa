@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, PlayCircle, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Volume2, VolumeX, X } from "lucide-react";
 import { tourFor, sayHash, type Tour } from "@/lib/tour/tours";
 import audio from "@/lib/tour/audio.json";
 
@@ -43,7 +43,7 @@ export function TourRunner({ userId, role, hasOps }: { userId: string; role: str
       setMuted(localStorage.getItem(MUTE) === "1");
       const s = JSON.parse(sessionStorage.getItem(STATE) || "null");
       if (s && s.id === tour.id && typeof s.i === "number") setI(s.i);
-      else if (!localStorage.getItem(SEEN + userId)) setOffer(true);
+      else if (!localStorage.getItem(SEEN + userId)) { setOffer(true); localStorage.setItem(SEEN + userId, "1"); } // offered once only
     } catch { /* ignore */ }
   }, [tour.id, userId]);
 
@@ -132,18 +132,9 @@ export function TourRunner({ userId, role, hasOps }: { userId: string; role: str
 
   if (offer && i == null) {
     return (
-      <div className="fixed inset-x-3 bottom-24 z-[60] mx-auto max-w-sm rounded-2xl bg-white p-4 shadow-xl ring-1 ring-sand md:bottom-6 md:start-auto md:end-6 print:hidden" role="dialog" aria-label="جولة تعريفية">
-        <div className="flex items-start gap-3">
-          <PlayCircle className="mt-0.5 h-8 w-8 shrink-0 text-desert" />
-          <div className="min-w-0 flex-1">
-            <div className="font-bold text-navy">جولة تعريفية بالصوت</div>
-            <p className="mt-0.5 text-sm text-muted">تعرّف على المنصة خطوة خطوة في دقائق.</p>
-            <div className="mt-3 flex gap-2">
-              <button className="btn-primary btn-sm" onClick={startTour}>ابدأ الجولة</button>
-              <button className="btn-ghost btn-sm" onClick={() => { setOffer(false); try { localStorage.setItem(SEEN + userId, "1"); } catch { /* ignore */ } }}>لاحقًا</button>
-            </div>
-          </div>
-        </div>
+      <div className="fixed bottom-24 end-3 z-[60] flex items-center gap-1 rounded-full bg-white py-1 pe-1 ps-3 text-sm shadow-lg ring-1 ring-sand md:bottom-6 print:hidden" role="dialog" aria-label="جولة تعريفية">
+        <button className="font-semibold text-desert" onClick={startTour}>جولة تعريفية</button>
+        <button className="rounded-full px-2 text-muted hover:text-ink" aria-label="إغلاق" onClick={() => setOffer(false)}>×</button>
       </div>
     );
   }

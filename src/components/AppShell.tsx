@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, ChevronDown, CloudOff, LogOut, Menu, PlayCircle, RefreshCw, Search, X } from "lucide-react";
+import { Bell, ChevronDown, CloudOff, LogOut, Menu, RefreshCw, Search, X } from "lucide-react";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useOnline, usePending } from "@/lib/hooks";
@@ -179,8 +179,8 @@ function NavMenu({ groups, home, current, fold, onToggle, search, onSearch, onCl
   const [q, setQ] = useState("");
   const link = (n: NavItem) => (
     <Link key={n.href} href={n.href} aria-current={current === n.href ? "page" : undefined} data-tour={"nav:" + n.href}
-      className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold ${current === n.href ? "bg-navy text-white" : "text-ink hover:bg-sand-light"}`}>
-      <n.icon className="h-[18px] w-[18px] shrink-0" /> <span className="truncate">{n.label}</span>
+      className={`block truncate rounded-xl px-3 py-2 text-sm font-semibold ${current === n.href ? "bg-navy text-white" : "text-ink hover:bg-sand-light"}`}>
+      {n.label}
     </Link>
   );
   return (
@@ -207,7 +207,7 @@ function NavMenu({ groups, home, current, fold, onToggle, search, onSearch, onCl
         );
       })}
       <button onClick={() => { onClose?.(); setTimeout(startTour, 50); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-desert hover:bg-sand-light" data-tour="tour-btn">
-        <PlayCircle className="h-[18px] w-[18px] shrink-0" /> جولة تعريفية
+        جولة تعريفية
       </button>
     </nav>
   );

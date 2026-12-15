@@ -5,11 +5,11 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Circle, Gauge, ListChecks, Megaphone, Truck, Tent, Users, Briefcase, Flag } from "lucide-react";
+import { Megaphone, Truck, Users, Briefcase, Flag } from "lucide-react";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useLoad, useOps } from "@/lib/ops/data";
-import { COURSE_STATUS, PRIORITY, todayRiyadh } from "@/lib/ops/labels";
+import { COURSE_STATUS, todayRiyadh } from "@/lib/ops/labels";
 import type { CourseLifecycle, TaskV } from "@/lib/ops/types";
 import { Spinner } from "@/components/brand";
 import { Pill, fmtD, fmtDT } from "./ui";
@@ -41,8 +41,8 @@ export function LeadCard() {
   const l = useLoad<Lead[]>(() => sb().rpc("my_lead_courses") as never, []);
   if (!l.data?.length) return null;
   return (
-    <section className="card space-y-3 border-2 border-navy/30 p-4" data-tour="lead">
-      <h2 className="flex items-center gap-2 text-sm font-bold text-navy"><Tent className="h-4 w-4" /> أنت قائد كورس — المطلوب منك</h2>
+    <section className="card space-y-3 p-4" data-tour="lead">
+      <h2 className="text-sm font-bold text-navy">كورساتك كقائد</h2>
       {l.data.map((c) => {
         const left = c.items.filter((i) => !i.done).length;
         return (
@@ -56,7 +56,7 @@ export function LeadCard() {
             <ul className="mt-2 grid gap-1 sm:grid-cols-2">
               {c.items.map((i) => (
                 <li key={i.label}><Link href={i.href} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-sand-light ${i.done ? "text-muted" : "font-semibold"}`}>
-                  {i.done ? <CheckCircle2 className="h-4 w-4 text-forest" /> : <Circle className="h-4 w-4 text-warn" />}{i.label}</Link></li>
+                  <span className={i.done ? "text-forest" : "text-warn"}>{i.done ? "✓" : "○"}</span>{i.label}</Link></li>
               ))}
             </ul>
           </div>
@@ -68,21 +68,19 @@ export function LeadCard() {
 
 function MyTasks() {
   const me = useAuth().profile?.id ?? "";
-  const t = useLoad<TaskV[]>(() => sb().from("tasks_v").select("*").eq("assignee_user_id", me).not("status", "in", "(completed,cancelled)").order("due_date", { nullsFirst: false }).limit(8), [me]);
+  const t = useLoad<TaskV[]>(() => sb().from("tasks_v").select("*").eq("assignee_user_id", me).not("status", "in", "(completed,cancelled)").order("due_date", { nullsFirst: false }).limit(5), [me]);
   if (!t.data) return <div className="card p-4"><Spinner /></div>;
   const today = todayRiyadh();
   return (
     <section className="card p-0">
-      <h2 className="flex items-center gap-2 border-b border-sand px-4 py-2.5 text-sm font-bold"><ListChecks className="h-4 w-4" /> مهامي
+      <h2 className="flex items-center gap-2 border-b border-sand px-4 py-2.5 text-sm font-bold">مهامي
         <Link href="/ops/tasks?f=mine" className="ms-auto text-xs font-semibold text-navy underline">كل مهامي</Link></h2>
       {!t.data.length ? <p className="px-4 py-3 text-sm text-muted">لا توجد مهام مفتوحة باسمك.</p> : (
         <ul className="divide-y divide-sand">
           {t.data.map((x) => (
             <li key={x.id}><Link href={`/ops/task?id=${x.id}`} className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-sand-light">
               <span className="min-w-0 flex-1 truncate font-semibold">{x.title}</span>
-              {x.course_name && <span className="hidden truncate text-xs text-muted sm:inline">{x.course_name}</span>}
               <span className={`text-xs tabular-nums ${x.is_overdue ? "font-bold text-danger" : x.due_date === today ? "font-bold text-warn" : "text-muted"}`}>{x.is_overdue ? "متأخرة" : x.due_date === today ? "اليوم" : fmtD(x.due_date)}</span>
-              <span className="text-[11px] text-muted">{PRIORITY[x.priority]?.label}</span>
             </Link></li>
           ))}
         </ul>
@@ -101,17 +99,16 @@ function WeekCourses({ code }: { code: string }) {
   const rows = c.data.filter((x) => addDays(x.start_date, x.days - 1) >= today);
   return (
     <section className="card p-0">
-      <h2 className="flex items-center gap-2 border-b border-sand px-4 py-2.5 text-sm font-bold"><Tent className="h-4 w-4" /> كورسات هذا الأسبوع</h2>
+      <h2 className="flex items-center gap-2 border-b border-sand px-4 py-2.5 text-sm font-bold">كورسات هذا الأسبوع</h2>
       {!rows.length ? <p className="px-4 py-3 text-sm text-muted">لا كورسات جارية أو تبدأ خلال 7 أيام.</p> : (
         <ul className="divide-y divide-sand">
           {rows.map((x) => {
             const wx = (risks.data ?? []).filter((r) => r.course_id === x.id);
             return (
               <li key={x.id}><Link href={`/ops/course?id=${x.id}&tab=${COURSE_TAB[code] ?? "overview"}`} className="flex flex-wrap items-center gap-2 px-4 py-2 text-sm hover:bg-sand-light">
-                <span className="font-semibold">{x.name}</span><span className="text-xs text-muted">{fmtD(x.start_date)} · {x.days} أيام</span>
-                {wx.length > 0 && <span className={`rounded-full px-2 text-[11px] font-bold ${wx.some((r) => r.level === "red") ? "bg-danger/10 text-danger" : "bg-warn/10 text-warn"}`}>طقس: {wx.length} تنبيه</span>}
-                <span className="ms-auto text-xs text-muted">الجاهزية {Math.round(x.readiness_percentage)}%</span>
-                <Pill map={COURSE_STATUS} value={x.lifecycle_status} />
+                <span className="font-semibold">{x.name}</span><span className="text-xs text-muted">{fmtD(x.start_date)}</span>
+                {wx.length > 0 && <span className={`rounded-full px-2 text-[11px] font-bold ${wx.some((r) => r.level === "red") ? "bg-danger/10 text-danger" : "bg-warn/10 text-warn"}`}>طقس</span>}
+                <span className="ms-auto"><Pill map={COURSE_STATUS} value={x.lifecycle_status} /></span>
               </Link></li>
             );
           })}
@@ -129,7 +126,7 @@ function TodayTrips() {
   if (!t.data) return null;
   return (
     <section className="card p-0">
-      <h2 className="flex items-center gap-2 border-b border-sand px-4 py-2.5 text-sm font-bold"><Truck className="h-4 w-4" /> رحلات اليوم</h2>
+      <h2 className="flex items-center gap-2 border-b border-sand px-4 py-2.5 text-sm font-bold">رحلات اليوم</h2>
       {!t.data.length ? <p className="px-4 py-3 text-sm text-muted">لا رحلات مجدولة اليوم.</p> : (
         <ul className="divide-y divide-sand">
           {t.data.map((x) => {
@@ -154,14 +151,14 @@ function OpenCalls() {
   if (!c.data?.length) return null;
   return (
     <section className="card p-0">
-      <h2 className="flex items-center gap-2 border-b border-sand px-4 py-2.5 text-sm font-bold"><Megaphone className="h-4 w-4" /> نداءات مفتوحة</h2>
+      <h2 className="flex items-center gap-2 border-b border-sand px-4 py-2.5 text-sm font-bold">نداءات مفتوحة</h2>
       <ul className="divide-y divide-sand">
         {c.data.map((x) => {
           const st = (s: string) => x.call_invites.filter((v) => v.status === s).length;
           return (
             <li key={x.id}><Link href={`/ops/calls?id=${x.id}`} className="flex flex-wrap items-center gap-2 px-4 py-2 text-sm hover:bg-sand-light">
               <span className="font-semibold">{x.courses?.name}</span><span className="text-xs text-muted">{fmtD(x.courses?.start_date)}</span>
-              <span className="ms-auto text-xs">مطلوب {x.needed} · متاح <b className="text-forest">{st("available")}</b> · اختير <b>{st("selected")}</b> · بانتظار رد {st("pending")}</span>
+              <span className="ms-auto text-xs">اختير <b>{st("selected")}</b> من {x.needed}</span>
             </Link></li>
           );
         })}
@@ -182,11 +179,10 @@ export function DirectorateHome({ code }: { code: string }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-bold text-navy">الرئيسية — {DIR_NAMES[code]}</h1>
-          <p className="text-xs text-muted">اليوم {fmtD(today)} · ما يلزمك الآن، ثم وضع إدارتك، ثم كورسات الأسبوع</p>
+          <h1 className="text-xl font-bold text-navy">{DIR_NAMES[code]}</h1>
         </div>
         {code === "SAS" ? <ReportIncident onDone={(id) => router.push(`/ops/incident?id=${id}`)} label="بلاغ حادث" />
-          : q && <Link href={q.href} className="btn-primary btn-sm"><q.icon className="h-4 w-4" /> {q.label}</Link>}
+          : q && <Link href={q.href} className="btn-primary btn-sm">{q.label}</Link>}
       </div>
       <LeadCard />
       <div data-tour="kpis" className="space-y-4">
@@ -199,7 +195,7 @@ export function DirectorateHome({ code }: { code: string }) {
         <>
           <MainKpi k={d.data.main} />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{d.data.support.map((k) => <SmallKpi key={k.label} k={k} />)}</div>
-          <Link href={`/ops/dashboards?d=${code}`} className="inline-flex items-center gap-1 text-sm font-semibold text-navy underline"><Gauge className="h-4 w-4" /> لوحة الإدارة كاملة</Link>
+          <Link href={`/ops/dashboards?d=${code}`} className="block text-center text-sm font-semibold text-navy">لوحة الإدارة كاملة</Link>
         </>
       )}
       <WeekCourses code={code} />

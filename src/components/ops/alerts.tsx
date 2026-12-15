@@ -5,13 +5,11 @@
  */
 import { useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, Clock, UserRound } from "lucide-react";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useLoad, useOps } from "@/lib/ops/data";
 import { todayRiyadh } from "@/lib/ops/labels";
 import { Field, Modal, useToast } from "@/components/ui";
-import { fmtD } from "./ui";
 
 export interface AlertV { key?: string; title: string; detail: string; href: string; level: "red" | "amber" }
 interface Row { key: string; dir_code: string; unit_code: string | null; title: string; detail: string | null; href: string | null; level: "red" | "amber"; owner_id: string | null;
@@ -31,7 +29,6 @@ function due(at: string | null) {
  * mine: only those I own.
  */
 export function AlertList({ live, dir, mine, title = "يحتاج تدخل الآن", empty = "لا شيء يحتاج تدخلًا الآن" }: { live?: AlertV[]; dir?: string; mine?: boolean; title?: string; empty?: string }) {
-  const ops = useOps();
   const me = useAuth().profile?.id ?? "";
   const rows = useLoad<Row[]>(() => {
     let q = sb().from("ops_alerts").select("*").in("status", ["open", "snoozed", "done"]).gte("last_seen", new Date(Date.now() - 30 * 86400_000).toISOString());
@@ -39,54 +36,43 @@ export function AlertList({ live, dir, mine, title = "يحتاج تدخل الآ
     if (mine) q = q.eq("owner_id", me).eq("status", "open");
     return q.order("due_at").limit(200);
   }, [dir, mine, me]);
-  const [act, setAct] = useState<{ row: Row; kind: "done" | "snooze" | "assign" } | null>(null);
-  const [showClosed, setShowClosed] = useState(false);
+  const [act, setAct] = useState<Row | null>(null);
+  const [all, setAll] = useState(false);
   const byKey = new Map((rows.data ?? []).map((r) => [r.key, r]));
   // live alerts not synced yet still show (without an owner) until the next 10-minute cycle
   const items: (Row & { live?: boolean })[] = live
     ? live.map((a) => byKey.get(a.key ?? "") ?? ({ key: a.key ?? a.title, dir_code: dir ?? "", unit_code: null, title: a.title, detail: a.detail, href: a.href, level: a.level, owner_id: null, status: "open", due_at: null, snooze_until: null, note: null, escalated_at: null, live: true }))
     : rows.data ?? [];
   const open = items.filter((r) => r.status === "open").sort((a, b) => (a.level === b.level ? (a.due_at ?? "z").localeCompare(b.due_at ?? "z") : a.level === "red" ? -1 : 1));
-  const closed = items.filter((r) => r.status !== "open");
-  if (!open.length && !closed.length) return <div className="card flex items-center gap-2 border border-forest/30 p-3 text-sm text-forest"><CheckCircle2 className="h-5 w-5" /> {empty}</div>;
+  if (!open.length) return <div className="card p-3 text-sm text-forest">✓ {empty}</div>;
+  const shown = all ? open : open.slice(0, 3);
   return (
     <section className="card p-0" data-tour="alerts">
-      <h2 className="flex items-center gap-2 border-b border-sand px-4 py-2.5 text-sm font-bold text-danger"><AlertTriangle className="h-4 w-4" /> {title}
-        <span className="rounded-full bg-danger/10 px-2 text-xs tabular-nums">{open.length}</span>
-        {closed.length > 0 && <button className="ms-auto text-xs font-semibold text-muted underline" onClick={() => setShowClosed(!showClosed)}>{showClosed ? "إخفاء" : "عرض"} المؤجلة والمنجزة ({closed.length})</button>}</h2>
-      {!open.length && <p className="px-4 py-3 text-sm text-forest">{empty}</p>}
-      <ul className="max-h-[26rem] divide-y divide-sand overflow-y-auto">
-        {[...open, ...(showClosed ? closed : [])].map((a) => (
-          <li key={a.key} className={`flex items-start gap-2 px-4 py-2.5 ${a.status !== "open" ? "opacity-60" : ""}`}>
-            <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${a.level === "red" ? "bg-danger" : "bg-warn"}`} />
+      <h2 className="flex items-center gap-2 px-4 pt-3 text-sm font-bold text-navy">{title}
+        <span className="rounded-full bg-danger/10 px-2 text-xs tabular-nums text-danger">{open.length}</span></h2>
+      <ul className="divide-y divide-sand">
+        {shown.map((a) => (
+          <li key={a.key} className="flex items-center gap-3 px-4 py-2.5">
+            <span className={`h-2 w-2 shrink-0 rounded-full ${a.level === "red" ? "bg-danger" : "bg-warn"}`} />
             <div className="min-w-0 flex-1">
-              <Link href={a.href ?? "#"} className="block text-sm font-semibold hover:underline">{a.title}</Link>
-              {a.detail && <span className="block text-xs text-muted">{a.detail}</span>}
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
-                <span className="inline-flex items-center gap-1"><UserRound className="h-3 w-3" />{a.owner_id ? (a.owner_id === me ? "أنت" : ops.person(a.owner_id)) : a.live ? "يُسند خلال دقائق" : "بدون مسؤول — عيّن رئيس القسم"}</span>
-                {a.status === "open" && a.due_at && <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{due(a.due_at)}</span>}
-                {a.escalated_at && a.status === "open" && <span className="rounded-full bg-danger/10 px-1.5 font-bold text-danger">صُعّد للمدير</span>}
-                {a.status === "snoozed" && <span>مؤجل حتى {fmtD(a.snooze_until?.slice(0, 10))}: {a.note}</span>}
-                {a.status === "done" && <span className="text-forest">تم{a.note ? `: ${a.note}` : ""}</span>}
-              </div>
+              <Link href={a.href ?? "#"} className="block truncate text-sm font-semibold hover:underline">{a.title}</Link>
+              {(a.due_at || a.escalated_at) && <span className="text-[11px] text-muted">{due(a.due_at)}{a.escalated_at ? <span className="ms-2 font-bold text-danger">صُعّد</span> : null}</span>}
             </div>
-            {a.status === "open" && !a.live && (
-              <div className="flex shrink-0 flex-wrap justify-end gap-1">
-                <button className="btn-ghost btn-sm h-7 px-2 text-xs" onClick={() => setAct({ row: a, kind: "done" })}>تم</button>
-                <button className="btn-ghost btn-sm h-7 px-2 text-xs" onClick={() => setAct({ row: a, kind: "snooze" })}>تأجيل</button>
-                {ops.can("reports.view") || ops.can("settings.manage") ? <button className="btn-ghost btn-sm h-7 px-2 text-xs" onClick={() => setAct({ row: a, kind: "assign" })}>إسناد</button> : null}
-              </div>
-            )}
+            {!a.live && <button className="btn-ghost btn-sm h-8 shrink-0 px-3 text-xs" onClick={() => setAct(a)}>إجراء</button>}
           </li>
         ))}
       </ul>
-      {act && <ActModal row={act.row} kind={act.kind} onClose={() => setAct(null)} onDone={() => { setAct(null); void rows.reload(); }} />}
+      {open.length > 3 && <button className="w-full border-t border-sand py-2 text-xs font-semibold text-navy" onClick={() => setAll(!all)}>{all ? "عرض أقل" : `عرض الكل (${open.length})`}</button>}
+      {act && <ActModal row={act} onClose={() => setAct(null)} onDone={() => { setAct(null); void rows.reload(); }} />}
     </section>
   );
 }
 
-function ActModal({ row, kind, onClose, onDone }: { row: Row; kind: "done" | "snooze" | "assign"; onClose: () => void; onDone: () => void }) {
+function ActModal({ row, onClose, onDone }: { row: Row; onClose: () => void; onDone: () => void }) {
   const ops = useOps();
+  const me = useAuth().profile?.id ?? "";
+  const canAssign = ops.can("reports.view") || ops.can("settings.manage");
+  const [kind, setKind] = useState<"done" | "snooze" | "assign">("done");
   const toast = useToast();
   const today = todayRiyadh();
   const [note, setNote] = useState("");
@@ -100,12 +86,17 @@ function ActModal({ row, kind, onClose, onDone }: { row: Row; kind: "done" | "sn
     if (error) return toast(error.message, "err");
     toast(kind === "done" ? "تم ✓" : kind === "snooze" ? "أُجّل ✓" : "أُسند ✓"); onDone();
   };
-  const titles = { done: "تم التعامل مع التنبيه", snooze: "تأجيل التنبيه", assign: "إسناد التنبيه" };
   return (
-    <Modal open title={titles[kind]} onClose={onClose}
+    <Modal open title={row.title} onClose={onClose}
       footer={<><button className="btn-primary flex-1" disabled={busy || (kind === "snooze" && note.trim().length < 3) || (kind === "assign" && !owner)} onClick={save}>حفظ</button><button className="btn-ghost" onClick={onClose}>إلغاء</button></>}>
       <div className="space-y-3">
-        <p className="text-sm font-semibold">{row.title}</p>
+        {row.detail && <p className="text-sm text-muted">{row.detail}</p>}
+        <p className="text-xs text-muted">المسؤول: {row.owner_id ? (row.owner_id === me ? "أنت" : ops.person(row.owner_id)) : "لم يُعيّن بعد"}</p>
+        <div className="grid grid-cols-3 gap-2">
+          {([["done", "تم"], ["snooze", "تأجيل"], ...(canAssign ? [["assign", "إسناد"]] : [])] as [typeof kind, string][]).map(([k, l]) => (
+            <button key={k} className={`rounded-xl border p-2 text-sm font-semibold ${kind === k ? "border-navy bg-navy text-white" : "border-sand"}`} onClick={() => setKind(k)}>{l}</button>
+          ))}
+        </div>
         {kind === "assign" ? (
           <Field label="المسؤول">
             <select className="input" value={owner} onChange={(e) => setOwner(e.target.value)}>

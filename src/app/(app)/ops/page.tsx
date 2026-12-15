@@ -10,7 +10,7 @@ import type { CourseLifecycle, ProjectStatus, TaskHistory, TaskStatus } from "@/
 import { COURSE_STATUS, HISTORY_FIELDS, PROJECT_STATUS, TASK_STATUS, todayRiyadh } from "@/lib/ops/labels";
 import { PageHeader } from "@/components/ui";
 import { Spinner } from "@/components/brand";
-import { Empty, Kpi, Pill, fmtD, fmtDT } from "@/components/ops/ui";
+import { Kpi, Pill, fmtD, fmtDT } from "@/components/ops/ui";
 import { DIR_NAMES, DirectorateHome, LeadCard } from "@/components/ops/home";
 import { AlertList } from "@/components/ops/alerts";
 import { useMyUnit } from "@/lib/nav";
@@ -30,13 +30,9 @@ export default function Home() {
   return (
     <div className="space-y-4">
       {manager && (
-        <div className="flex flex-wrap items-center gap-1.5 text-xs" data-no-print>
-          <span className="text-muted">الرئيسية كما تظهر لـ:</span>
-          {Object.entries(DIR_NAMES).map(([k, l]) => (
-            <button key={k} onClick={() => router.replace(k === mine ? "/ops" : `/ops?as=${k}`)}
-              className={`rounded-full px-2.5 py-1 font-semibold ${view === k ? "bg-navy text-white" : "bg-sand-light text-ink"}`}>{l}</button>
-          ))}
-        </div>
+        <select className="input h-10 w-full text-sm sm:w-72" data-no-print aria-label="معاينة رئيسية إدارة" value={view} onChange={(e) => router.replace(e.target.value === mine ? "/ops" : `/ops?as=${e.target.value}`)}>
+          {Object.entries(DIR_NAMES).map(([k, l]) => <option key={k} value={k}>عرض كـ: {l}</option>)}
+        </select>
       )}
       {requester || view === "OPS" ? <OfficeHome /> : <DirectorateHome code={view} />}
     </div>
@@ -89,66 +85,61 @@ function OfficeHome() {
   const maxOpen = Math.max(1, ...byDir.map((d) => d.open_count));
   return (
     <div className="space-y-4">
-      <PageHeader title="الرئيسية" subtitle={`اليوم ${fmtD(today)} — كل رقم قابل للنقر`} />
+      <PageHeader title="الرئيسية" />
       <LeadCard />
-      <AlertList dir="OPS" title="قرارات وتنبيهات تنتظر المكتب" empty="لا قرارات معلقة على المكتب" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8" data-tour="kpis">
-        <Kpi label="طلبات تشغيل مفتوحة" value={openProjects} href="/ops/projects?status=open" />
+      <AlertList dir="OPS" title="تنتظر المكتب" empty="لا شيء ينتظر المكتب" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-tour="kpis">
         <Kpi label="كورسات جارية" value={active.length} href="/ops/courses?status=in_progress" tone="forest" />
-        <Kpi label="كورسات خلال 30 يومًا" value={upcoming.length} href="/ops/courses?when=next30" />
-        <Kpi label="بدون قرار GO (≤14 يومًا)" value={noGo.length} href="/ops/courses?status=no_decision" tone={noGo.length ? "warn" : "forest"} />
-        <Kpi label="مهام مفتوحة" value={tot.open} href="/ops/tasks" />
+        <Kpi label="خلال 30 يومًا" value={upcoming.length} href="/ops/courses?when=next30" />
+        <Kpi label="بلا قرار GO" value={noGo.length} href="/ops/courses?status=no_decision" tone={noGo.length ? "warn" : "forest"} />
         <Kpi label="مهام متأخرة" value={tot.overdue} href="/ops/tasks?f=overdue" tone={tot.overdue ? "danger" : "forest"} />
-        <Kpi label="مهام متعطلة" value={tot.blocked} href="/ops/tasks?f=blocked" tone={tot.blocked ? "danger" : "forest"} />
-        <Kpi label="مهامي المفتوحة" value={mine.count ?? "…"} href="/ops/tasks?f=mine" hint={unassigned.count ? `${unassigned.count} غير معيّنة` : undefined} />
       </div>
-      {ctl.data && <Control c={ctl.data} />}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="card p-4">
-          <h3 className="mb-3 text-sm font-bold">طلبات التشغيل حسب الحالة</h3>
-          {!projects.data.length ? <Empty title="لا توجد طلبات تشغيل" hint="ابدأ بإدخال طلب تشغيل." action={ops.can("projects.create") ? <Link href="/ops/projects" className="btn-primary btn-sm">طلبات التشغيل</Link> : undefined} /> : (
-            <ul className="space-y-1.5 text-sm">
-              {(Object.keys(PROJECT_STATUS) as ProjectStatus[]).filter((k) => byStatus[k]).map((k) => (
-                <li key={k}><Link href={`/ops/projects?status=${k}`} className="flex items-center justify-between rounded-lg px-2 py-1 hover:bg-sand-light"><Pill map={PROJECT_STATUS} value={k} /><b>{byStatus[k]}</b></Link></li>
-              ))}
-            </ul>
+      <CourseList title="الكورسات" items={[...active, ...upcoming.filter((c) => !active.includes(c))]} />
+      <details className="group">
+        <summary className="cursor-pointer list-none py-2 text-center text-sm font-semibold text-navy">أرقام أكثر</summary>
+        <div className="space-y-4 pt-2">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Kpi label="طلبات تشغيل مفتوحة" value={openProjects} href="/ops/projects?status=open" />
+            <Kpi label="مهام مفتوحة" value={tot.open} href="/ops/tasks" />
+            <Kpi label="مهام متعطلة" value={tot.blocked} href="/ops/tasks?f=blocked" tone={tot.blocked ? "danger" : "forest"} />
+            <Kpi label="مهامي المفتوحة" value={mine.count ?? "…"} href="/ops/tasks?f=mine" hint={unassigned.count ? `${unassigned.count} غير معيّنة` : undefined} />
+          </div>
+          {ctl.data && <Control c={ctl.data} />}
+          <div className="grid gap-4 lg:grid-cols-3">
+            <div className="card p-4">
+              <h3 className="mb-3 text-sm font-bold">طلبات التشغيل حسب الحالة</h3>
+              {!projects.data.length ? <p className="text-sm text-muted">لا توجد طلبات تشغيل.</p> : (
+                <ul className="space-y-1.5 text-sm">
+                  {(Object.keys(PROJECT_STATUS) as ProjectStatus[]).filter((k) => byStatus[k]).map((k) => (
+                    <li key={k}><Link href={`/ops/projects?status=${k}`} className="flex items-center justify-between rounded-lg px-2 py-1 hover:bg-sand-light"><Pill map={PROJECT_STATUS} value={k} /><b>{byStatus[k]}</b></Link></li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="card p-4 lg:col-span-2">
+              <h3 className="mb-3 text-sm font-bold">المهام حسب الإدارة</h3>
+              {!byDir.length ? <p className="text-sm text-muted">لا توجد مهام بعد.</p> : (
+                <ul className="space-y-2 text-sm">
+                  {byDir.map((g) => <li key={g.id}><Bar href={g.id !== "none" ? `/ops/tasks?department=${g.id}` : "/ops/tasks"} label={g.name} s={g} max={maxOpen} strong /></li>)}
+                </ul>
+              )}
+            </div>
+          </div>
+          {!!recent.data?.length && (
+            <div className="card p-4">
+              <h3 className="mb-3 text-sm font-bold">آخر التحديثات</h3>
+              <ul className="divide-y divide-sand text-sm">
+                {recent.data.map((h) => (
+                  <li key={h.id} className="py-2">
+                    <Link href={`/ops/task?id=${h.task_id}`} className="font-semibold hover:underline">{h.tasks?.title}</Link>
+                    <span className="text-xs text-muted"> · {HISTORY_FIELDS[h.field] ?? h.field}: {h.field === "status" ? TASK_STATUS[h.new_value as TaskStatus]?.label : h.field.endsWith("_id") ? "تغيير" : h.new_value} · {fmtDT(h.changed_at)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
-        <div className="card p-4 lg:col-span-2">
-          <h3 className="mb-3 text-sm font-bold">المهام حسب الإدارة</h3>
-          {!byDir.length ? <p className="text-sm text-muted">لا توجد مهام بعد.</p> : (
-            <ul className="space-y-2 text-sm">
-              {byDir.map((g) => (
-                <li key={g.id}>
-                  <Bar href={g.id !== "none" ? `/ops/tasks?department=${g.id}` : "/ops/tasks"} label={g.name} s={g} max={maxOpen} strong />
-                  {g.sections.length > 1 && (
-                    <ul className="ms-4 mt-0.5 space-y-0.5 border-s border-sand ps-2">
-                      {g.sections.map((d) => <li key={d.department_id ?? "x"}><Bar href={`/ops/tasks?department=${d.department_id}`} label={ops.dept(d.department_id)} s={d} max={maxOpen} /></li>)}
-                    </ul>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <CourseList title="الكورسات الجارية والقادمة" items={[...active, ...upcoming.filter((c) => !active.includes(c))]} />
-        <CourseList title="تحتاج قرار GO/NO-GO قريبًا" items={noGo} empty="كل الكورسات القريبة لديها قرار." />
-      </div>
-      <div className="card p-4">
-        <h3 className="mb-3 text-sm font-bold">آخر التحديثات</h3>
-        {!recent.data?.length ? <p className="text-sm text-muted">لا توجد تحديثات.</p> : (
-          <ul className="divide-y divide-sand text-sm">
-            {recent.data.map((h) => (
-              <li key={h.id} className="py-2">
-                <Link href={`/ops/task?id=${h.task_id}`} className="font-semibold hover:underline">{h.tasks?.title}</Link>
-                <span className="text-xs text-muted"> · {HISTORY_FIELDS[h.field] ?? h.field}: {h.field === "status" ? TASK_STATUS[h.new_value as TaskStatus]?.label : h.field.endsWith("_id") ? "تغيير" : h.new_value}{h.reason ? ` · ${h.reason}` : ""} · {ops.person(h.changed_by)} · {fmtDT(h.changed_at)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      </details>
     </div>
   );
 }
@@ -169,9 +160,9 @@ function CourseList({ title, items, empty = "لا توجد كورسات." }: { t
       <h3 className="mb-3 text-sm font-bold">{title}</h3>
       {!items.length ? <p className="text-sm text-muted">{empty}</p> : (
         <ul className="divide-y divide-sand text-sm">
-          {items.slice(0, 12).map((c) => (
+          {items.slice(0, 6).map((c) => (
             <li key={c.id}><Link href={`/ops/course?id=${c.id}`} className="flex flex-wrap items-center gap-2 py-2 hover:bg-sand-light/50">
-              <b>{c.name}</b><span className="text-xs text-muted">{c.projects?.project_code} · {fmtD(c.start_date)} · جاهزية {c.readiness_percentage}%</span>
+              <b className="truncate">{c.name}</b><span className="text-xs text-muted">{fmtD(c.start_date)}</span>
               <span className="ms-auto"><Pill map={COURSE_STATUS} value={c.lifecycle_status} /></span>
             </Link></li>
           ))}

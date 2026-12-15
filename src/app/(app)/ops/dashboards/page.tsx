@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ExternalLink, Target } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useQueryParam } from "@/lib/hooks";
@@ -67,8 +67,8 @@ export default function DashboardsPage() {
   const x = d.data;
   return (
     <div className="space-y-4">
-      <PageHeader title="لوحات الإدارات" subtitle="ما يحتاج تدخلًا أولًا، ثم المؤشر الأهم لكل إدارة ومؤشراتها المساندة"
-        actions={ops.can("settings.manage") && <button className="btn-ghost btn-sm" onClick={() => setEditTargets(true)}><Target className="h-4 w-4" /> الأهداف</button>} />
+      <PageHeader title="لوحات الإدارات"
+        actions={ops.can("settings.manage") && <button className="btn-ghost btn-sm" onClick={() => setEditTargets(true)}>الأهداف</button>} />
       {allowed.length > 1 && (
         <Tabs tabs={DIRS.filter((t) => allowed.includes(t.code)).map((t) => ({ key: t.code, label: t.label }))} value={code}
           onChange={(k) => router.replace(`/ops/dashboards?d=${k}`)} />
@@ -77,7 +77,6 @@ export default function DashboardsPage() {
         {PERIODS.map((p) => (
           <button key={p.key} onClick={() => setPeriod(p.key)} className={`rounded-full px-3 py-1.5 text-sm font-semibold ${period === p.key ? "bg-navy text-white" : "bg-sand-light text-ink"}`}>{p.label}</button>
         ))}
-        <span className="ms-auto text-xs text-muted">القوائم القادمة تشمل الـ 30 يومًا القادمة</span>
       </div>
 
       {d.error && <div className="card p-4 text-danger">{d.error}</div>}
