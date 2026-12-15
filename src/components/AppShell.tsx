@@ -11,7 +11,7 @@ import { ROLE_LABELS } from "@/lib/constants";
 import type { Role } from "@/lib/types";
 import { Logo, Spinner } from "./brand";
 import { LangToggle } from "@/lib/i18n";
-import { activeHref, buildNav, hasOps, useNavPerms, type NavItem } from "@/lib/nav";
+import { activeHref, buildNav, hasOps, useMyUnit, useNavPerms, type NavItem } from "@/lib/nav";
 import { TourRunner, startTour } from "./Tour";
 
 const FOLD = "obksa.navfold";
@@ -23,6 +23,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const online = useOnline();
   const pending = usePending();
   const perms = useNavPerms(profile);
+  const unit = useMyUnit(profile);
   const [drawer, setDrawer] = useState(false);
   const [fold, setFold] = useState<string[]>([]);
   // Settings start folded so the menu stays short for daily work; the user's choice is remembered.
@@ -72,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     );
 
-  const { home, groups, flat, bottom } = buildNav(profile, perms);
+  const { home, groups, flat, bottom } = buildNav(profile, perms, unit);
   const current = activeHref(pathname, home, flat);
   const ops = hasOps(profile);
 
@@ -154,7 +155,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
           <button onClick={() => setDrawer(true)} data-tour="menu-btn" className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-1 pb-2 pt-1.5 text-xs font-bold ${drawer || (current && !bottom.some((b) => b.href === current)) ? "text-navy" : "text-ink/60"}`}>
             <span className={`flex h-8 w-14 items-center justify-center rounded-full ${current && !bottom.some((b) => b.href === current) ? "bg-navy/10" : ""}`}><Menu className="h-6 w-6" /></span>
-            القائمة
+            المزيد
           </button>
         </div>
       </nav>

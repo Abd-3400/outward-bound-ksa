@@ -12,6 +12,7 @@ import { Badge, DayDots, Stat } from "@/components/ui";
 import { EmptyState, Spinner, CompassRose } from "@/components/brand";
 import { CORE_VALUES, CRITERIA, LOW_RATING, STATUS_LABELS } from "@/lib/constants";
 import { fmtDate } from "@/lib/format";
+import { LeadCard } from "@/components/ops/home";
 
 export default function Dashboard() {
   const { profile } = useAuth();
@@ -36,6 +37,7 @@ export default function Dashboard() {
       </div>
       {profile.role === "admin" && <AdminHome />}
       {profile.role === "warehouse" && <WarehouseHome />}
+      {profile.role === "trainer" && <LeadCard />}
       {profile.role === "trainer" && <TrainerHome userId={profile.id} />}
       {profile.role === "bus_supervisor" && <BusHome userId={profile.id} />}
       {(profile.role === "coordinator" || profile.role === "admin") && <JourneyHome userId={profile.id} />}

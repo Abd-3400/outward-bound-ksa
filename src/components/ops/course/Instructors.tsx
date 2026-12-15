@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Plus } from "lucide-react";
+import { AlertTriangle, Megaphone, Plus } from "lucide-react";
 import { sb } from "@/lib/supabase";
 import { useLoad, useOps } from "@/lib/ops/data";
 import type { CourseInstructorV, Instructor, InstructorRole, OpsCourse } from "@/lib/ops/types";
@@ -34,7 +34,8 @@ export function Instructors({ course }: { course: OpsCourse }) {
         <span><b>{confirmed.length}</b> مدرب مؤكد · {list.data.filter((i) => i.assignment_status === "proposed").length} مقترح</span>
         {confirmed.length > 0 && n > 0 && <span className="text-xs text-muted">النسبة: مدرب لكل {Math.ceil(n / confirmed.length)} مشارك</span>}
         {!confirmed.some((i) => i.assigned_role === "lead") && <span className="text-xs font-bold text-warn">لا يوجد مدرب رئيسي مؤكد</span>}
-        {manage && <button className="btn-primary btn-sm ms-auto" onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> تكليف مدرب</button>}
+        {manage && <Link href={`/ops/calls?new=1&course=${course.id}`} className="btn-ghost btn-sm ms-auto"><Megaphone className="h-4 w-4" /> نداء للمتعاونين</Link>}
+        {manage && <button className="btn-primary btn-sm" onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> تكليف مدرب</button>}
       </div>
       {!list.data.length ? <Empty title="لم يُكلّف مدربون بعد" /> : (
         <div className="card overflow-x-auto">

@@ -52,7 +52,7 @@ export function InstructorForm({ value, onClose, onSaved }: { value: Partial<Ins
     setBusy(true);
     const v = { full_name: f.full_name.trim(), phone: f.phone?.trim() || null, email: f.email?.trim() || null, profile_id: f.profile_id || null,
       qualifications: f.qualifications || null, competencies: comp.split(/[،,]/).map((x) => x.trim()).filter(Boolean), first_aid_expiry: f.first_aid_expiry || null,
-      availability_status: f.availability_status ?? "available", notes: f.notes || null, status: f.status ?? "active" };
+      availability_status: f.availability_status ?? "available", notes: f.notes || null, status: f.status ?? "active", employment_type: f.employment_type ?? "staff" };
     const r = f.id ? await sb().from("instructors").update(v).eq("id", f.id).select("id").single() : await sb().from("instructors").insert(v).select("id").single();
     setBusy(false);
     if (r.error) return toast(r.error.message.includes("profile_id") ? "هذا المستخدم مرتبط بمدرب آخر" : r.error.message, "err");
@@ -62,6 +62,14 @@ export function InstructorForm({ value, onClose, onSaved }: { value: Partial<Ins
     <Modal open onClose={onClose} title={f.id ? `تعديل ${f.instructor_code}` : "مدرب جديد"} footer={<><button className="btn-primary flex-1" disabled={busy} onClick={save}>حفظ</button><button className="btn-ghost" onClick={onClose}>إلغاء</button></>}>
       <div className="grid gap-3">
         <Field label="الاسم الكامل"><input className="input" value={f.full_name ?? ""} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></Field>
+        <Field label="نوع المدرب">
+          <div className="grid grid-cols-2 gap-2">
+            {([["staff", "موظف دائم"], ["collaborator", "متعاون (حسب الكورس)"]] as const).map(([k, l]) => (
+              <button key={k} type="button" onClick={() => setF({ ...f, employment_type: k })}
+                className={`rounded-xl border p-2 text-sm font-semibold ${(f.employment_type ?? "staff") === k ? "border-navy bg-navy/10 text-navy" : "border-sand"}`}>{l}</button>
+            ))}
+          </div>
+        </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="الجوال"><input className="input" dir="ltr" value={f.phone ?? ""} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
           <Field label="البريد"><input className="input" dir="ltr" value={f.email ?? ""} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>

@@ -138,3 +138,15 @@ Tests 13–25:
 - **Leader report** (course → «تقرير ما بعد الكورس»): instructor reviews with strengths / improvements, activity success, logistics review (yes/no + supplier) and bus trips (planned / departed / arrived). Participants never rate logistics.
 - **Instructor card** (`/ops/instructor`): per-item scores (participants and leader weigh equally), strengths, needs, recent courses, comments. An item under 3.5 in two consecutive courses raises a training need, with a one-click development initiative.
 - **Weather**: forecasts are fetched per site from 9 days before a course (every journey tick, cached 3h; «تحديث الآن» forces a fetch). `weather_rules` (editable in Safety → «قواعد الطقس») match forecast values against activity tags (`activities.weather_tags`). A match within 72h adds the critical readiness item «مراجعة الطقس» (blocks GO) and notifies safety and the course lead; safety records proceed / modify / postpone. A morning summary is sent while a course runs. Incidents keep the day's weather.
+
+## Work rhythm (`0013_work_rhythm.sql`)
+- Home per directorate (`/ops`): my alerts, my tasks, headline KPI + 3, this week's courses, directorate quick action. The office (OPS) keeps the full operations home. Management can preview each directorate's home (`?as=CODE`).
+- Bottom bar: home and tasks first, two tabs of the user's section, then «المزيد».
+- Dashboards: headline + 3 supporting KPIs; the rest under «تفاصيل». KPIs with too small a sample show «قيد القياس» (grey) instead of red.
+- Alerts (`ops_alerts`): one owner (section head → directorate head → ops director), a deadline per type, «تم» / «تأجيل» with a reason (max 14 days) / «إسناد». Escalated once when overdue.
+- Collaborators: instructors with `employment_type = collaborator`. Calls (`/ops/calls`) invite suitable collaborators in waves over WhatsApp with a public answer page (`/i/[token]`). Fair rotation (recent courses lower the rank), one seat per wave for a newcomer, and no lead role before two rated courses.
+- Course lead: checklist before / during / after (`my_lead_courses`), reminders on day 2 and 5 after the end if the report is missing.
+- Field course page: bus departed/arrived buttons, incident report, link to the post-course report.
+- Instructor scorecard shows «قيد القياس» under 10 responses and 2 rated courses.
+- Weekly summary to each directorate head on Sunday morning (in-app notification).
+- Not yet: collaborator fees are not recorded.

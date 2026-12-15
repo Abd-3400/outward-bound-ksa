@@ -167,6 +167,7 @@ Projects → programs → courses, departments and roles, task templates, the Ta
 - It is the home page (**الرئيسية**) for admins and for anyone given an ops role in *التشغيل → الإعدادات والصلاحيات → المستخدمون*.
 - Database: `supabase/migrations/0004` … `0012` (apply in order). Each is safe to re-run. `0009` schedules the daily notification scan with pg_cron (enable the `pg_cron` extension in Supabase first).
 - Weather (0012): forecasts come from MET Norway Locationforecast (free, CC BY 4.0, credit shown on the course weather tab). Optional env `WEATHER_USER_AGENT` sets the identifying User-Agent MET Norway requires; a default is used otherwise. Sites need latitude/longitude. Dust and visibility are not in this source; staff are pointed to the NCM site.
+- Work rhythm (0013): the journey tick (`/api/journey/tick`) also runs `ops_cycle()` (alerts sync and escalation, collaborator call waves, course-lead reminders, Sunday weekly summary) and sends collaborator WhatsApp messages. Without `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` messages are logged in simulation only; real sending also needs approved templates.
 - Docs:
   - [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
   - [Database design](docs/DATABASE_DESIGN.md)

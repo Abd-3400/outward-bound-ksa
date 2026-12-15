@@ -11,6 +11,37 @@ import { COURSE_STATUS, HISTORY_FIELDS, PROJECT_STATUS, TASK_STATUS, todayRiyadh
 import { PageHeader } from "@/components/ui";
 import { Spinner } from "@/components/brand";
 import { Empty, Kpi, Pill, fmtD, fmtDT } from "@/components/ops/ui";
+import { DIR_NAMES, DirectorateHome, LeadCard } from "@/components/ops/home";
+import { AlertList } from "@/components/ops/alerts";
+import { useMyUnit } from "@/lib/nav";
+import { useQueryParam } from "@/lib/hooks";
+
+/** Each directorate gets its own home; the office and management can preview any of them. */
+export default function Home() {
+  const ops = useOps();
+  const { profile } = useAuth();
+  const router = useRouter();
+  const unit = useMyUnit(profile);
+  const as = useQueryParam("as");
+  const requester = ops.ready && isRequester(ops.perms);
+  const manager = !requester && (profile?.role === "admin" || ops.can("reports.view"));
+  const mine = unit?.directorate && DIR_NAMES[unit.directorate] ? unit.directorate : "OPS";
+  const view = manager && as && DIR_NAMES[as] ? as : mine;
+  return (
+    <div className="space-y-4">
+      {manager && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs" data-no-print>
+          <span className="text-muted">الرئيسية كما تظهر لـ:</span>
+          {Object.entries(DIR_NAMES).map(([k, l]) => (
+            <button key={k} onClick={() => router.replace(k === mine ? "/ops" : `/ops?as=${k}`)}
+              className={`rounded-full px-2.5 py-1 font-semibold ${view === k ? "bg-navy text-white" : "bg-sand-light text-ink"}`}>{l}</button>
+          ))}
+        </div>
+      )}
+      {requester || view === "OPS" ? <OfficeHome /> : <DirectorateHome code={view} />}
+    </div>
+  );
+}
 
 type Course = { id: string; name: string; course_code: string; start_date: string; days: number; lifecycle_status: CourseLifecycle; go_no_go_decision: string; readiness_percentage: number; projects: { project_code: string } | null };
 type N = Record<string, number>;
@@ -18,7 +49,7 @@ type Ctl = { safety?: N; finance?: N; development?: N; internal?: N };
 type DeptStat = { department_id: string | null; open_count: number; overdue_count: number; blocked_count: number; completed_count: number };
 const addDays = (d: string, n: number) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 
-export default function OpsDashboard() {
+function OfficeHome() {
   const ops = useOps();
   const { profile } = useAuth();
   const me = profile?.id ?? "";
@@ -59,6 +90,8 @@ export default function OpsDashboard() {
   return (
     <div className="space-y-4">
       <PageHeader title="الرئيسية" subtitle={`اليوم ${fmtD(today)} — كل رقم قابل للنقر`} />
+      <LeadCard />
+      <AlertList dir="OPS" title="قرارات وتنبيهات تنتظر المكتب" empty="لا قرارات معلقة على المكتب" />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8" data-tour="kpis">
         <Kpi label="طلبات تشغيل مفتوحة" value={openProjects} href="/ops/projects?status=open" />
         <Kpi label="كورسات جارية" value={active.length} href="/ops/courses?status=in_progress" tone="forest" />

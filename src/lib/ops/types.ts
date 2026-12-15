@@ -87,6 +87,7 @@ export type InstructorRole = "lead" | "assistant" | "safety" | "specialist" | "t
 export interface Instructor {
   id: string; instructor_code: string; full_name: string; phone: string | null; email: string | null; profile_id: string | null; qualifications: string | null;
   competencies: string[]; first_aid_expiry: string | null; availability_status: "available" | "limited" | "unavailable"; notes: string | null; status: "active" | "inactive";
+  employment_type?: "staff" | "collaborator";
 }
 export interface CourseInstructorV {
   id: string; course_id: string; instructor_id: string; assigned_role: InstructorRole; assignment_status: "proposed" | "confirmed" | "declined" | "cancelled";

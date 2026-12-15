@@ -32,6 +32,10 @@ export function Scorecard({ instructorId, name, deptId }: { instructorId: string
   const rated = d.items.filter((i) => i.score != null);
   const strengths = rated.filter((i) => (i.score ?? 0) >= 4.5).slice(0, 2);
   const weak = [...rated].reverse().filter((i) => (i.score ?? 5) < 4).slice(0, 2);
+  // Too few answers to judge: under 10 participant responses and under 2 rated courses.
+  const responses = d.courses.reduce((a, x) => a + (x.participants ?? 0), 0);
+  const ratedCourses = d.courses.filter((x) => x.score != null).length;
+  const measuring = rated.length > 0 && responses < 10 && ratedCourses < 2;
   const plan = async () => {
     setBusy(true);
     const ins = ops.departments.find((x) => x.code === "INSTR_Q") ?? ops.departments.find((x) => x.code === "INS");
@@ -51,10 +55,11 @@ export function Scorecard({ instructorId, name, deptId }: { instructorId: string
       <div className="flex flex-wrap items-baseline gap-2">
         <h3 className="text-sm font-bold">تقييم الأداء</h3>
         <span className="text-xs text-muted">من استبيان المشاركين بعد كل كورس + تقييم قائد الكورس (بوزن متساوٍ)</span>
-        <span className={`ms-auto text-2xl font-bold tabular-nums ${tone(d.overall)}`}>{d.overall ?? "—"}<span className="text-sm text-muted"> / 5</span></span>
+        <span className={`ms-auto text-2xl font-bold tabular-nums ${measuring ? "text-muted" : tone(d.overall)}`}>{d.overall ?? "—"}<span className="text-sm text-muted"> / 5</span></span>
       </div>
+      {measuring && <p className="rounded-xl bg-sand-light/70 p-2 text-xs text-muted">قيد القياس: {responses} ردود من {ratedCourses} كورس. يُحكم على الأداء بعد 10 ردود أو كورسين مقيّمين، ولا تظهر نقاط الضعف ولا خطة التدريب قبل ذلك.</p>}
       {!rated.length ? <p className="text-sm text-muted">لا توجد تقييمات بعد. تظهر بعد أول كورس يعبّئ فيه المشاركون الاستبيان البعدي.</p> : (<>
-        {d.flags.length > 0 && (
+        {!measuring && d.flags.length > 0 && (
           <div className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-sm">
             <div className="flex flex-wrap items-center gap-2 font-bold text-danger"><AlertTriangle className="h-4 w-4" /> احتياج تدريبي
               {ops.can("development.manage") && <button className="btn-primary btn-sm ms-auto" disabled={busy} onClick={plan}>إنشاء خطة تدريب</button>}</div>
@@ -72,7 +77,7 @@ export function Scorecard({ instructorId, name, deptId }: { instructorId: string
         </div>
         <div className="grid gap-3 text-sm sm:grid-cols-2">
           <div className="rounded-xl bg-forest/5 p-3"><div className="mb-1 text-xs font-bold text-forest">نقاط القوة</div>{strengths.length ? strengths.map((s) => s.label).join("، ") : "لا يوجد بند وصل 4.5 بعد"}</div>
-          <div className="rounded-xl bg-desert/10 p-3"><div className="mb-1 text-xs font-bold text-desert">يحتاج تطوير</div>{weak.length ? weak.map((s) => `${s.label} (${s.score})`).join("، ") : "لا يوجد بند أقل من 4"}</div>
+          <div className="rounded-xl bg-desert/10 p-3"><div className="mb-1 text-xs font-bold text-desert">يحتاج تطوير</div>{measuring ? "قيد القياس" : weak.length ? weak.map((s) => `${s.label} (${s.score})`).join("، ") : "لا يوجد بند أقل من 4"}</div>
         </div>
       </>)}
       {d.courses.length > 0 && (

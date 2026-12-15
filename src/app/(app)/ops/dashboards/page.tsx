@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CheckCircle2, ExternalLink, Target } from "lucide-react";
+import { ExternalLink, Target } from "lucide-react";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useQueryParam } from "@/lib/hooks";
@@ -12,10 +12,10 @@ import { Field, Modal, PageHeader, useToast } from "@/components/ui";
 import { Spinner } from "@/components/brand";
 import { Empty, Tabs, fmtD } from "@/components/ops/ui";
 import { MainKpi, SmallKpi, TONE, fmtV, type KpiV } from "@/components/ops/kpi";
+import { AlertList, type AlertV } from "@/components/ops/alerts";
 
-interface AlertV { title: string; detail: string; href: string; level: "red" | "amber" }
 type Row = Record<string, unknown>;
-interface Dash { main: KpiV; support: KpiV[]; alerts: AlertV[]; lists: { title: string; kind: string; rows: Row[] }[] }
+interface Dash { main: KpiV; support: KpiV[]; more?: KpiV[]; alerts: AlertV[]; lists: { title: string; kind: string; rows: Row[] }[] }
 
 const DIRS = [
   { code: "OPS", label: "مكتب مدير التشغيل" },
@@ -83,9 +83,15 @@ export default function DashboardsPage() {
       {d.error && <div className="card p-4 text-danger">{d.error}</div>}
       {d.loading && !x ? <Spinner /> : x && (
         <>
-          <Alerts items={x.alerts} />
+          <AlertList live={x.alerts} dir={code} />
           <MainKpi k={x.main} />
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{x.support.map((k) => <SmallKpi key={k.label} k={k} />)}</div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{x.support.map((k) => <SmallKpi key={k.label} k={k} />)}</div>
+          {!!x.more?.length && (
+            <details className="card p-3">
+              <summary className="cursor-pointer text-sm font-semibold text-navy">تفاصيل: مؤشرات أخرى ({x.more.length})</summary>
+              <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">{x.more.map((k) => <SmallKpi key={k.label} k={k} />)}</div>
+            </details>
+          )}
           {code === "SAS" && (
             <div className="card flex flex-wrap items-center gap-2 p-3 text-sm">
               <span className="text-muted">التحذيرات الرسمية:</span>
@@ -96,28 +102,8 @@ export default function DashboardsPage() {
           {x.lists.map((l) => <ListBlock key={l.title} title={l.title} kind={l.kind} rows={l.rows} />)}
         </>
       )}
-      {editTargets && x && <Targets keys={[x.main.key, ...x.support.map((s) => s.key)].filter(Boolean) as string[]} onClose={() => { setEditTargets(false); void d.reload(); }} />}
+      {editTargets && x && <Targets keys={[x.main.key, ...x.support.map((s) => s.key), ...(x.more ?? []).map((s) => s.key)].filter(Boolean) as string[]} onClose={() => { setEditTargets(false); void d.reload(); }} />}
     </div>
-  );
-}
-
-function Alerts({ items }: { items: AlertV[] }) {
-  const sorted = [...items].sort((a, b) => (a.level === b.level ? 0 : a.level === "red" ? -1 : 1));
-  if (!sorted.length) return <div className="card flex items-center gap-2 border border-forest/30 p-3 text-sm text-forest"><CheckCircle2 className="h-5 w-5" /> لا شيء يحتاج تدخلًا الآن</div>;
-  return (
-    <section className="card p-0">
-      <h2 className="flex items-center gap-2 border-b border-sand px-4 py-2.5 text-sm font-bold text-danger"><AlertTriangle className="h-4 w-4" /> يحتاج تدخل الآن <span className="rounded-full bg-danger/10 px-2 text-xs tabular-nums">{sorted.length}</span></h2>
-      <ul className="max-h-[22rem] divide-y divide-sand overflow-y-auto">
-        {sorted.map((a, i) => (
-          <li key={i}>
-            <Link href={a.href} className="flex items-start gap-2 px-4 py-2.5 hover:bg-sand-light">
-              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${a.level === "red" ? "bg-danger" : "bg-warn"}`} />
-              <span className="min-w-0"><span className="block text-sm font-semibold">{a.title}</span><span className="block text-xs text-muted">{a.detail}</span></span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -128,6 +114,7 @@ const score = (v: unknown) => (v == null ? "—" : <span className={`tabular-num
 const pctF = (v: unknown) => (v == null ? "—" : `${v}%`);
 const LEVEL: Record<string, string> = { red: "أحمر", amber: "أصفر" };
 const DECISION: Record<string, string> = { proceed: "نكمل", modify: "تعديل الأنشطة", postpone: "تأجيل" };
+const ROLE_AR: Record<string, string> = { lead: "رئيسي", assistant: "مساعد", safety: "سلامة", specialist: "متخصص" };
 const SUP_CAT: Record<string, string> = { transport: "نقل", accommodation: "سكن", catering: "إعاشة", equipment: "معدات", venue: "مكان", medical: "طبي", services: "خدمات", other: "أخرى" };
 
 const COLS: Record<string, Col[]> = {
@@ -164,6 +151,15 @@ const COLS: Record<string, Col[]> = {
     { k: "name", l: "المورد" }, { k: "category", l: "الفئة", fmt: (v) => SUP_CAT[v as string] ?? n(v) }, { k: "courses", l: "كورسات" },
     { k: "issues", l: "مرات التقصير", fmt: (v) => <span className={Number(v) > 0 ? "font-bold text-danger" : ""}>{n(v)}</span> },
   ],
+  calls: [
+    { k: "name", l: "الكورس", link: (r) => `/ops/calls?id=${r.id}` }, { k: "start_date", l: "البداية", fmt: (v) => fmtD(v as string) },
+    { k: "role", l: "الدور", fmt: (v) => ROLE_AR[v as string] ?? n(v) }, { k: "needed", l: "المطلوب" }, { k: "invited", l: "دُعي" },
+    { k: "available", l: "متاح" }, { k: "selected", l: "اختير", fmt: (v, r) => <span className={Number(v) < Number(r.needed) ? "font-bold text-warn" : "font-bold text-forest"}>{n(v)}</span> }, { k: "wave", l: "الدفعة" },
+  ],
+  collaborators: [
+    { k: "name", l: "المتعاون", link: (r) => `/ops/instructor?id=${r.id}` }, { k: "score", l: "التقييم", fmt: score },
+    { k: "courses", l: "كورسات مقيّمة" }, { k: "answered", l: "يرد على النداء", fmt: pctF }, { k: "dropped", l: "اعتذر بعد التأكيد" },
+  ],
   equipment: [{ k: "name", l: "المعدة" }, { k: "courses", l: "كورسات" }, { k: "damaged", l: "تالف" }, { k: "lost", l: "مفقود" }],
 };
 const EMPTY: Record<string, string> = {
@@ -174,6 +170,8 @@ const EMPTY: Record<string, string> = {
   incidents: "لا توجد حوادث في الفترة.",
   suppliers: "لا توجد تقييمات موردين بعد. تأتي من التقرير اللوجستي لقائد الكورس.",
   equipment: "لا توجد معدات تتكرر مشاكلها.",
+  calls: "لا توجد نداءات مفتوحة.",
+  collaborators: "لا يوجد متعاونون في هذه القائمة.",
 };
 
 function ListBlock({ title, kind, rows }: { title: string; kind: string; rows: Row[] }) {

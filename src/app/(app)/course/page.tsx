@@ -10,6 +10,7 @@ import { Badge, DayDots, PageHeader } from "@/components/ui";
 import { CompassRose, EmptyState, Spinner } from "@/components/brand";
 import { fmtDate } from "@/lib/format";
 import { STATUS_LABELS } from "@/lib/constants";
+import { FieldActions } from "@/components/ops/field";
 
 export default function CourseHub() {
   const id = useQueryParam("id");
@@ -68,6 +69,8 @@ export default function CourseHub() {
         {isTrainer && <Tile href={`/final-reports?course=${c.id}`} icon={<Award className="h-6 w-6" />} label="التقارير النهائية" sub={`${approved}/${ps.length} معتمد`} />}
         {role === "admin" && <Tile href={`/reports/course?id=${c.id}`} icon={<BarChart3 className="h-6 w-6" />} label="ملخص الدورة" sub="تقارير وتصدير" />}
       </div>
+
+      {(isTrainer || c.bus_supervisor_id === profile?.id) && <FieldActions courseId={c.id} lead={isTrainer} />}
 
       {isTrainer && (
         <div className="card p-4">

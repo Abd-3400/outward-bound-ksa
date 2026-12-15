@@ -66,3 +66,9 @@ Units form a tree: the operations director's office, five directorates, and sect
 - Instructor scorecard: `instructors.view`, or the instructor themselves.
 - Weather rules: `safety.manage`. Weather decisions: `safety.manage` or `readiness.decide`.
 - Directorate dashboards: `reports.view`, or a user whose scope covers the directorate. KPI targets: `settings.manage`.
+
+## Work rhythm (0013)
+- Calls: read with `instructors.view` or `instructors.manage`; create, select, close and message log with `instructors.manage`.
+- Public invite answer: anyone holding the invite token (anon RPCs `get_call_invite`, `respond_call_invite`).
+- Alerts: the owner, admins, `reports.view`, or members in scope of the alert's section or directorate. «إسناد» needs `reports.view` or `settings.manage`.
+- Bus stamps and incident reports from the field page: course staff (existing `bus_trips` and `incidents` policies).

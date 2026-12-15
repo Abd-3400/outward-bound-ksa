@@ -137,3 +137,11 @@ Key rules:
 - Evaluations: `instructor_feedback`, `activity_feedback`, `participant_assessments` (pre / post / followup), `instructor_reviews`, `activity_reviews`, `course_logistics_reviews`, `bus_trips`. Views `instructor_course_items`, `instructor_flags`, `activity_course_scores` (no direct client access); RPCs `instructor_scorecard`, `course_activity_scores`.
 - Public RPCs (anon, token-based): `get_feedback_form`, `submit_course_feedback`, `get_assessment_form`, `submit_assessment`.
 - Weather: `weather_rules`, `course_weather`, `weather_decisions`, `incidents.weather`, `activities.weather_tags`, view `course_weather_risks`, `apply_weather_risks()` (service role), `record_weather_decision()`.
+
+## Added in 0013 (work rhythm)
+- `instructors.employment_type` (`staff` | `collaborator`).
+- `instructor_calls`, `call_invites` (public token), `instructor_messages` (WhatsApp log, unique `dedupe_key`).
+- `kpi_targets.min_n`; `kpi_sample`, `kpi_measuring`.
+- `ops_alerts` (key = md5(title|href), owner, status open/done/snoozed/resolved, due, escalation) and `alert_routes` (title pattern → section, hours to act).
+- Functions: `my_unit`, `call_candidates`, `send_call_wave`, `create_call`, `select_call_invite`, `close_call`, `get_call_invite`/`respond_call_invite` (anon), `advance_calls`, `sync_ops_alerts`, `act_on_alert`, `my_lead_courses`, `lead_reminders`, `weekly_digest`, `ops_cycle`.
+- Trigger `collaborator_lead_guard`: a collaborator cannot be a confirmed lead before two rated courses.
