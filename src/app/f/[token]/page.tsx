@@ -4,14 +4,21 @@ import { Star } from "lucide-react";
 import { sb } from "@/lib/supabase";
 import { Logo, Landscape, Spinner } from "@/components/brand";
 import { FEEDBACK_QUESTIONS } from "@/lib/journey/shared";
+import { ACTIVITY_ITEMS, INSTRUCTOR_ITEMS, SELF_ITEMS } from "@/lib/assess";
+import { Scale } from "@/components/Scale";
 
-type Form = { name: string; course: string; submitted: boolean } | null;
+type Named = { id: string; name: string };
+type Form = { name: string; course: string; submitted: boolean; instructors: Named[]; activities: Named[] } | null;
+type Scores = Record<string, number>;
 
-/** Public post-camp survey (participants have no login). */
+/** Public post-course survey (participants have no login): the experience, each instructor, each activity, and themselves. */
 export default function FeedbackPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const [form, setForm] = useState<Form | undefined>(undefined);
   const [answers, setAnswers] = useState<number[]>([0, 0, 0, 0, 0]);
+  const [instr, setInstr] = useState<Record<string, Scores>>({});
+  const [act, setAct] = useState<Record<string, Scores>>({});
+  const [self, setSelf] = useState<Scores>({});
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -19,13 +26,22 @@ export default function FeedbackPage({ params }: { params: Promise<{ token: stri
 
   useEffect(() => {
     if (!/^[0-9a-f-]{36}$/i.test(token)) return setForm(null);
-    sb().rpc("get_feedback_form", { token }).then(({ data, error }) => setForm(error ? null : (data as Form)));
+    sb().rpc("get_feedback_form", { token }).then(({ data, error }) => setForm(error || !data ? null : ({ instructors: [], activities: [], ...(data as object) } as unknown as Form)));
   }, [token]);
 
   const submit = async () => {
-    if (answers.some((a) => !a)) return setErr("فضلًا أجب عن الأسئلة الخمسة");
+    if (!form) return;
+    if (answers.some((a) => !a)) return setErr("فضلًا أجب عن أسئلة التجربة الخمسة");
+    if (form.instructors.some((i) => INSTRUCTOR_ITEMS.some((q) => !instr[i.id]?.[q.key]))) return setErr("فضلًا قيّم كل مدرب في البنود الخمسة");
+    if (form.activities.some((a) => ACTIVITY_ITEMS.some((q) => !act[a.id]?.[q.key]))) return setErr("فضلًا قيّم كل نشاط");
+    if (SELF_ITEMS.some((q) => !self[q.key])) return setErr("فضلًا قيّم نفسك في البنود الخمسة");
     setBusy(true);
-    const { data, error } = await sb().rpc("submit_feedback", { token, a1: answers[0], a2: answers[1], a3: answers[2], a4: answers[3], a5: answers[4], note: comment });
+    const { data, error } = await sb().rpc("submit_course_feedback", {
+      token, answers, note: comment,
+      instructors: form.instructors.map((i) => ({ id: i.id, ...instr[i.id] })),
+      activities: form.activities.map((a) => ({ id: a.id, ...act[a.id] })),
+      self,
+    });
     setBusy(false);
     if (error || !data) return setErr("تعذّر الإرسال، حاول مرة أخرى");
     setDone(true);
@@ -51,7 +67,9 @@ export default function FeedbackPage({ params }: { params: Promise<{ token: stri
         )}
         {form && !form.submitted && !done && (
           <>
-            <p className="px-1 text-sm text-muted">أهلًا {form.name.split(" ")[0]} 👋 خمسة أسئلة سريعة، من 1 (ضعيف) إلى 5 (ممتاز):</p>
+            <p className="px-1 text-sm text-muted">أهلًا {form.name.split(" ")[0]} 👋 أسئلة قصيرة (دقيقتان تقريبًا)، من 1 (ضعيف) إلى 5 (ممتاز):</p>
+
+            <h2 className="px-1 pt-2 font-bold text-navy">التجربة</h2>
             {FEEDBACK_QUESTIONS.map((q, i) => (
               <div key={i} className="card p-4">
                 <div className="mb-2 font-semibold">{i + 1}. {q}</div>
@@ -64,6 +82,37 @@ export default function FeedbackPage({ params }: { params: Promise<{ token: stri
                 </div>
               </div>
             ))}
+
+            {form.instructors.length > 0 && <h2 className="px-1 pt-2 font-bold text-navy">المدربون</h2>}
+            {form.instructors.map((ins) => (
+              <div key={ins.id} className="card space-y-2 p-4">
+                <div className="font-semibold">{ins.name}</div>
+                {INSTRUCTOR_ITEMS.map((q) => (
+                  <Scale key={q.key} label={q.label} value={instr[ins.id]?.[q.key] ?? 0}
+                    onChange={(n) => { setInstr((s) => ({ ...s, [ins.id]: { ...s[ins.id], [q.key]: n } })); setErr(""); }} />
+                ))}
+              </div>
+            ))}
+
+            {form.activities.length > 0 && <h2 className="px-1 pt-2 font-bold text-navy">الأنشطة</h2>}
+            {form.activities.map((a) => (
+              <div key={a.id} className="card space-y-2 p-4">
+                <div className="font-semibold">{a.name}</div>
+                {ACTIVITY_ITEMS.map((q) => (
+                  <Scale key={q.key} label={q.label} value={act[a.id]?.[q.key] ?? 0}
+                    onChange={(n) => { setAct((s) => ({ ...s, [a.id]: { ...s[a.id], [q.key]: n } })); setErr(""); }} />
+                ))}
+              </div>
+            ))}
+
+            <h2 className="px-1 pt-2 font-bold text-navy">قيّم نفسك بعد الرحلة</h2>
+            <div className="card space-y-2 p-4">
+              <p className="text-xs text-muted">كيف ترى نفسك الآن في كل مما يلي؟</p>
+              {SELF_ITEMS.map((q) => (
+                <Scale key={q.key} label={q.label} value={self[q.key] ?? 0} onChange={(n) => { setSelf((s) => ({ ...s, [q.key]: n })); setErr(""); }} />
+              ))}
+            </div>
+
             <div className="card p-4">
               <div className="mb-2 font-semibold">تعليق (اختياري)</div>
               <textarea className="input min-h-[100px]" maxLength={2000} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="ما أكثر شيء أعجبك؟ وما الذي نحسّنه؟" />

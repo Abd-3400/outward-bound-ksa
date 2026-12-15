@@ -131,3 +131,10 @@ Tests 13–25:
 - 22 permissions at the API level, 23 sensitive data hidden from unauthorised users — every test file calls the database as different users (RLS); `/api/ops/report` re-checks permissions.
 - 24 Excel/CSV export of permitted data only — reports run with the caller's RLS (live check).
 - 25 search, filters and paging — server-side paging and indexes; checked live.
+
+## Quality, KPIs and weather (`0012_quality_weather.sql`)
+- **Directorate dashboards** (`/ops/dashboards`): one headline KPI per directorate, "needs action now" alerts first, then supporting KPIs and lists. Targets live in `kpi_targets` (editable by `settings.manage`); status is green / amber / red against target. The executive page adds capacity for the next 3 months and the org KPIs (`org_kpis`).
+- **Participant forms**: the post-course form (`/f/[token]`) rates the experience, each confirmed instructor (clarity, safety, rapport, group management, motivation), each activity (benefit, enjoyment) and a self-assessment. `/a/[token]?p=pre|followup` collects the pre-course and one-month follow-up self-assessments; the journey engine sends both links.
+- **Leader report** (course → «تقرير ما بعد الكورس»): instructor reviews with strengths / improvements, activity success, logistics review (yes/no + supplier) and bus trips (planned / departed / arrived). Participants never rate logistics.
+- **Instructor card** (`/ops/instructor`): per-item scores (participants and leader weigh equally), strengths, needs, recent courses, comments. An item under 3.5 in two consecutive courses raises a training need, with a one-click development initiative.
+- **Weather**: forecasts are fetched per site from 9 days before a course (every journey tick, cached 3h; «تحديث الآن» forces a fetch). `weather_rules` (editable in Safety → «قواعد الطقس») match forecast values against activity tags (`activities.weather_tags`). A match within 72h adds the critical readiness item «مراجعة الطقس» (blocks GO) and notifies safety and the course lead; safety records proceed / modify / postpone. A morning summary is sent while a course runs. Incidents keep the day's weather.

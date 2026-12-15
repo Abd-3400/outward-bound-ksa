@@ -94,6 +94,8 @@ export const WA_TEMPLATE_PARAMS: Record<string, { params: string[]; buttons?: st
   family_update: { params: ["name", "course", "emergency_contact"] },
   report_link: { params: ["name", "course", "report_link"] },
   feedback: { params: ["name", "course", "feedback_link"] },
+  pre_assessment: { params: ["name", "course", "assessment_link"] },
+  followup: { params: ["name", "course", "followup_link"] },
 };
 
 // ------------------------------------------------------------------ Voice

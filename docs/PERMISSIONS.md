@@ -60,3 +60,9 @@ Units form a tree: the operations director's office, five directorates, and sect
 - Legacy field-app admins have every permission.
 - GO is never possible while a critical safety item is open, unless an override is allowed by policy (Settings → GO rules, off by default) and documented.
 - New in Phase 3: the Operations Director and Project Manager get participants and instructors view/manage (the Director also gets sensitive data). Department Manager, Safety Officer and Quality get view. Nobody gets `readiness.override` except the System Administrator.
+
+## Quality and weather (0012)
+- Leader reviews (instructors, activities): the course lead (trainer, coordinator or confirmed lead instructor) or `instructors.manage`; an instructor cannot rate themselves. Logistics review and bus trips: also `logistics.manage`.
+- Instructor scorecard: `instructors.view`, or the instructor themselves.
+- Weather rules: `safety.manage`. Weather decisions: `safety.manage` or `readiness.decide`.
+- Directorate dashboards: `reports.view`, or a user whose scope covers the directorate. KPI targets: `settings.manage`.

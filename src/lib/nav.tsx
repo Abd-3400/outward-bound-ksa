@@ -5,7 +5,7 @@
  */
 import { useEffect, useState, type ComponentType } from "react";
 import {
-  Activity, BarChart3, Boxes, Briefcase, ClipboardList, FileStack, HelpCircle, History, Home, LineChart, Lightbulb, ListChecks,
+  Activity, BarChart3, Boxes, Briefcase, ClipboardList, FileStack, HelpCircle, History, Home, LineChart, Gauge, Lightbulb, ListChecks,
   MessagesSquare, Package, PlayCircle, Settings2, ShieldAlert, SlidersHorizontal, Tent, Truck, Upload, UserCheck, Users, Inbox, Bug, UserCog,
 } from "lucide-react";
 import { sb } from "@/lib/supabase";
@@ -66,6 +66,7 @@ export const GROUPS: NavGroup[] = [
   {
     key: "reports", label: "التقارير", items: [
       { href: "/ops/executive", label: "لوحة الإدارة العليا", icon: LineChart, ops: true, perm: "reports.view" },
+      { href: "/ops/dashboards", label: "لوحات الإدارات", short: "اللوحات", icon: Gauge, ops: true },
       { href: "/ops/reports", label: "تقارير التشغيل", icon: BarChart3, ops: true, perm: "reports.view" },
       { href: "/reports", label: "تقارير التقييم الميداني", short: "التقارير", icon: BarChart3, roles: ["admin", "coordinator"] },
     ],

@@ -131,3 +131,9 @@ Key rules:
 - `tasks.workstream` and `tasks.development_initiative_id` now have their FK (0008).
 - `client_requirements.evidence_attachment_id` can point to a row in `attachments`.
 - Finance, safety, incident and participant-sensitive permissions are already seeded and mapped to roles.
+
+## Added in 0012 (quality, KPIs, weather)
+- `kpi_targets`, `kpi()` helper; dashboard functions `dash_office|prg|ins|ptc|sas|lgs`, `directorate_dashboard(code, from, to)`, `org_kpis(from, to)`.
+- Evaluations: `instructor_feedback`, `activity_feedback`, `participant_assessments` (pre / post / followup), `instructor_reviews`, `activity_reviews`, `course_logistics_reviews`, `bus_trips`. Views `instructor_course_items`, `instructor_flags`, `activity_course_scores` (no direct client access); RPCs `instructor_scorecard`, `course_activity_scores`.
+- Public RPCs (anon, token-based): `get_feedback_form`, `submit_course_feedback`, `get_assessment_form`, `submit_assessment`.
+- Weather: `weather_rules`, `course_weather`, `weather_decisions`, `incidents.weather`, `activities.weather_tags`, view `course_weather_risks`, `apply_weather_risks()` (service role), `record_weather_decision()`.

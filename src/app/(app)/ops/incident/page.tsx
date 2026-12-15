@@ -20,6 +20,7 @@ type Inc = Row & {
   immediate_action: string | null; persons_involved: string | null; location_detail: string | null; reported_by: string; investigation_status: string;
   root_cause: string | null; corrective_action: string | null; closure_notes: string | null; closed_at: string | null; closed_by: string | null;
   restricted_access: boolean; responsible_user_id: string | null; responsible_role_id: string | null;
+  weather: { day: string; temp_max: number | null; temp_min: number | null; precip_mm: number | null; wind_kmh: number | null; gust_kmh: number | null; thunder: boolean } | null;
   courses: { course_code: string; name: string } | null; incident_types: { name_ar: string } | null; sites: { name: string } | null;
 };
 const M = (m: Record<string, { label: string; tone: Tone }>) => m;
@@ -58,6 +59,7 @@ export default function IncidentPage() {
         <div className="sm:col-span-2"><I k="الوصف" v={x.description} /></div>
         <I k="الإجراء الفوري" v={x.immediate_action} /><I k="الأشخاص المعنيون" v={x.persons_involved} />
         {x.closed_at && <I k="أُغلق" v={`${fmtDT(x.closed_at)} · ${ops.person(x.closed_by)}`} />}
+        {x.weather && <div className="sm:col-span-2"><I k="الطقس يوم الحادث (من التوقعات)" v={`العظمى ${x.weather.temp_max ?? "—"}° · الصغرى ${x.weather.temp_min ?? "—"}° · أمطار ${x.weather.precip_mm ?? 0} مم · رياح ${x.weather.wind_kmh ?? "—"} كم/س (هبات ${x.weather.gust_kmh ?? "—"})${x.weather.thunder ? " · عواصف رعدية" : ""}`} /></div>}
       </div>
       <div className="card space-y-3 p-4">
         <h3 className="font-bold text-navy">التحقيق والإغلاق</h3>

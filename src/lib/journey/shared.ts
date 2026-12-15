@@ -90,6 +90,8 @@ export const MESSAGE_KIND_LABELS: Record<string, string> = {
   reminder2: "التذكير الثاني",
   report_link: "رابط التقرير",
   feedback: "استبيان التقييم",
+  pre_assessment: "التقييم الذاتي قبل الرحلة",
+  followup: "متابعة بعد شهر",
   family_update: "تحديث للعائلة",
   confirm_ack: "تأكيد الحضور",
   final_confirm_ack: "تأكيد نهائي",
@@ -174,7 +176,7 @@ export const FEEDBACK_QUESTIONS = [
 export const FEEDBACK_SHORT = ["التجربة العامة", "المدربون", "الأنشطة", "التنظيم", "التوصية"];
 
 // ------------------------------------------------------------------ Message templates
-export const TEMPLATE_VARS = ["{name}", "{full_name}", "{course}", "{date}", "{bus_time}", "{meeting_point}", "{map_link}", "{packing_list}", "{camp_rules}", "{emergency_contact}", "{whatsapp_number}", "{report_link}", "{feedback_link}", "{days_left}"];
+export const TEMPLATE_VARS = ["{name}", "{full_name}", "{course}", "{date}", "{bus_time}", "{meeting_point}", "{map_link}", "{packing_list}", "{camp_rules}", "{emergency_contact}", "{whatsapp_number}", "{report_link}", "{feedback_link}", "{assessment_link}", "{followup_link}", "{days_left}"];
 
 export const TEMPLATE_DEFS: { key: string; label: string; hint: string }[] = [
   { key: "invitation", label: "الدعوة", hint: "تُرسل عند التسجيل، مع أزرار: سأحضر / أعتذر / عندي استفسار" },
@@ -188,7 +190,9 @@ export const TEMPLATE_DEFS: { key: string; label: string; hint: string }[] = [
   { key: "escalation", label: "تحويل السؤال لموظف", hint: "عندما يكون السؤال حساسًا أو غير واضح" },
   { key: "family_update", label: "تحديث يومي للعائلة", hint: "أثناء المعسكر، إن فُعّل للدورة (رسالة عامة دون تقييمات)" },
   { key: "report_link", label: "رابط التقرير", hint: "بعد اعتماد المدرب للتقرير النهائي" },
-  { key: "feedback", label: "استبيان التقييم", hint: "بعد انتهاء المعسكر بيومين" },
+  { key: "pre_assessment", label: "التقييم الذاتي قبل الرحلة", hint: "مع التذكير الأول: يقيّم المشارك نفسه قبل الرحلة لنقيس أثرها" },
+  { key: "feedback", label: "استبيان التقييم", hint: "بعد انتهاء المعسكر بيومين: التجربة، والمدربون، والأنشطة، والتقييم الذاتي" },
+  { key: "followup", label: "متابعة بعد شهر", hint: "بعد الرحلة بشهر: هل استمر الأثر؟" },
   { key: "opt_out_ack", label: "تأكيد إيقاف الرسائل", hint: "عندما يرسل المشارك «إيقاف»" },
   { key: "call_script", label: "نص الاتصال الآلي", hint: "افتتاحية المكالمة الآلية (لهجة سعودية ودودة)" },
 ];
@@ -209,7 +213,9 @@ export const DEFAULT_TEMPLATES: Record<string, string> = {
   family_update:
     "تحية طيبة 🌿\nنطمئنكم على {name}: برنامج «{course}» مستمر اليوم بخير مع فريق أوتوورد باوند السعودية.\nللتواصل عند الحاجة: {emergency_contact}",
   report_link: "مرحبًا {name} 🌄\nشكرًا لمشاركتك في «{course}». هذا تقريرك الشخصي وشهادة رحلتك:\n{report_link}",
-  feedback: "يا {name}، يهمنا رأيك في «{course}» 🙏\nخمسة أسئلة سريعة (دقيقة واحدة):\n{feedback_link}",
+  feedback: "يا {name}، يهمنا رأيك في «{course}» 🙏\nأسئلة قصيرة عن التجربة والمدربين والأنشطة (دقيقتان):\n{feedback_link}",
+  pre_assessment: "يا {name}، قبل رحلة «{course}» 🌄\nخمسة أسئلة قصيرة تقيّم فيها نفسك اليوم، لنعرف بعد الرحلة كم تغيّرت:\n{assessment_link}",
+  followup: "مرحبًا {name} 🌿 مرّ شهر على رحلة «{course}».\nخمسة أسئلة قصيرة: كيف ترى نفسك الآن؟\n{followup_link}",
   opt_out_ack: "تم إيقاف الرسائل التلقائية. للتواصل معنا: {whatsapp_number}",
   call_script:
     "السلام عليكم، معك المساعد الآلي من أوتوورد باوند السعودية. أتصل عليك بخصوص رحلة «{course}» يوم {date}. حبينا نتأكد: بتكون معنا إن شاء الله؟",
@@ -238,6 +244,8 @@ export function templateValues(v: TemplateVars): Record<string, string> {
     whatsapp_number: v.whatsappNumber || v.course.emergency_contact || "—",
     report_link: `${v.siteUrl}/r/${v.participant.report_token}`,
     feedback_link: `${v.siteUrl}/f/${v.participant.feedback_token}`,
+    assessment_link: `${v.siteUrl}/a/${v.participant.feedback_token}?p=pre`,
+    followup_link: `${v.siteUrl}/a/${v.participant.feedback_token}?p=followup`,
     days_left: String(daysLeft),
   };
 }

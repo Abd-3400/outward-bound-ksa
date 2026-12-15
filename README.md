@@ -165,7 +165,8 @@ Always press "الوقت الحقيقي" when finished.
 
 Projects → programs → courses, departments and roles, task templates, the Task Center, readiness and GO/NO-GO, logistics and assets, safety and incidents, finance, internal operations (initiatives, SOPs, requests, recurring tasks, meetings, decisions), reports (Excel/CSV/PDF), import, notification rules and attachments. An English switch is in the top bar.
 - It is the home page (**الرئيسية**) for admins and for anyone given an ops role in *التشغيل → الإعدادات والصلاحيات → المستخدمون*.
-- Database: `supabase/migrations/0004` … `0011` (apply in order). Each is safe to re-run. `0009` schedules the daily notification scan with pg_cron (enable the `pg_cron` extension in Supabase first).
+- Database: `supabase/migrations/0004` … `0012` (apply in order). Each is safe to re-run. `0009` schedules the daily notification scan with pg_cron (enable the `pg_cron` extension in Supabase first).
+- Weather (0012): forecasts come from MET Norway Locationforecast (free, CC BY 4.0, credit shown on the course weather tab). Optional env `WEATHER_USER_AGENT` sets the identifying User-Agent MET Norway requires; a default is used otherwise. Sites need latitude/longitude. Dust and visibility are not in this source; staff are pointed to the NCM site.
 - Docs:
   - [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
   - [Database design](docs/DATABASE_DESIGN.md)

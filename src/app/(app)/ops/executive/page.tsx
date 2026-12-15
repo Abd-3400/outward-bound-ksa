@@ -8,6 +8,7 @@ import type { ProjectStatus } from "@/lib/ops/types";
 import { PageHeader } from "@/components/ui";
 import { Spinner } from "@/components/brand";
 import { Kpi } from "@/components/ops/ui";
+import { SmallKpi, type KpiV } from "@/components/ops/kpi";
 
 type Row = Record<string, string | number | null>;
 type Summary = {
@@ -20,6 +21,11 @@ type Summary = {
   finance: null | { contracts_won: number; spent_period: number; committed_open: number; missing_contract_value: number; by_client: Row[]; by_project: Row[] };
   quality: { tasks_completed: number; tasks_on_time: number; tasks_overdue_now: number };
   safety: null | { incidents: number; serious: number; open_actions: number };
+};
+
+type Org = {
+  capacity: { courses: number; participants: number; spare_days: number; instructors: number; work_days: number; per_course: number; per_participants: number };
+  participant_days: number; full_delivery: KpiV; improvement: KpiV; incident_rate: KpiV;
 };
 
 const PERIODS = [
@@ -47,13 +53,14 @@ export default function ExecutivePage() {
   const [cf, setCf] = useState(""); const [ct, setCt] = useState("");
   const [from, to] = range(period, cf, ct);
   const q = useLoad<Summary>(() => sb().rpc("executive_summary", { p_from: from, p_to: to }), [from, to]);
+  const org = useLoad<Org>(() => sb().rpc("org_kpis", { p_from: from, p_to: to }) as never, [from, to]);
 
   if (!ops.can("reports.view")) return <div className="card p-6 text-center text-muted">هذه اللوحة تحتاج صلاحية التقارير.</div>;
   const s = q.data;
 
   return (
     <div className="space-y-5">
-      <PageHeader title="لوحة الإدارة العليا" subtitle="أرقام التشغيل في الفترة المختارة: التنفيذ، الرضا، المدربون، طلبات التشغيل، الانضباط والسلامة" />
+      <PageHeader title="لوحة الإدارة العليا" subtitle="السعة المتاحة، والتنفيذ الكامل، وأثر البرامج، والسلامة — ثم تفاصيل الفترة المختارة" />
 
       <div className="card flex flex-wrap items-end gap-2 p-3">
         {PERIODS.map((p) => (
@@ -70,6 +77,27 @@ export default function ExecutivePage() {
 
       {q.error && <div className="card p-4 text-danger">{q.error}</div>}
       {q.loading && !s && <Spinner />}
+      {org.data && (
+        <>
+          <section className="card border-2 border-navy/20 p-5">
+            <div className="text-xs font-semibold text-muted">السعة المتاحة للأشهر الثلاثة القادمة</div>
+            <div className="mt-1 flex flex-wrap items-end gap-x-6 gap-y-1">
+              <span className="text-4xl font-bold tabular-nums text-forest">{num(org.data.capacity.courses)}</span><span className="pb-1 text-sm">كورس إضافي تقريبًا</span>
+              <span className="text-2xl font-bold tabular-nums text-navy">{num(org.data.capacity.participants)}</span><span className="pb-1 text-sm">مشارك</span>
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              {num(org.data.capacity.instructors)} مدرب نشط × {num(org.data.capacity.work_days)} يوم عمل × إشغال مستهدف 70%، ناقص الأيام المسندة = {num(org.data.capacity.spare_days)} يوم-مدرب متاح.
+              الكورس المعتاد يحتاج {org.data.capacity.per_course} يوم-مدرب و{num(org.data.capacity.per_participants)} مشاركًا. تقدير للتخطيط، لا يشمل سعة المواقع.
+            </p>
+          </section>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <SmallKpi k={{ label: "أيام-المشاركين المنفذة", value: org.data.participant_days, status: "none", hint: "عدد الحاضرين × أيام الكورس" }} />
+            <SmallKpi k={org.data.full_delivery} />
+            <SmallKpi k={org.data.improvement} />
+            <SmallKpi k={org.data.incident_rate} />
+          </div>
+        </>
+      )}
       {s && (
         <>
           <Section title="التنفيذ">

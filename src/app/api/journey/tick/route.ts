@@ -4,6 +4,7 @@ import { loadCtx, audit } from "@/lib/journey/server/context";
 import { tick } from "@/lib/journey/server/engine";
 import { pushOpsNotifications } from "@/lib/journey/server/notify";
 import { isCron, staff } from "@/lib/journey/server/auth";
+import { refreshWeather } from "@/lib/weather/refresh";
 
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
@@ -17,6 +18,8 @@ async function run(req: Request) {
   const ctx = await loadCtx();
   const stats = await tick(ctx);
   // phone alerts for operations notifications (tasks, approvals, decisions, delegation…)
+  // weather for courses within the forecast window (each refetched every 3 hours), then the weather rules
+  stats.weather_courses = await refreshWeather(ctx.db).then((r) => r.fetched).catch(() => -1);
   stats.ops_push = await pushOpsNotifications(ctx).catch(() => 0);
   if (me) await audit(ctx.db, "journey", null, "tick", me.id, { now: ctx.now.toISOString(), stats });
   return NextResponse.json({ ok: true, now: ctx.now.toISOString(), simulation: ctx.settings.simulation_mode, stats });

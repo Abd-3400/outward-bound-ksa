@@ -26,19 +26,20 @@ export async function tick(ctx: Ctx) {
     .select("*")
     .neq("status", "archived")
     .eq("journey_enabled", true)
-    .gte("start_date", addDaysISO(today, -30))
+    .gte("start_date", addDaysISO(today, -75))
     .lte("start_date", addDaysISO(today, 120));
   const cs = (courses ?? []) as Course[];
   if (!cs.length) return { ...stats, ...(await finish(ctx, stats)) };
   const ids = cs.map((c) => c.id);
 
-  const [{ data: parts }, { data: msgs }, { data: calls }, { data: att }, { data: reps }, { data: fbs }] = await Promise.all([
+  const [{ data: parts }, { data: msgs }, { data: calls }, { data: att }, { data: reps }, { data: fbs }, { data: asm }] = await Promise.all([
     ctx.db.from("participants").select("*").in("course_id", ids),
     ctx.db.from("journey_messages").select("participant_id,kind,direction,status,created_at,dedupe_key").in("course_id", ids),
     ctx.db.from("journey_calls").select("participant_id,ask_key,status").in("course_id", ids),
     ctx.db.from("bus_attendance").select("*").in("course_id", ids),
     ctx.db.from("reports").select("participant_id,status").in("course_id", ids).eq("status", "approved"),
     ctx.db.from("feedback_responses").select("participant_id").in("course_id", ids),
+    ctx.db.from("participant_assessments").select("participant_id,phase").in("course_id", ids),
   ]);
   const byP = new Map<string, Msg[]>();
   for (const m of (msgs ?? []) as Msg[]) if (m.participant_id) (byP.get(m.participant_id) ?? byP.set(m.participant_id, []).get(m.participant_id)!).push(m);
@@ -46,6 +47,7 @@ export async function tick(ctx: Ctx) {
   const attOf = new Map(((att ?? []) as BusAttendance[]).map((a) => [a.participant_id, a]));
   const approved = new Set((reps ?? []).map((r) => r.participant_id as string));
   const answered = new Set((fbs ?? []).map((r) => r.participant_id as string));
+  const assessed = new Set((asm ?? []).map((r) => `${r.participant_id}:${r.phase}`));
 
   for (const c of cs) {
     const dep = departureAt(c);
@@ -53,6 +55,7 @@ export async function tick(ctx: Ctx) {
     const r1Due = riyadhAt(addDaysISO(c.start_date, -s.reminder1_days), `${pad(s.send_hour)}:00`);
     const r2Due = riyadhAt(addDaysISO(c.start_date, -s.reminder2_days), `${pad(s.send_hour)}:00`);
     const fbDue = riyadhAt(addDaysISO(end, s.feedback_days_after), `${pad(s.send_hour)}:00`);
+    const followDue = riyadhAt(addDaysISO(end, 30), `${pad(s.send_hour)}:00`);
     const campEnded = now >= riyadhAt(end, "12:00");
     const attendanceTaken = ((att ?? []) as BusAttendance[]).some((a) => a.course_id === c.id);
 
@@ -98,6 +101,8 @@ export async function tick(ctx: Ctx) {
 
       // 4 — first reminder (logistics, packing list, rules)
       if (!declined && now >= r1Due && now < r2Due && now < dep && !sent("reminder1")) await send("reminder1");
+      // 4b — self-assessment before the course (to measure the change afterwards)
+      if (!declined && now >= r1Due && now < dep && !assessed.has(`${p.id}:pre`) && !sent("pre_assessment")) await send("pre_assessment");
 
       // 5 — second reminder with the final confirmation button
       if (!declined && now >= r2Due && now < dep && !sent("reminder2")) await send("reminder2", { buttons: BUTTONS.final });
@@ -132,13 +137,16 @@ export async function tick(ctx: Ctx) {
       }
 
       // 9 — report approved → send the report link (once the camp has ended)
-      if (approved.has(p.id) && campEnded && !sent("report_link")) {
+      if (approved.has(p.id) && campEnded && now < followDue && !sent("report_link")) {
         const r = await send("report_link");
         if (r.status === "sent" || r.status === "simulated") await ctx.db.from("reports").update({ sent_at: now.toISOString() }).eq("participant_id", p.id);
       }
 
       // 10 — feedback survey two days after the camp
       if (now >= fbDue && now < new Date(fbDue.getTime() + 14 * 24 * H) && atCamp && !answered.has(p.id) && !sent("feedback")) await send("feedback");
+
+      // 11 — a month later: has the change lasted?
+      if (now >= followDue && now < new Date(followDue.getTime() + 14 * 24 * H) && atCamp && !assessed.has(`${p.id}:followup`) && !sent("followup")) await send("followup");
     }
   }
   return { ...stats, ...(await finish(ctx, stats)) };

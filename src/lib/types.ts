@@ -8,7 +8,7 @@ export interface Item {
   id: string; name_ar: string; name_en: string | null; category: ItemCategory; rule_type: QtyRule; rule_value: number;
   total_stock: number; low_stock_threshold: number; sort_order: number; active: boolean; out_qty?: number;
 }
-export interface Activity { id: string; name_ar: string; description: string | null; icon: string | null; active: boolean; sort_order: number }
+export interface Activity { id: string; name_ar: string; description: string | null; icon: string | null; active: boolean; sort_order: number; weather_tags?: string[] }
 export interface Course {
   id: string; name: string; group_number: string | null; start_date: string; days: number; trainer_id: string | null;
   bus_supervisor_id: string | null; teams_count: number; status: "active" | "completed" | "archived"; created_at: string;

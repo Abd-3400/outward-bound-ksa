@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/ui";
 import { Spinner } from "@/components/brand";
 import { Crumbs, Empty, Pill, fmtD } from "@/components/ops/ui";
 import { InstructorForm } from "@/components/ops/people";
+import { Scorecard } from "@/components/ops/Scorecard";
 
 export default function InstructorPage() {
   const id = useQueryParam("id");
@@ -36,6 +37,7 @@ export default function InstructorPage() {
         <div className="sm:col-span-2"><I k="المؤهلات" v={x.qualifications} /></div>
         {x.notes && <div className="sm:col-span-2"><I k="ملاحظات" v={x.notes} /></div>}
       </div>
+      <Scorecard instructorId={x.id} name={x.full_name} />
       <div className="card p-4">
         <h3 className="mb-2 text-sm font-bold">التكليفات</h3>
         {!a.data ? <Spinner /> : !a.data.length ? <p className="text-sm text-muted">لا توجد تكليفات.</p> : (
