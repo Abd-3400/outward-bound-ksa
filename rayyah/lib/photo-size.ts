@@ -1,6 +1,6 @@
 // Size rules for GPT Image 2.x custom sizes: multiples of 16, ratio 1:3 to 3:1,
-// 655,360 to 8,294,400 pixels. We stay near 1.3 MP to keep uploads small.
-const TARGET = 1_300_000;
+// 655,360 to 8,294,400 pixels. We stay near 2 MP: enough to tell crops apart, small enough to upload.
+const TARGET = 2_000_000;
 
 export function outputSize(w: number, h: number) {
   const ratio = Math.min(2.8, Math.max(1 / 2.8, w / h));

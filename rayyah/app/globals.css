@@ -83,12 +83,6 @@ textarea { resize: vertical; }
 .segmented button { flex: 1; min-height: 42px; padding: 4px 18px; border: 0; border-radius: 9px; background: none; cursor: pointer; }
 .segmented [aria-pressed=true] { background: var(--olive-700); color: var(--cream); font-weight: 600; }
 
-.painter { display: grid; gap: 12px; }
-/* One line, always: if this wrapped mid-stroke the grid would jump under the finger. */
-.tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; }
-.tools .segmented button { padding-inline: clamp(8px, 3.4vw, 18px); }
-.tools .btn { padding-inline: 10px; }
-.count { font-size: .92rem; font-variant-numeric: tabular-nums; }
 .plot { --road: #6b675a; display: grid; justify-items: center; gap: 6px; direction: ltr; }
 .plot svg { width: 100%; border: 1px solid var(--olive-500); }
 .plot .road { font-size: .85rem; color: var(--road); direction: rtl; }
@@ -99,17 +93,31 @@ textarea { resize: vertical; }
 .road-top .road { order: -1; }
 .road-left .road { justify-self: start; }
 .road-right .road { justify-self: end; }
-.grid:focus:not(:focus-visible) { outline: none; }
-.grid { touch-action: none; cursor: crosshair; background: #f4ecd8 center / 100% 100%; }
-.cell { fill: transparent; stroke: #c9ba92; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.cell.on { fill: var(--olive-700); stroke: var(--olive-500); }
-.over-photo .cell { stroke: rgb(255 255 255 / .35); }
-.over-photo .cell.on { fill: rgb(182 63 104 / .55); stroke: rgb(255 255 255 / .7); }
-.cursor { fill: none; stroke: var(--rose); stroke-width: 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.terrain { background: center / 100% 100%; }
+.terrain rect { opacity: .42; stroke: #fff; stroke-width: .5; stroke-opacity: .5; vector-effect: non-scaling-stroke; }
+.terrain.editing { touch-action: none; cursor: crosshair; }
+.brushes, .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.brushes button, .chip { min-height: 42px; padding: 4px 14px; border: 1px solid #a9a684; border-radius: 10px; background: #fff; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.brushes [aria-pressed=true], .chip[aria-pressed=true] { background: var(--olive-700); border-color: var(--olive-700); color: var(--cream); }
+.chip:disabled { opacity: .5; cursor: not-allowed; }
+.crops { display: grid; gap: 12px; }
+.chips > span { flex: 0 0 100%; color: var(--muted); font-size: .9rem; }
+.add { display: flex; gap: 8px; }
+.add input { flex: 1; min-width: 0; }
+.brushes i, .areas i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #fff; flex: none; }
+.areas dt { display: flex; align-items: center; gap: 8px; }
+.moves { display: grid; gap: 8px; }
+.moves ul { list-style: none; margin: 0; padding: 0; }
+.moves li { border-bottom: 1px solid var(--line); }
+.moves label { display: flex; gap: 12px; padding: 12px 8px; font-weight: 400; cursor: pointer; }
+.moves input { flex: none; width: 24px !important; min-height: 24px !important; height: 24px; padding: 0 !important; margin: 3px 0 0; accent-color: var(--olive-700); }
+.moves small { color: var(--muted); font-size: .85rem; display: block; }
+.moves .why { display: block; }
 .element { cursor: pointer; }
 .legend { direction: rtl; width: 100%; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: .88rem; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 14px; height: 14px; border-radius: 4px; }
+.legend i.dashed { background: #e9dcbd; border: 1.5px dashed var(--olive-900); }
 .legend .scale { flex: 1; min-width: 140px; justify-content: flex-end; }
 .legend .scale b { height: 6px; border: 1.5px solid var(--olive-900); border-top: 0; }
 
@@ -127,8 +135,6 @@ textarea { resize: vertical; }
 .note ul, .rejected ul { margin: 4px 0 0; padding-inline-start: 20px; }
 summary { cursor: pointer; font-weight: 600; padding-block: 8px; }
 .rejected { color: var(--rose-dark); }
-.trees[open] { display: grid; gap: 10px; }
-.trees .painter { margin-top: 12px; }
 
 .failure { border: 2px solid var(--rose); background: #fff; border-radius: 14px; padding: 18px; display: grid; gap: 10px; }
 .failure strong { color: var(--rose-dark); font-size: 1.1rem; }

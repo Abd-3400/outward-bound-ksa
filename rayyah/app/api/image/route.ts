@@ -1,69 +1,47 @@
 import { toFile } from "openai";
-import sharp from "sharp";
 import { validSize } from "@/lib/photo-size";
 import { TYPE_LABEL } from "@/lib/plan";
 import { imageRequest } from "@/lib/schema";
 import { AiFailure, fail, failFrom, IMAGE_MODEL, IMAGE_QUALITY, openai } from "@/lib/server/ai";
 import { guard } from "@/lib/server/guard";
+import { readForm, readUpload, toPng } from "@/lib/server/upload";
 
 export const maxDuration = 300;
-
-// Vercel rejects request bodies over 4.5 MB, so the browser compresses first.
-const MAX_PHOTO = 4_000_000;
-
-const isJpeg = (b: Uint8Array) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-const isPng = (b: Uint8Array) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
 
 export async function POST(req: Request) {
   const blocked = guard(req, "image", 8);
   if (blocked) return blocked;
 
-  const form = await req.formData().catch(() => null);
-  const photo = form?.get("photo");
-  const mask = form?.get("mask");
-  let raw: unknown = null;
-  try {
-    raw = JSON.parse(String(form?.get("data")));
-  } catch {}
-  const body = imageRequest.safeParse(raw);
-  if (!body.success || !(photo instanceof File) || photo.size > MAX_PHOTO || !validSize(body.data.width, body.data.height)) return fail("bad_input");
-  const photoBytes = new Uint8Array(await photo.arrayBuffer());
-  if (!isJpeg(photoBytes)) return fail("bad_input");
-  let maskBytes: Uint8Array | null = null;
-  if (mask instanceof File) {
-    maskBytes = new Uint8Array(await mask.arrayBuffer());
-    if (!isPng(maskBytes)) return fail("bad_input");
-  }
-
-  const { crop, facilities, width, height } = body.data;
-
-  // OpenAI requires the photo and its mask to share format and size. The photo
-  // travels as JPEG to fit Vercel's limit and becomes PNG here.
-  let image = { bytes: photoBytes as Uint8Array, name: "farm.jpg", type: "image/jpeg" };
-  try {
-    const opts = { limitInputPixels: 4_000_000 };
-    const metas = await Promise.all([photoBytes, ...(maskBytes ? [maskBytes] : [])].map((b) => sharp(b, opts).metadata()));
-    if (metas.some((m) => m.width !== width || m.height !== height)) return fail("bad_input");
-    if (maskBytes) image = { bytes: await sharp(photoBytes, opts).png().toBuffer(), name: "farm.png", type: "image/png" };
-  } catch {
-    return fail("bad_input");
-  }
+  const { form, data } = await readForm(req);
+  const body = imageRequest.safeParse(data);
+  if (!form || !body.success || !validSize(body.data.width, body.data.height)) return fail("bad_input");
+  const { crops, facilities, moves, width, height } = body.data;
+  const [photo, plan, mask] = await Promise.all([
+    readUpload(form.get("photo"), "jpeg", width, height),
+    readUpload(form.get("plan"), "jpeg", width, height),
+    readUpload(form.get("mask"), "png", width, height),
+  ]);
+  if (!photo || !plan || !mask) return fail("bad_input");
 
   const list = [...new Set(facilities.map((f) => `${TYPE_LABEL[f.type]} (${f.label})`))].join("، ");
-  const prompt = `Edit this real photograph of a working farm in Taif, Saudi Arabia (crop: ${crop}) to show how it could look after light agritourism development.
+  const prompt = `Image 1 is a real straight-down drone photo of a working farm in Taif, Saudi Arabia (crops: ${crops.join("، ")}). Image 2 is the same photo with the development plan drawn on it as flat coloured shapes. Edit image 1 to show the farm after this plan is built.
 
-Keep unchanged: every existing tree, shrub and crop row (same position, count, size, species and shape), the terrain, mountains, sky, existing buildings, camera angle, framing, lens and lighting.
+Colours in image 2: dark maroon = entrance gate; grey = visitor parking on compacted gravel; sand yellow = walking path; pink = shaded seating; bright rose red = small café; teal = restrooms${moves ? "; white dashed outline = ground cleared of plants; green = the same plants replanted in matching rows" : ""}.
+Facilities: ${list}.
 
-Add only where there is bare, unplanted ground visible in this photo, and only what fits its viewpoint: ${list}. Low, reversible structures in natural stone, timber and cream fabric, with compacted gravel paths. Do not remove, move or cover any plant to make room; leave out a facility if there is no open space for it.
+Build each facility exactly where its colour is, at that size, seen from directly above. Paths are narrow, natural compacted gravel and join up. Use low, reversible structures in stone, timber and cream fabric.
 
-Photorealistic, natural result. No people, text, signs, logos or brand names.${maskBytes ? " The opaque areas of the mask are protected plants and must stay exactly as they are." : ""}`;
+Keep everything else identical: every other tree and crop row, terrain, buildings, roads, camera position, framing, scale, light and shadows. The opaque areas of the mask must not change.
+
+Photorealistic drone photo. Do not reproduce the coloured shapes or outlines. No people, text, signs, logos or brand names.`;
 
   try {
     const res = await openai().images.edit(
       {
         model: IMAGE_MODEL,
-        image: await toFile(image.bytes, image.name, { type: image.type }),
-        ...(maskBytes && { mask: await toFile(maskBytes, "mask.png", { type: "image/png" }) }),
+        // The mask applies to the first image and must share its format and size.
+        image: [await toFile(await toPng(photo), "farm.png", { type: "image/png" }), await toFile(plan, "plan.jpg", { type: "image/jpeg" })],
+        mask: await toFile(mask, "mask.png", { type: "image/png" }),
         prompt,
         size: `${width}x${height}`,
         quality: IMAGE_QUALITY,

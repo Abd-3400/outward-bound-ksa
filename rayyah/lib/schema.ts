@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ASSUMPTIONS, type Assumptions } from "./economics";
-import { ELEMENT_TYPES, LIMITS, ROAD_SIDES, TIERS } from "./plan";
+import { MAX_CROPS } from "./crops";
+import { ELEMENT_TYPES, KINDS, LIMITS, ROAD_SIDES, TIERS } from "./plan";
 
 // ---- What the browser sends ----
 
@@ -9,7 +10,7 @@ export const farmSchema = z
     name: z.string().trim().max(60),
     widthM: z.number().min(LIMITS.minSide).max(LIMITS.maxSide),
     lengthM: z.number().min(LIMITS.minSide).max(LIMITS.maxSide),
-    crop: z.string().trim().min(2).max(80),
+    crops: z.array(z.string().trim().min(2).max(40)).min(1).max(MAX_CROPS),
     budget: z.number().min(LIMITS.minBudget).max(LIMITS.maxBudget),
     roadSide: z.enum(ROAD_SIDES),
     notes: z.string().trim().max(400),
@@ -24,14 +25,21 @@ export const assumptionsSchema = z.object(
 
 export const planRequest = z.object({
   farm: farmSchema,
-  mask: z.array(z.string().max(16)).max(24),
+  terrain: z.array(z.string().max(24)).max(24),
   assumptions: assumptionsSchema,
+});
+
+export const analyzeRequest = z.object({
+  crops: farmSchema.shape.crops,
+  cols: z.number().int().min(4).max(24),
+  rows: z.number().int().min(4).max(24),
 });
 
 const facilitiesSchema = z.array(z.object({ type: z.enum(ELEMENT_TYPES), label: z.string().max(120) })).min(1).max(80);
 
 export const imageRequest = z.object({
-  crop: z.string().trim().min(2).max(80),
+  crops: farmSchema.shape.crops,
+  moves: z.number().int().min(0).max(100),
   facilities: facilitiesSchema,
   width: z.number().int(),
   height: z.number().int(),
@@ -45,11 +53,33 @@ export const contentRequest = z.object({
 
 // ---- What the model must return (Structured Outputs, strict) ----
 
+/** The grid size is part of the schema, so the reply always has every cell. */
+export const aiAnalysis = (cols: number, rows: number) =>
+  z.object({
+    suitable: z.boolean(),
+    issue: z.string(),
+    observations: z.array(z.string()),
+    roadSide: z.enum(ROAD_SIDES),
+    rows: z.array(z.object({ y: z.number().int(), cells: z.array(z.enum(KINDS)).length(cols) })).length(rows),
+  });
+
 export const aiPlan = z.object({
   options: z.array(
     z.object({
       tier: z.enum(TIERS),
       summary: z.string(),
+      relocations: z.array(
+        z.object({
+          label: z.string(),
+          x: z.number().int(),
+          y: z.number().int(),
+          w: z.number().int(),
+          h: z.number().int(),
+          toX: z.number().int(),
+          toY: z.number().int(),
+          reason: z.string(),
+        }),
+      ),
       elements: z.array(
         z.object({
           type: z.enum(ELEMENT_TYPES),

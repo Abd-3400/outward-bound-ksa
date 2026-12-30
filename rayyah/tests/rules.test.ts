@@ -3,12 +3,15 @@ import { test } from "node:test";
 import { zodTextFormat } from "openai/helpers/zod";
 import { DEFAULT_ASSUMPTIONS, estimate } from "../lib/economics";
 import { outputSize, validSize } from "../lib/photo-size";
-import { checkFarmReady, checkLayout, countProtected, emptyMask, makeGrid, setCells, type PlanElement } from "../lib/plan";
-import { aiContent, aiPlan, assumptionsSchema } from "../lib/schema";
+import { checkFarmReady, checkLayout, makeGrid, protectedMask, resolveOption, setKind, terrainFits, type PlanElement, type RawOption, type Relocation } from "../lib/plan";
+import { groundWidth, readDroneInfo } from "../lib/drone";
+import { aiAnalysis, aiContent, aiPlan, assumptionsSchema } from "../lib/schema";
 import { parseNumber, unsupportedNumbers } from "../lib/text";
 
 const grid = makeGrid(80, 120); // 16 x 24 cells of 5 x 5 m
-const mask = setCells(emptyMask(grid.cols, grid.rows), [[5, 5], [6, 5]], true);
+const bare = Array.from({ length: 24 }, () => "B".repeat(16));
+const terrain = setKind(bare, [[5, 5], [6, 5]], "P");
+const mask = protectedMask(terrain);
 const el = (type: PlanElement["type"], x: number, y: number, w = 1, h = 1, builtAreaM2 = 20): PlanElement => ({ type, label: type, x, y, w, h, builtAreaM2, reason: "" });
 const check = (...e: PlanElement[]) => checkLayout(e, grid, mask, "bottom");
 
@@ -17,7 +20,7 @@ const good = [el("entrance", 0, 23), el("parking", 1, 22, 4, 2, 200), el("path",
 test("grid covers the farm exactly, for every allowed shape", () => {
   for (const [w, l] of [[20, 20], [80, 120], [2000, 500], [500, 2000], [37, 101]]) {
     const g = makeGrid(w, l);
-    assert.ok(g.cols >= 4 && g.cols <= 16 && g.rows >= 4 && g.rows <= 24);
+    assert.ok(g.cols >= 4 && g.cols <= 24 && g.rows >= 4 && g.rows <= 24);
     assert.ok(Math.abs(g.cols * g.cellW - w) < 1e-6 && Math.abs(g.rows * g.cellH - l) < 1e-6);
     assert.ok(g.cellW / g.cellH < 1.3 && g.cellH / g.cellW < 1.3, `${w}x${l}`);
   }
@@ -55,14 +58,72 @@ test("missing and disconnected facilities are reported", () => {
   assert.match(r.warnings[0], /غير متصل/);
 });
 
-test("the farm needs a protected area, free space and road access", () => {
-  const blank = emptyMask(grid.cols, grid.rows);
-  assert.ok(checkFarmReady(blank, grid, "bottom"));
-  assert.equal(checkFarmReady(mask, grid, "bottom"), null);
-  const edge = setCells(blank, Array.from({ length: 16 }, (_, x) => [x, 23] as [number, number]), true);
-  assert.equal(countProtected(edge), 16);
+test("the farm needs crops, free space and road access", () => {
+  assert.ok(checkFarmReady(bare, grid, "bottom"));
+  assert.equal(checkFarmReady(terrain, grid, "bottom"), null);
+  const edge = setKind(terrain, Array.from({ length: 16 }, (_, x) => [x, 23] as [number, number]), "O");
   assert.ok(checkFarmReady(edge, grid, "bottom"));
   assert.equal(checkFarmReady(edge, grid, "top"), null);
+});
+
+test("only bare ground and roads are open; anything unclear is protected", () => {
+  assert.deepEqual(protectedMask(["PBRSOU"]), ["100111"]);
+  assert.equal(terrainFits(["PBRSOU"], { cols: 6, rows: 1 }), true);
+  assert.equal(terrainFits(["PBX"], { cols: 3, rows: 1 }), false);
+});
+
+// A 10 x 4 planted block (40 cells, so at most 6 may move).
+const block = setKind(bare, Array.from({ length: 40 }, (_, i) => [3 + (i % 10), 2 + Math.floor(i / 10)] as [number, number]), "P");
+const move = (p: Partial<Relocation> = {}): Relocation => ({ label: "مربع", x: 3, y: 2, w: 2, h: 2, toX: 3, toY: 8, reason: "", ...p });
+const opt = (relocations: Relocation[], elements: PlanElement[]): RawOption => ({ tier: "full", summary: "", relocations, elements });
+const resolve = (o: RawOption, declined?: number[]) => resolveOption(o, block, grid, "bottom", declined);
+
+test("a move frees its old cells, protects its new ones, and the owner can decline it", () => {
+  const o = opt([move()], [el("cafe", 3, 2), el("restroom", 3, 8)]);
+  const yes = resolve(o);
+  assert.equal(yes.movedCells, 4);
+  assert.deepEqual(yes.accepted.map((e) => e.type), ["cafe"]);
+  assert.match(yes.rejected[0].problems[0], /محمية/);
+  const no = resolve(o, [0]);
+  assert.equal(no.movedCells, 0);
+  assert.equal(no.relocations[0].status, "declined");
+  assert.deepEqual(no.accepted.map((e) => e.type), ["restroom"]);
+  // The planted area never changes.
+  const count = (m: string[]) => m.join("").split("1").length;
+  assert.equal(count(yes.mask), count(no.mask));
+});
+
+test("bad moves are rejected and free nothing", () => {
+  const bad = [move({ toX: 4, toY: 4 }), move({ x: 0 }), move({ toX: 15 }), move({ w: 7, h: 1 }), move({ w: 0 })];
+  for (const m of bad) {
+    const r = resolve(opt([m], [el("cafe", 3, 2)]));
+    assert.equal(r.relocations[0].status, "rejected", JSON.stringify(m));
+    assert.equal(r.accepted.length, 0);
+  }
+  const two = resolve(opt([move(), move({ x: 5, toX: 8 })], []));
+  assert.deepEqual(two.relocations.map((r) => r.status), ["moved", "rejected"]);
+});
+
+test("existing roads connect facilities and may not be built over", () => {
+  const road = setKind(bare, Array.from({ length: 23 }, (_, y) => [0, y] as [number, number]), "R");
+  const r = resolveOption(opt([], [...good.filter((e) => e.type !== "path"), el("cafe", 0, 1)]), road, grid, "bottom");
+  assert.match(r.rejected[0].problems[0], /طريق/);
+  assert.equal(r.warnings.length, 1); // only "no new path"
+});
+
+test("ground width comes from the drone's own data", () => {
+  // Minimal EXIF: IFD0 with an Exif pointer, then a 24 mm focal length.
+  const v = new DataView(new ArrayBuffer(60));
+  [...'Exif'].forEach((c, i) => v.setUint8(i, c.charCodeAt(0)));
+  v.setUint16(6, 0x4949); v.setUint16(8, 42, true); v.setUint32(10, 8, true);
+  v.setUint16(14, 1, true); v.setUint16(16, 0x8769, true); v.setUint16(18, 4, true); v.setUint32(20, 1, true); v.setUint32(24, 26, true);
+  v.setUint16(32, 1, true); v.setUint16(34, 0xa405, true); v.setUint16(36, 3, true); v.setUint32(38, 1, true); v.setUint16(42, 24, true);
+  const xmp = new TextEncoder().encode('drone-dji:RelativeAltitude="+50.00" drone-dji:GimbalPitchDegree="-90.00"');
+  const info = readDroneInfo(new Uint8Array([...new Uint8Array(v.buffer), ...xmp]).buffer);
+  assert.deepEqual(info, { altitudeM: 50, focal35: 24, pitch: -90 });
+  assert.ok(Math.abs(groundWidth(info, 4000, 3000)! - 72.1) < 0.1);
+  assert.equal(groundWidth({ ...info, pitch: -45 }, 4000, 3000), null);
+  assert.deepEqual(readDroneInfo(new ArrayBuffer(10)), { altitudeM: null, focal35: null, pitch: null });
 });
 
 test("estimate follows its assumptions", () => {
@@ -75,6 +136,7 @@ test("estimate follows its assumptions", () => {
   assert.equal(e.visitorsPerDay, 24);
   assert.equal(e.limitedBy, "parking");
   assert.equal(e.revenue, 24 * 150 * 47.5);
+  assert.ok(Math.abs(estimate(good, grid, a, 4).capex - (base + 4 * 25 * 40) * 1.15) < 0.01);
   assert.equal(estimate(good, grid, { ...a, occupancy: 0 }).paybackYears, null);
   assert.equal(estimate(good, grid, { ...a, seatM2: 0 }).visitorsPerDay, 0);
 });
@@ -96,7 +158,7 @@ test("Arabic numerals parse, and invented numbers are caught", () => {
 });
 
 test("schemas are accepted by Structured Outputs in strict mode", () => {
-  for (const s of [zodTextFormat(aiPlan, "a"), zodTextFormat(aiContent, "b")]) {
+  for (const s of [zodTextFormat(aiAnalysis(24, 18), "c"), zodTextFormat(aiPlan, "a"), zodTextFormat(aiContent, "b")]) {
     assert.equal(s.strict, true);
     const walk = (n: any) => {
       if (n?.type === "object") {

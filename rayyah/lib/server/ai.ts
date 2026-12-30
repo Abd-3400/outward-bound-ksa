@@ -1,6 +1,7 @@
 import "server-only";
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
+import type { ResponseInput } from "openai/resources/responses/responses";
 import type { z } from "zod";
 
 export const TEXT_MODEL = process.env.OPENAI_TEXT_MODEL || "gpt-6.3-astra";
@@ -16,6 +17,7 @@ const ERRORS = {
   quota: [502, "نفد رصيد حساب OpenAI أو بلغ حد الإنفاق."],
   busy: [503, "خدمة OpenAI مزدحمة الآن. انتظر دقيقة ثم أعد المحاولة."],
   timeout: [504, "استغرق الذكاء الاصطناعي وقتاً أطول من المسموح. أعد المحاولة."],
+  bad_photo: [422, "الصورة لا تصلح للتحليل."],
   refused: [422, "رفض الذكاء الاصطناعي هذا الطلب. عدّل النص أو الصورة ثم أعد المحاولة."],
   bad_output: [502, "أعاد الذكاء الاصطناعي نتيجة ناقصة أو غير صالحة، فلم نعرضها. أعد المحاولة."],
   upstream: [502, "تعذّر الحصول على نتيجة من OpenAI. أعد المحاولة بعد قليل."],
@@ -26,19 +28,19 @@ const ERRORS = {
 export type ErrorCode = keyof typeof ERRORS;
 
 export class AiFailure extends Error {
-  constructor(public code: ErrorCode) {
+  constructor(public code: ErrorCode, public detail?: string) {
     super(code);
   }
 }
 
-export function fail(code: ErrorCode): Response {
+export function fail(code: ErrorCode, detail?: string): Response {
   const [status, message] = ERRORS[code];
-  return Response.json({ error: { code, message } }, { status });
+  return Response.json({ error: { code, message: detail ? `${message} ${detail}` : message } }, { status });
 }
 
 /** Turn any failure into a clear response. Details go to the server log only. */
 export function failFrom(err: unknown): Response {
-  if (err instanceof AiFailure) return fail(err.code);
+  if (err instanceof AiFailure) return fail(err.code, err.detail);
   if (err instanceof OpenAI.APIConnectionTimeoutError) return fail("timeout");
   if (err instanceof OpenAI.APIError) {
     console.error("OpenAI error", { status: err.status, code: err.code, type: err.type, requestID: err.requestID });
@@ -63,7 +65,7 @@ export async function generateJson<T extends z.ZodType>(opts: {
   schema: T;
   name: string;
   instructions: string;
-  input: string;
+  input: string | ResponseInput;
   effort: "low" | "medium";
   timeoutMs: number;
 }): Promise<z.infer<T>> {

@@ -1,19 +1,23 @@
 "use client";
 import { DEFAULT_ASSUMPTIONS, type Assumptions } from "./economics";
-import { emptyMask, LIMITS, makeGrid, type Mask, type PlanOption, type RoadSide, type Tier } from "./plan";
+import { MAX_CROPS } from "./crops";
+import { checkFarmReady, LIMITS, makeGrid, type RawOption, type RoadSide, type Terrain, type Tier } from "./plan";
 import type { Content, Farm } from "./schema";
 
 export interface Photo {
   dataUrl: string;
   width: number;
   height: number;
+  /** Set when the ground width was worked out from the drone's own data. */
+  altitudeM: number | null;
+  /** The camera was clearly not pointing straight down. */
+  oblique: boolean;
 }
 
 export interface FarmDraft {
   name: string;
+  crops: string[];
   widthM: number | null;
-  lengthM: number | null;
-  crop: string;
   budget: number | null;
   roadSide: RoadSide;
   notes: string;
@@ -22,62 +26,72 @@ export interface FarmDraft {
 export interface Project {
   step: number;
   farm: FarmDraft;
-  mask: Mask;
   photo: Photo | null;
-  /** Cells of the photo whose original pixels must survive the edit. */
-  photoMask: Mask;
-  plan: PlanOption[] | null;
+  terrain: Terrain | null;
+  observations: string[];
+  plan: RawOption[] | null;
+  /** Moves the owner refused, by position in each option's list. */
+  declined: Record<Tier, number[]>;
   tier: Tier;
-  image: { dataUrl: string; tier: Tier; restored: boolean } | null;
+  image: { dataUrl: string; design: string } | null;
   assumptions: Assumptions;
-  content: { data: Content; tier: Tier; unsupported: string[] } | null;
+  content: { data: Content; design: string; unsupported: string[] } | null;
 }
+
+export const noDeclined = (): Record<Tier, number[]> => ({ economy: [], balanced: [], full: [] });
 
 export const newProject = (): Project => ({
   step: 0,
-  farm: { name: "", widthM: null, lengthM: null, crop: "", budget: null, roadSide: "bottom", notes: "" },
-  mask: [],
+  farm: { name: "", crops: [], widthM: null, budget: null, roadSide: "bottom", notes: "" },
   photo: null,
-  photoMask: [],
+  terrain: null,
+  observations: [],
   plan: null,
+  declined: noDeclined(),
   tier: "balanced",
   image: null,
   assumptions: DEFAULT_ASSUMPTIONS,
   content: null,
 });
 
-export function farmErrors(f: FarmDraft): Partial<Record<keyof FarmDraft, string>> {
-  const e: Partial<Record<keyof FarmDraft, string>> = {};
-  const side = (v: number | null) => (v === null || v < LIMITS.minSide || v > LIMITS.maxSide ? `أدخل رقماً بين ${LIMITS.minSide} و${LIMITS.maxSide} متر` : undefined);
-  if (side(f.widthM)) e.widthM = side(f.widthM);
-  if (side(f.lengthM)) e.lengthM = side(f.lengthM);
-  if (!e.widthM && !e.lengthM && Math.max(f.widthM! / f.lengthM!, f.lengthM! / f.widthM!) > LIMITS.maxAspect)
-    e.lengthM = `أحد البعدين أكبر من الآخر بأكثر من ${LIMITS.maxAspect} أضعاف. أدخل الجزء الذي تريد تطويره فقط`;
-  if (f.crop.trim().length < 2) e.crop = "اكتب المحصول الرئيسي";
+/** Identifies the exact design a picture or text was made for. */
+export const designKey = (p: Project) => `${p.tier}:${[...p.declined[p.tier]].sort((a, b) => a - b).join(",")}`;
+
+export const photoLength = (widthM: number, photo: Photo) => (widthM * photo.height) / photo.width;
+
+export function farmErrors(f: FarmDraft, photo: Photo | null) {
+  const e: Partial<Record<"crops" | "widthM" | "budget" | "photo", string>> = {};
+  if (!f.crops.length) e.crops = "اختر محصولاً واحداً على الأقل";
+  else if (f.crops.length > MAX_CROPS) e.crops = `اختر ${MAX_CROPS} محصولاً بحد أقصى`;
+  if (!photo) e.photo = "ارفع صورة الدرون";
+  const bad = (n: number) => n < LIMITS.minSide || n > LIMITS.maxSide;
+  if (f.widthM === null || bad(f.widthM) || (photo && bad(photoLength(f.widthM, photo)))) e.widthM = `أدخل رقماً بين ${LIMITS.minSide} و${LIMITS.maxSide} متر`;
   if (f.budget === null || f.budget < LIMITS.minBudget || f.budget > LIMITS.maxBudget) e.budget = "أدخل ميزانية من 1,000 ر.س فأكثر";
   return e;
 }
 
-export const asFarm = (f: FarmDraft): Farm | null => (Object.keys(farmErrors(f)).length ? null : (f as Farm));
-
-/** Apply an edit to the farm form and drop whatever it makes out of date. */
-export function editFarm(p: Project, patch: Partial<FarmDraft>): Project {
-  const farm = { ...p.farm, ...patch };
-  let mask = p.mask;
-  const valid = asFarm(farm);
-  if (valid) {
-    const g = makeGrid(valid.widthM, valid.lengthM);
-    if (mask.length !== g.rows || mask[0]?.length !== g.cols) mask = emptyMask(g.cols, g.rows);
-  }
-  return { ...p, farm, mask, plan: null, image: null, content: null };
+export function asFarm(f: FarmDraft, photo: Photo | null): Farm | null {
+  if (Object.keys(farmErrors(f, photo)).length) return null;
+  return { ...f, widthM: f.widthM!, budget: f.budget!, lengthM: photoLength(f.widthM!, photo!) };
 }
+
+/** Changing the farm outdates the design, but not the reading of the photo. */
+export const editFarm = (p: Project, patch: Partial<FarmDraft>): Project => ({ ...p, farm: { ...p.farm, ...patch }, ...noDesign() });
+export const noDesign = () => ({ plan: null, declined: noDeclined(), image: null, content: null });
+export const photoGrid = (photo: Photo) => makeGrid(photo.width, photo.height);
+
+export const terrainProblem = (p: Project) => (p.photo && p.terrain ? checkFarmReady(p.terrain, photoGrid(p.photo), p.farm.roadSide) : "حلّل الصورة أولاً.");
 
 // ---- Saved on this device only (IndexedDB, because photos outgrow localStorage) ----
 
 function db(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open("rayyah", 1);
-    req.onupgradeneeded = () => req.result.createObjectStore("kv");
+    const req = indexedDB.open("rayyah", 2);
+    req.onupgradeneeded = () => {
+      // Version 1 stored hand-drawn grids, which no longer mean anything.
+      if (req.result.objectStoreNames.contains("kv")) req.result.deleteObjectStore("kv");
+      req.result.createObjectStore("kv");
+    };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });

@@ -2,19 +2,21 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { callApi, dataUrlBlob, finishImage, maskPng, postJson, readPhoto } from "@/lib/client";
+import { callApi, dataUrlBlob, finishImage, griddedPhoto, keepMask, maskPng, planOnPhoto, postJson, readPhoto } from "@/lib/client";
+import { KIND_COLOR, TYPE_COLOR } from "@/lib/colors";
 import { ASSUMPTIONS, DEFAULT_ASSUMPTIONS, estimate, GROUP_LABEL } from "@/lib/economics";
-import { checkFarmReady, checkLayout, countProtected, emptyMask, makeGrid, ROAD_SIDES, SIDE_LABEL, TIER_LABEL, TIERS, TYPE_LABEL, type PlanOption, type Tier } from "@/lib/plan";
-import { asFarm, editFarm, farmErrors, loadProject, newProject, saveProject, type FarmDraft, type Project } from "@/lib/project";
+import { countKind, KIND_LABEL, KINDS, makeGrid, resolveOption, ROAD_SIDES, SIDE_LABEL, TIER_LABEL, TIERS, TYPE_LABEL, type PlanOption, type RawOption, type RoadSide, type Terrain } from "@/lib/plan";
+import { asFarm, designKey, editFarm, farmErrors, loadProject, newProject, noDesign, photoGrid, photoLength, saveProject, terrainProblem, type FarmDraft, type Project } from "@/lib/project";
 import type { Content } from "@/lib/schema";
 import { num, roughSar, sar } from "@/lib/text";
 import BeforeAfter from "./BeforeAfter";
-import GridPainter from "./GridPainter";
-import PlanSvg, { TYPE_COLOR } from "./PlanSvg";
+import CropPicker from "./CropPicker";
+import PlanSvg from "./PlanSvg";
+import TerrainMap from "./TerrainMap";
 import { CopyButton, Failure, Field, Logo, NumberInput, Working } from "./ui";
 
-const STEPS = ["المزرعة", "الحماية", "التوزيع", "الصورة", "التكلفة", "التسويق"];
-type Job = "plan" | "image" | "content";
+const STEPS = ["المزرعة", "التحليل", "التوزيع", "الصورة", "التكلفة", "التسويق"];
+type Job = "terrain" | "plan" | "image" | "content";
 
 export default function Wizard() {
   const [p, setP] = useState<Project | null>(null);
@@ -22,6 +24,7 @@ export default function Wizard() {
   const [errors, setErrors] = useState<Partial<Record<Job | "photo", string>>>({});
   const [showErrors, setShowErrors] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
+  const [fixing, setFixing] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
   const top = useRef<HTMLHeadingElement>(null);
   const latest = useRef<Project | null>(null);
@@ -37,20 +40,14 @@ export default function Wizard() {
     const t = setTimeout(store, 400);
     return () => clearTimeout(t);
   }, [p]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => void store(), [p?.step, p?.photo, p?.plan, p?.image, p?.content]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void store(), [p?.step, p?.photo, p?.terrain, p?.plan, p?.image, p?.content]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const farm = p && asFarm(p.farm);
+  const farm = p && asFarm(p.farm, p.photo);
   const grid = useMemo(() => (farm ? makeGrid(farm.widthM, farm.lengthM) : null), [farm?.widthM, farm?.lengthM]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Filter again before drawing: nothing reaches the screen on a protected cell.
+  // The rules run here on every render of a design, not only on the server.
   const options = useMemo<PlanOption[] | null>(
-    () =>
-      p?.plan && grid
-        ? p.plan.map((o) => {
-            const again = checkLayout(o.accepted, grid, p.mask, p.farm.roadSide);
-            return { ...o, accepted: again.accepted, rejected: [...o.rejected, ...again.rejected], warnings: again.warnings };
-          })
-        : null,
-    [p?.plan, p?.mask, p?.farm.roadSide, grid], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (p?.plan && p.terrain && grid ? p.plan.map((o) => resolveOption(o, p.terrain!, grid, p.farm.roadSide, p.declined[o.tier])) : null),
+    [p?.plan, p?.terrain, p?.declined, p?.farm.roadSide, grid], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   if (!p) return <main className="loading" aria-busy="true"><Logo /></main>;
@@ -58,14 +55,17 @@ export default function Wizard() {
   const update = (patch: Partial<Project>) => setP((old) => ({ ...old!, ...patch }));
   const edit = (patch: Partial<FarmDraft>) => setP((old) => editFarm(old!, patch));
   const option = options?.find((o) => o.tier === p.tier) ?? null;
+  const badMoves = option?.relocations.filter((r) => r.status === "rejected") ?? [];
   const facilities = option?.accepted.map(({ type, label }) => ({ type, label: label.slice(0, 120) })) ?? [];
-  const problems = farmErrors(p.farm);
-  const notReady = farm && grid && p.mask.length ? checkFarmReady(p.mask, grid, farm.roadSide) : null;
+  const problems = farmErrors(p.farm, p.photo);
+  const notReady = terrainProblem(p);
+  const cellM2 = grid ? grid.cellW * grid.cellH : 0;
+  const area = (cells: number) => num(Math.round((cells * cellM2) / 10) * 10);
 
   // The furthest step the current data allows.
   const reach = !farm ? 0 : notReady ? 1 : !option ? 2 : 5;
   const step = Math.min(p.step, reach);
-  const locked = !!busy.plan;
+  const locked = !!busy.plan || !!busy.terrain;
 
   const go = (n: number) => {
     update({ step: n });
@@ -92,40 +92,61 @@ export default function Wizard() {
     }
   }
 
+  const analyze = () => {
+    const { photo } = latest.current!;
+    if (!photo || !farm) return;
+    const g = photoGrid(photo);
+    return run(
+      "terrain",
+      (s) => [s.photo],
+      async () => {
+        const form = new FormData();
+        form.set("data", JSON.stringify({ crops: farm.crops, cols: g.cols, rows: g.rows, width: photo.width, height: photo.height }));
+        form.set("photo", await dataUrlBlob(photo.dataUrl), "farm.jpg");
+        form.set("grid", await griddedPhoto(photo, g), "grid.jpg");
+        const res = await callApi("/api/analyze", { body: form });
+        return (await res.json()) as { terrain: Terrain; roadSide: RoadSide; observations: string[] };
+      },
+      (r) => ({ terrain: r.terrain, observations: r.observations, farm: { ...latest.current!.farm, roadSide: r.roadSide }, ...noDesign() }),
+    );
+  };
+
   const makePlan = () =>
     run(
       "plan",
-      (s) => [s.farm, s.mask],
-      () => postJson<{ options: PlanOption[] }>("/api/plan", { farm, mask: p.mask, assumptions: p.assumptions }),
-      (r) => ({ plan: r.options, image: null, content: null }),
+      (s) => [s.farm, s.terrain],
+      () => postJson<{ options: RawOption[] }>("/api/plan", { farm, terrain: p.terrain, assumptions: p.assumptions }),
+      (r) => ({ ...noDesign(), plan: r.options }),
     );
 
   const makeImage = () => {
-    const { photo, tier, photoMask } = p;
-    if (!photo) return;
-    const keep = countProtected(photoMask) > 0 ? photoMask : null;
+    const { photo } = p;
+    if (!photo || !option || !grid) return;
+    const design = designKey(p);
+    const keep = keepMask(option, grid);
     return run(
       "image",
       (s) => [s.photo, s.plan],
       async () => {
         const form = new FormData();
-        form.set("data", JSON.stringify({ crop: farm!.crop, facilities, width: photo.width, height: photo.height }));
+        form.set("data", JSON.stringify({ crops: farm!.crops, facilities, moves: option.relocations.filter((r) => r.status === "moved").length, width: photo.width, height: photo.height }));
         form.set("photo", await dataUrlBlob(photo.dataUrl), "farm.jpg");
-        if (keep) form.set("mask", await maskPng(keep, photo.width, photo.height), "mask.png");
+        form.set("plan", await planOnPhoto(photo, option, grid), "plan.jpg");
+        form.set("mask", await maskPng(keep, photo.width, photo.height), "mask.png");
         const res = await callApi("/api/image", { body: form });
         return finishImage(await res.blob(), photo, keep);
       },
-      (dataUrl) => ({ image: { dataUrl, tier, restored: !!keep } }),
+      (dataUrl) => ({ image: { dataUrl, design } }),
     );
   };
 
   const makeContent = () => {
-    const { tier } = p;
+    const design = designKey(p);
     return run(
       "content",
       (s) => [s.farm, s.plan],
       () => postJson<{ content: Content; unsupported: string[] }>("/api/content", { farm, facilities, ticket: p.assumptions.ticket }),
-      (r) => ({ content: { data: r.content, tier, unsupported: r.unsupported } }),
+      (r) => ({ content: { data: r.content, design, unsupported: r.unsupported } }),
     );
   };
 
@@ -133,11 +154,9 @@ export default function Wizard() {
     if (!file) return;
     setErrors((e) => ({ ...e, photo: undefined, image: undefined }));
     try {
-      const photo = await readPhoto(file);
-      const long = 16;
-      const cols = photo.width >= photo.height ? long : Math.max(6, Math.round((long * photo.width) / photo.height));
-      const rows = photo.width >= photo.height ? Math.max(6, Math.round((long * photo.height) / photo.width)) : long;
-      update({ photo, photoMask: emptyMask(cols, rows), image: null });
+      const { photo, widthM } = await readPhoto(file);
+      setP((old) => ({ ...old!, photo, terrain: null, observations: [], farm: { ...old!.farm, widthM }, ...noDesign() }));
+      setErrors((e) => ({ ...e, terrain: undefined, plan: undefined }));
     } catch (err) {
       setErrors((e) => ({ ...e, photo: err instanceof Error ? err.message : "تعذّرت قراءة الصورة." }));
     }
@@ -145,15 +164,16 @@ export default function Wizard() {
 
   const photoPicker = (
     <div className="field">
-      <span className="label">صورة المزرعة</span>
+      <span className="label">صورة الدرون</span>
       <label className={p.photo ? "upload has" : "upload"}>
-        <input type="file" accept="image/*" disabled={busy.image} onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
-        {p.photo && <img src={p.photo.dataUrl} alt="صورة المزرعة التي رفعتها" />}
-        <span>{p.photo ? "تغيير الصورة" : "اختر صورة أو التقطها"}</span>
+        <input type="file" accept="image/*" disabled={busy.image || locked} aria-invalid={showErrors && !!problems.photo} onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+        {p.photo && <img src={p.photo.dataUrl} alt="صورة الدرون التي رفعتها" />}
+        <span>{p.photo ? "تغيير الصورة" : "ارفع صورة من الأعلى"}</span>
       </label>
-      <p className={errors.photo ? "hint bad" : "hint"} role={errors.photo ? "alert" : undefined}>
-        {errors.photo || "صورة نهارية تُظهر الأرض الفارغة والأشجار معاً. تُرسل إلى OpenAI عند توليد صورة «بعد التطوير» فقط."}
+      <p className={errors.photo || (showErrors && problems.photo) ? "hint bad" : "hint"} role={errors.photo ? "alert" : undefined}>
+        {errors.photo || (showErrors && problems.photo) || "وجّه الكاميرا إلى الأسفل تماماً، وأظهر المزرعة كاملة مع الطريق المؤدي إليها. تُرسل الصورة إلى OpenAI لتحليلها."}
       </p>
+      {p.photo?.oblique && <p className="note">بيانات الدرون تشير إلى أن الكاميرا كانت مائلة. الصورة المائلة تعطي مساحات خاطئة، والأفضل صورة عمودية.</p>}
     </div>
   );
 
@@ -167,7 +187,7 @@ export default function Wizard() {
     </div>
   );
 
-  const stale = (tier: Tier) => tier !== p.tier && <p className="note">أُعدّ هذا للخيار «{TIER_LABEL[tier]}»، والخيار المحدد الآن «{TIER_LABEL[p.tier]}».</p>;
+  const stale = (design: string) => design !== designKey(p) && <p className="note">أُعدّ هذا لتصميم مختلف عن المحدد الآن. ولّده من جديد ليطابقه.</p>;
 
   const heading = (title: string, text: string) => (
     <header className="step-head">
@@ -187,6 +207,7 @@ export default function Wizard() {
             if (!window.confirm("سيُحذف كل ما أدخلته وولّدته على هذا الجهاز. هل تريد البدء من جديد؟")) return;
             setErrors({});
             setShowErrors(false);
+            setFixing(false);
             setP(newProject());
           }}
         >
@@ -198,7 +219,7 @@ export default function Wizard() {
         <ol>
           {STEPS.map((name, i) => (
             <li key={name} className={i < step ? "done" : i === step ? "now" : ""}>
-              <button type="button" disabled={i > reach || (locked && i < 2)} aria-current={i === step ? "step" : undefined} onClick={() => go(i)}>
+              <button type="button" disabled={i > reach || (locked && i < step)} aria-current={i === step ? "step" : undefined} onClick={() => go(i)}>
                 <i aria-hidden />
                 {name}
               </button>
@@ -212,59 +233,92 @@ export default function Wizard() {
 
         {step === 0 && (
           <section>
-            {heading("مزرعتك وجهة، ومحصولك باقٍ", "أدخل بيانات مزرعتك في الطائف، ونقترح أين تستقبل الزوار دون أن نقترب من المزروع.")}
+            {heading("مزرعتك وجهة، ومحصولك باقٍ", "صوّر مزرعتك في الطائف بالدرون، ونحلل مساحاتها ونقترح أين تستقبل الزوار.")}
             <div className="card form">
-              <Field label="اسم المزرعة (اختياري)">{(id) => <input id={id} maxLength={60} value={p.farm.name} onChange={(e) => edit({ name: e.target.value })} />}</Field>
-              <div className="pair">
-                <Field label="العرض" error={showErrors ? problems.widthM : undefined}>
-                  {(id, d) => <NumberInput id={id} aria-describedby={d} aria-invalid={showErrors && !!problems.widthM} unit="م" value={p.farm.widthM} onChange={(widthM) => edit({ widthM })} />}
-                </Field>
-                <Field label="الطول" error={showErrors ? problems.lengthM : undefined}>
-                  {(id, d) => <NumberInput id={id} aria-describedby={d} aria-invalid={showErrors && !!problems.lengthM} unit="م" value={p.farm.lengthM} onChange={(lengthM) => edit({ lengthM })} />}
-                </Field>
-              </div>
-              <Field label="المحصول الرئيسي" hint="مثل: ورد، رمان، عنب، تين شوكي" error={showErrors ? problems.crop : undefined}>
-                {(id, d) => <input id={id} aria-describedby={d} aria-invalid={showErrors && !!problems.crop} maxLength={80} value={p.farm.crop} onChange={(e) => edit({ crop: e.target.value })} />}
+              {photoPicker}
+              <Field
+                label="عرض الأرض الظاهرة في الصورة"
+                hint={p.photo?.altitudeM ? `حسبناه من بيانات الدرون على ارتفاع ${num(p.photo.altitudeM)} م فوق نقطة الإقلاع. عدّله إن لم يكن دقيقاً.` : "المسافة بين يمين الصورة ويسارها على الأرض. يمكنك قياسها من خرائط Google."}
+                error={showErrors ? problems.widthM : undefined}
+              >
+                {(id, d) => <NumberInput id={id} aria-describedby={d} aria-invalid={showErrors && !!problems.widthM} unit="م" value={p.farm.widthM} onChange={(widthM) => edit({ widthM })} />}
               </Field>
+              {p.photo && p.farm.widthM && !problems.widthM && (
+                <p>
+                  الصورة تغطي {num(Math.round(p.farm.widthM))} × {num(Math.round(photoLength(p.farm.widthM, p.photo)))} م.
+                </p>
+              )}
+              <CropPicker value={p.farm.crops} onChange={(crops) => edit({ crops })} error={showErrors ? problems.crops : undefined} />
               <Field label="ميزانية التطوير" error={showErrors ? problems.budget : undefined}>
                 {(id, d) => <NumberInput id={id} aria-describedby={d} aria-invalid={showErrors && !!problems.budget} unit="ر.س" value={p.farm.budget} onChange={(budget) => edit({ budget })} />}
               </Field>
-              <Field label="جهة الطريق على المخطط" hint="سيكون المدخل على هذه الجهة. العرض أفقي والطول رأسي.">
-                {(id, d) => (
-                  <select id={id} aria-describedby={d} value={p.farm.roadSide} onChange={(e) => edit({ roadSide: e.target.value as FarmDraft["roadSide"] })}>
-                    {ROAD_SIDES.map((s) => <option key={s} value={s}>{SIDE_LABEL[s]}</option>)}
-                  </select>
-                )}
-              </Field>
-              <Field label="ملاحظات للمخطط (اختياري)" hint="مثل: بئر في الزاوية، أو منطقة منحدرة">
+              <Field label="اسم المزرعة (اختياري)">{(id) => <input id={id} maxLength={60} value={p.farm.name} onChange={(e) => edit({ name: e.target.value })} />}</Field>
+              <Field label="ملاحظات للمخطط (اختياري)" hint="مثل: أشجار معمرة لا تُنقل، أو جزء منحدر">
                 {(id, d) => <textarea id={id} aria-describedby={d} rows={2} maxLength={400} value={p.farm.notes} onChange={(e) => edit({ notes: e.target.value })} />}
               </Field>
-              {photoPicker}
             </div>
           </section>
         )}
 
-        {step === 1 && farm && grid && (
+        {step === 1 && farm && (
           <section>
-            {heading("حدّد ما لا يُمس", "مرّر إصبعك فوق كل منطقة مزروعة. لن يوضع أي عنصر فوقها، ولا حتى ممر.")}
-            <div className="card">
-              <GridPainter mask={p.mask} onChange={(mask) => update({ mask, plan: null, image: null, content: null })} aspect={farm.widthM / farm.lengthM} label="شبكة المزرعة" roadSide={farm.roadSide} />
-              <p className="hint">كل خلية تمثل {num(grid.cellW)} × {num(grid.cellH)} م. اترك هامشاً حول الجذور وخطوط الري.</p>
-              {notReady && <p className="note">{notReady}</p>}
-            </div>
+            {heading("تحليل المزرعة", "ما فهمناه من صورة الدرون. المزروع محمي، ونخطط على الأرض الفارغة والطرق القائمة.")}
+            {busy.terrain ? (
+              <Working title="يحلل الذكاء الاصطناعي الصورة" note="قد يستغرق هذا دقيقتين أو أكثر. أبقِ الصفحة مفتوحة." />
+            ) : errors.terrain ? (
+              <Failure title="فشل تحليل الصورة" message={errors.terrain} onRetry={analyze} />
+            ) : !p.terrain ? (
+              <div className="card start">
+                <p>نقسم الصورة إلى مربعات، ونحدد في كل منها المزروع والفارغ والطرق والمباني.</p>
+                <button type="button" className="btn primary" onClick={analyze}>حلّل الصورة</button>
+              </div>
+            ) : null}
+            {p.terrain && p.photo && !busy.terrain && (
+              <div className="two">
+                <div className="card">
+                  <TerrainMap terrain={p.terrain} photo={p.photo} roadSide={p.farm.roadSide} onChange={fixing && !locked ? (terrain) => update({ terrain, ...noDesign() }) : undefined} />
+                  {fixing && <p className="hint">اختر الصنف، ثم مرّر إصبعك فوق المربعات الخاطئة.</p>}
+                  <button type="button" className="btn small" aria-pressed={fixing} disabled={locked} onClick={() => setFixing(!fixing)}>{fixing ? "انتهيت من التصحيح" : "صحّح خطأً في التحليل"}</button>
+                </div>
+                <div>
+                  <dl className="areas">
+                    {KINDS.map((k) => {
+                      const n = countKind(p.terrain!, k);
+                      return n > 0 && (
+                        <div key={k}>
+                          <dt><i style={{ background: KIND_COLOR[k] }} />{KIND_LABEL[k]}</dt>
+                          <dd>{area(n)} م²</dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                  <p className="hint">المساحات تقريبية بحجم المربع. نحمي كل مربع غير واضح كأنه مزروع.</p>
+                  {p.observations.length > 0 && <ul className="plain">{p.observations.map((o, i) => <li key={i}>{o}</li>)}</ul>}
+                  <Field label="جهة الطريق" hint="حددناها من الصورة، وسيكون المدخل عليها.">
+                    {(id, d) => (
+                      <select id={id} aria-describedby={d} disabled={locked} value={p.farm.roadSide} onChange={(e) => edit({ roadSide: e.target.value as FarmDraft["roadSide"] })}>
+                        {ROAD_SIDES.map((s) => <option key={s} value={s}>{SIDE_LABEL[s]}</option>)}
+                      </select>
+                    )}
+                  </Field>
+                  {notReady && <p className="note">{notReady}</p>}
+                  <button type="button" className="btn small" disabled={locked} onClick={() => { if (window.confirm("سيُستبدل التحليل الحالي وتصحيحاتك وكل ما بُني عليه. هل تريد المتابعة؟")) analyze(); }}>أعد التحليل</button>
+                </div>
+              </div>
+            )}
           </section>
         )}
 
         {step === 2 && farm && grid && (
           <section>
-            {heading("التوزيع المقترح", "ثلاثة تصاميم حول المناطق المحمية، مع سبب كل قرار.")}
+            {heading("التوزيع المقترح", "ثلاثة تصاميم بطرقها ومرافقها، مع سبب كل قرار.")}
             {busy.plan ? (
               <Working title="يدرس الذكاء الاصطناعي المخطط" note="قد يستغرق هذا بضع دقائق. أبقِ الصفحة مفتوحة." />
             ) : errors.plan ? (
               <Failure title="فشل توليد التوزيع" message={errors.plan} onRetry={makePlan} />
             ) : !option ? (
               <div className="card start">
-                <p>المحمي {num(Math.round(countProtected(p.mask) * grid.cellW * grid.cellH))} م² من أصل {num(farm.widthM * farm.lengthM)} م².</p>
+                <p>نخطط الطرق والمرافق على {area(countKind(p.terrain!, "B") + countKind(p.terrain!, "R"))} م² من الأرض الفارغة والطرق القائمة، وقد نقترح نقل مربعات محدودة من المزروع.</p>
                 <button type="button" className="btn primary" onClick={makePlan}>اقترح التوزيع</button>
               </div>
             ) : null}
@@ -273,7 +327,7 @@ export default function Wizard() {
                 {tierTabs}
                 <div className="two">
                   <div className="card">
-                    <PlanSvg grid={grid} mask={p.mask} roadSide={farm.roadSide} elements={option.accepted} selected={selected} onSelect={setSelected} />
+                    <PlanSvg grid={grid} terrain={p.terrain!} photo={p.photo!} roadSide={farm.roadSide} option={option} selected={selected} onSelect={setSelected} />
                     <p className="hint">تصميم مبدئي، وليس مخططاً هندسياً. راجعه مع مهندس ومع الجهات المختصة قبل التنفيذ.</p>
                   </div>
                   <div>
@@ -284,6 +338,35 @@ export default function Wizard() {
                         <ul>{option.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
                       </div>
                     )}
+                    {option.relocations.some((r) => r.status !== "rejected") && (
+                      <div className="moves">
+                        <h2>مربعات نقترح نقلها</h2>
+                        <p className="hint">تبقى المساحة المزروعة كما هي. استشر مختصاً زراعياً في إمكانية النقل وموسمه، وألغِ ما لا يناسبك.</p>
+                        <ul>
+                          {option.relocations.map((r, i) => r.status !== "rejected" && (
+                            <li key={i}>
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={r.status === "moved"}
+                                  onChange={(e) => {
+                                    const list = p.declined[p.tier];
+                                    update({ declined: { ...p.declined, [p.tier]: e.target.checked ? list.filter((n) => n !== i) : [...list, i] } });
+                                    setSelected(null);
+                                  }}
+                                />
+                                <span>
+                                  <strong>{r.label}</strong>
+                                  <small>{area(r.w * r.h)} م²</small>
+                                  <span className="why">{r.reason}</span>
+                                </span>
+                              </label>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <h2>الطرق والمرافق</h2>
                     <ol className="reasons">
                       {option.accepted.map((e, i) => (
                         <li key={i} className={selected === i ? "on" : ""}>
@@ -298,10 +381,13 @@ export default function Wizard() {
                         </li>
                       ))}
                     </ol>
-                    {option.rejected.length > 0 && (
+                    {option.rejected.length + badMoves.length > 0 && (
                       <details className="rejected" open>
-                        <summary>عناصر رفضناها ({num(option.rejected.length)})</summary>
-                        <ul>{option.rejected.map((r, i) => <li key={i}><strong>{r.element.label}</strong>: {r.problems.join("، ")}</li>)}</ul>
+                        <summary>اقتراحات استبعدناها ({num(option.rejected.length + badMoves.length)})</summary>
+                        <ul>
+                          {badMoves.map((r, i) => <li key={`m${i}`}><strong>نقل {r.label}</strong>: {r.problems.join("، ")}</li>)}
+                          {option.rejected.map((r, i) => <li key={i}><strong>{r.element.label}</strong>: {r.problems.join("، ")}</li>)}
+                        </ul>
                       </details>
                     )}
                     <button type="button" className="btn" onClick={() => { if (window.confirm("سيُستبدل التوزيع الحالي، وتُحذف الصورة والنصوص المبنية عليه. هل تريد المتابعة؟")) makePlan(); }}>اقترح توزيعاً آخر</button>
@@ -314,34 +400,26 @@ export default function Wizard() {
 
         {step === 3 && option && (
           <section>
-            {heading("بعد التطوير", "صورة تخيلية لمزرعتك بمرافق الخيار الذي اخترته.")}
+            {heading("بعد التطوير", "صورة تخيلية من الأعلى، بطرق التصميم الذي اخترته ومرافقه.")}
             {tierTabs}
             <div className="card">
               {busy.image ? (
                 <Working title="يرسم الذكاء الاصطناعي الصورة" note="قد يستغرق هذا دقيقتين أو أكثر. أبقِ الصفحة مفتوحة." />
               ) : (
                 <>
-                  {errors.image && <Failure title="فشل توليد الصورة" message={errors.image} onRetry={p.photo ? makeImage : undefined} />}
+                  {errors.image && <Failure title="فشل توليد الصورة" message={errors.image} onRetry={makeImage} />}
                   {p.photo && p.image && (
                     <>
                       <BeforeAfter photo={p.photo} after={p.image.dataUrl} />
-                      {stale(p.image.tier)}
+                      {stale(p.image.design)}
                       <p className="note">
-                        هذه صورة تخيلية، وقد لا تطابق المخطط أو الواقع.{" "}
-                        {p.image.restored ? "أعدنا الأشجار التي حددتها من صورتك الأصلية، وقد يتغيّر ما حولها." : "طلبنا إبقاء الأشجار كما هي، لكن النموذج قد يغيّر بعضها، فقارن الصورتين."}
+                        هذه صورة تخيلية. غيّرنا فقط المربعات التي يمسها التصميم، وأبقينا بقية المزرعة من صورتك الأصلية.
                       </p>
                       <a className="btn" href={p.image.dataUrl} download="rayyah-after.jpg">تنزيل الصورة</a>
                     </>
                   )}
-                  {!p.photo ? photoPicker : (
-                    <details className="trees" open={!p.image}>
-                      <summary>ثبّت الأشجار في الصورة</summary>
-                      <p className="hint">حدّد الأشجار التي يجب ألا تتغير، وسنعيدها من صورتك الأصلية بعد التوليد. اترك الأرض الفارغة دون تحديد.</p>
-                      <GridPainter mask={p.photoMask} onChange={(photoMask) => update({ photoMask })} aspect={p.photo.width / p.photo.height} label="شبكة فوق صورة المزرعة" photo={p.photo.dataUrl} />
-                    </details>
-                  )}
-                  {p.photo && !errors.image && (
-                    <button type="button" className={p.image ? "btn" : "btn primary"} disabled={!p.photoMask.some((r) => r.includes("0"))} onClick={makeImage}>
+                  {!errors.image && (
+                    <button type="button" className={p.image ? "btn" : "btn primary"} onClick={makeImage}>
                       {p.image ? "ولّد صورة أخرى" : "ولّد الصورة"}
                     </button>
                   )}
@@ -356,7 +434,7 @@ export default function Wizard() {
             {heading("التكلفة والعائد", "كل الأرقام تقديرية، ومحسوبة من الافتراضات أدناه لا من دراسة سوق.")}
             <div className="options">
               {options.map((o) => {
-                const e = estimate(o.accepted, grid, p.assumptions);
+                const e = estimate(o.accepted, grid, p.assumptions, o.movedCells);
                 const over = e.capex - farm.budget;
                 return (
                   <article key={o.tier} className={p.tier === o.tier ? "card option on" : "card option"}>
@@ -417,7 +495,7 @@ export default function Wizard() {
             ) : null}
             {p.content && !busy.content && (
               <>
-                {stale(p.content.tier)}
+                {stale(p.content.design)}
                 {p.content.unsupported.length > 0 && <p className="note">وردت في النص أرقام لم تدخلها: {p.content.unsupported.join("، ")}. راجعها أو احذفها قبل النشر.</p>}
                 <article className="card copy">
                   <header><h2>الوصف التسويقي</h2><CopyButton text={p.content.data.description} /></header>
@@ -443,17 +521,20 @@ export default function Wizard() {
 
       <footer className="foot">
         <div>
-          {step > 0 && <button type="button" className="btn" disabled={locked && step <= 2} onClick={() => go(step - 1)}>السابق</button>}
+          {step > 0 && <button type="button" className="btn" disabled={locked} onClick={() => go(step - 1)}>السابق</button>}
           {step < 5 && (
             <button
               type="button"
               className="btn primary next"
-              disabled={(step === 1 && !!notReady) || (step === 2 && (!option || locked))}
+              disabled={(step === 1 && (!!notReady || locked)) || (step === 2 && (!option || locked))}
               onClick={() => {
                 if (step === 0 && !farm) {
                   setShowErrors(true);
                   requestAnimationFrame(() => document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
-                } else go(step + 1);
+                } else {
+                  go(step + 1);
+                  if (step === 0 && !p.terrain && !errors.terrain) analyze();
+                }
               }}
             >
               التالي: {STEPS[step + 1]}

@@ -1,60 +1,61 @@
 "use client";
-import { isProtected, TYPE_LABEL, type ElementType, type Grid, type Mask, type PlanElement, type RoadSide } from "@/lib/plan";
+import { KIND_COLOR, TYPE_COLOR } from "@/lib/colors";
+import { TYPE_LABEL, type Grid, type PlanOption, type RoadSide, type Terrain } from "@/lib/plan";
+import type { Photo } from "@/lib/project";
 import { num } from "@/lib/text";
-
-export const TYPE_COLOR: Record<ElementType, string> = {
-  entrance: "#7d2445",
-  parking: "#8d8668",
-  path: "#e5cf9f",
-  seating: "#e3a0b5",
-  cafe: "#b63f68",
-  restroom: "#5c7f80",
-};
 
 interface Props {
   grid: Grid;
-  mask: Mask;
+  terrain: Terrain;
+  photo: Photo;
   roadSide: RoadSide;
-  elements: PlanElement[];
+  option: PlanOption;
   selected: number | null;
   onSelect: (i: number | null) => void;
 }
 
-/** Drawn in metres, so shapes keep the farm's true proportions. */
-export default function PlanSvg({ grid, mask, roadSide, elements, selected, onSelect }: Props) {
+/** The design over the drone photo, drawn in metres. */
+export default function PlanSvg({ grid, terrain, photo, roadSide, option, selected, onSelect }: Props) {
   const { cols, rows, cellW, cellH } = grid;
   const W = cols * cellW;
   const H = rows * cellH;
   const u = Math.min(cellW, cellH);
-  const order = elements.map((e, i) => ({ e, i })).sort((a, b) => Number(b.e.type === "path") - Number(a.e.type === "path"));
+  const order = option.accepted.map((e, i) => ({ e, i })).sort((a, b) => Number(b.e.type === "path") - Number(a.e.type === "path"));
+  const moves = option.relocations.filter((r) => r.status === "moved");
   const bar = [1, 2, 5, 10, 20, 50, 100, 200, 500].filter((m) => m <= W / 3).pop() ?? 1;
 
   return (
     <div className={`plot road-${roadSide}`}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="plan" style={{ aspectRatio: W / H, maxWidth: `min(100%, calc(75vh * ${W / H}))` }} role="img" aria-label={`مخطط المزرعة وفيه ${num(elements.length)} عنصراً، وتفاصيلها في القائمة التالية`}>
-        <rect width={W} height={H} fill="#f4ecd8" />
-        {mask.map((row, y) =>
-          [...row].map(
-            (_, x) =>
-              isProtected(mask, x, y) && (
-                <g key={`${x},${y}`} transform={`translate(${x * cellW} ${y * cellH})`}>
-                  <rect width={cellW * 1.01} height={cellH * 1.01} fill="#7b8a4b" />
-                  <circle cx={cellW / 2} cy={cellH / 2} r={u * 0.3} fill="#4c5a2c" />
-                </g>
-              ),
-          ),
-        )}
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ aspectRatio: W / H, maxWidth: `min(100%, calc(75vh * ${W / H}))` }} role="img" aria-label={`مخطط المزرعة وفيه ${num(option.accepted.length)} عنصراً و${num(moves.length)} مربعات منقولة، وتفاصيلها في القائمة التالية`}>
+        <defs>
+          <marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+            <path d="M0 0 10 5 0 10Z" fill="#fff" />
+          </marker>
+        </defs>
+        <image href={photo.dataUrl} width={W} height={H} preserveAspectRatio="none" />
+        <rect width={W} height={H} fill="#fbf6ea" opacity={0.28} />
+        {terrain.map((row, y) => [...row].map((k, x) => k === "P" && <rect key={`${x},${y}`} x={x * cellW} y={y * cellH} width={cellW} height={cellH} fill={KIND_COLOR.P} opacity={0.42} />))}
+        {moves.map((r, i) => {
+          const [w, h] = [r.w * cellW, r.h * cellH];
+          return (
+            <g key={i}>
+              <rect x={r.x * cellW} y={r.y * cellH} width={w} height={h} fill="#e9dcbd" opacity={0.85} />
+              <rect x={r.x * cellW} y={r.y * cellH} width={w} height={h} fill="none" stroke="#fff" strokeWidth={u * 0.12} strokeDasharray={`${u * 0.35} ${u * 0.22}`} />
+              <rect x={r.toX * cellW} y={r.toY * cellH} width={w} height={h} fill={KIND_COLOR.P} stroke="#fff" strokeWidth={u * 0.12} />
+            </g>
+          );
+        })}
         {order.map(({ e, i }) => {
           const [x, y, w, h] = [e.x * cellW, e.y * cellH, e.w * cellW, e.h * cellH];
           const path = e.type === "path";
-          const pad = path ? 0 : u * 0.07;
+          const pad = path ? 0 : u * 0.06;
           return (
             <g key={i} onClick={() => onSelect(selected === i ? null : i)} className="element">
-              <rect x={x + pad} y={y + pad} width={w - pad * 2} height={h - pad * 2} rx={path ? 0 : u * 0.18} fill={TYPE_COLOR[e.type]} stroke={selected === i ? "#2b3318" : "none"} strokeWidth={u * 0.16} />
+              <rect x={x + pad} y={y + pad} width={w - pad * 2} height={h - pad * 2} rx={path ? 0 : u * 0.16} fill={TYPE_COLOR[e.type]} stroke={selected === i ? "#2b3318" : "none"} strokeWidth={u * 0.16} />
               {!path && (
                 <>
-                  <circle cx={x + w / 2} cy={y + h / 2} r={u * 0.38} fill="#fffdf7" />
-                  <text x={x + w / 2} y={y + h / 2} fontSize={u * 0.5} textAnchor="middle" dominantBaseline="central" fill="#2b3318" fontWeight={600}>
+                  <circle cx={x + w / 2} cy={y + h / 2} r={u * 0.4} fill="#fffdf7" />
+                  <text x={x + w / 2} y={y + h / 2} fontSize={u * 0.52} textAnchor="middle" dominantBaseline="central" fill="#2b3318" fontWeight={600}>
                     {i + 1}
                   </text>
                 </>
@@ -62,15 +63,23 @@ export default function PlanSvg({ grid, mask, roadSide, elements, selected, onSe
             </g>
           );
         })}
+        {moves.map((r, i) => (
+          <line key={i} x1={(r.x + r.w / 2) * cellW} y1={(r.y + r.h / 2) * cellH} x2={(r.toX + r.w / 2) * cellW} y2={(r.toY + r.h / 2) * cellH} stroke="#fff" strokeWidth={u * 0.16} markerEnd="url(#tip)" pointerEvents="none" />
+        ))}
       </svg>
       <span className="road">الطريق</span>
       <div className="legend">
         <span>
-          <i style={{ background: "#4c5a2c" }} /> محمي
+          <i style={{ background: KIND_COLOR.P }} /> مزروع
         </span>
         <span>
           <i style={{ background: TYPE_COLOR.path }} /> {TYPE_LABEL.path}
         </span>
+        {moves.length > 0 && (
+          <span>
+            <i className="dashed" /> مربع منقول
+          </span>
+        )}
         <span className="scale">
           <b style={{ width: `${(bar / W) * 100}%` }} /> {num(bar)} م
         </span>
