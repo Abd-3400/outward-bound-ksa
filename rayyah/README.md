@@ -47,7 +47,7 @@ npm run dev                  # http://localhost:3000
 | المتغير | مطلوب | الافتراضي |
 |---|---|---|
 | `GEMINI_API_KEY` | نعم | |
-| `GEMINI_MODEL` | لا | `gemini-helium` |
+| `GEMINI_MODEL` | لا | `gemini-helium,gemini-3.8-flash,gemini-3.5-flash-lite` (تُجرَّب بالترتيب) |
 | `AI_PROVIDER` | لا | `gemini`، أو `openai` للتحويل |
 | `OPENAI_API_KEY` | مع `openai` فقط | |
 | `OPENAI_TEXT_MODEL` | لا | `gpt-6.3-astra` |
@@ -62,7 +62,7 @@ npm run dev                  # http://localhost:3000
 
 ### Gemini (الافتراضي)
 
-- **التحليل والتوزيع والنصوص: `gemini-helium`** عبر Interactions API. توصي به Google للاستخدام العام، ومدخلاته ومخرجاته [مجانية في الخطة المجانية](https://aistudio.google.com/docs/pricing). للسرعة: `gemini-3.5-flash-lite`، وله خطة مجانية أيضاً.
+- **التحليل والتوزيع والنصوص: `gemini-helium`** عبر Interactions API. توصي به Google للاستخدام العام، ومدخلاته ومخرجاته [مجانية في الخطة المجانية](https://aistudio.google.com/docs/pricing). وإذا كان مزدحماً أو بلغ حده، ينتقل الخادم إلى `gemini-3.8-flash` ثم `gemini-3.5-flash-lite`، ولهما خطة مجانية أيضاً. قد تختلف الجودة بينها، ويسجل الخادم أي نموذج بديل أجاب.
 - **الصورة:** نماذج الصور لدى Google بلا خطة مجانية، فيرسم المتصفح المخطط فوق الصورة دون ذكاء اصطناعي.
 - قد تطلب Google [توثيق المشروع بالجوال](https://aistudio.google.com/docs/verification) قبل الخطة المجانية. وحدود الطلبات تختلف حسب المشروع، وتظهر في Google AI Studio.
 

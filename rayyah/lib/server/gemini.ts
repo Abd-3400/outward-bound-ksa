@@ -2,7 +2,12 @@ import "server-only";
 import { z } from "zod";
 import { AiFailure, type JsonRequest } from "./ai";
 
-export const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-helium";
+/**
+ * All free. Google often answers 503 when a model is in high demand, and free
+ * limits are counted per model, so the next one can usually still answer.
+ */
+const MODELS = process.env.GEMINI_MODEL?.split(",").map((m) => m.trim()).filter(Boolean) ?? [];
+if (!MODELS.length) MODELS.push("gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite");
 const BASE = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
 
 /**
@@ -19,8 +24,30 @@ export function geminiSchema(schema: z.ZodType): unknown {
   return clean(z.toJSONSchema(schema));
 }
 
-/** Ask Gemini through the Interactions API and return the raw JSON text. */
+/** Try each model once, then go round again after a short wait. */
 export async function askGemini(req: JsonRequest): Promise<string> {
+  const deadline = Date.now() + req.timeoutMs;
+  let last: unknown;
+  for (const pause of [0, 3000]) {
+    if (pause) await new Promise((r) => setTimeout(r, pause));
+    for (const model of MODELS) {
+      const timeoutMs = deadline - Date.now();
+      if (timeoutMs < 10_000) throw last ?? new AiFailure("timeout");
+      try {
+        const text = await askModel(model, { ...req, timeoutMs });
+        if (model !== MODELS[0]) console.warn(`Gemini: ${model} answered instead of ${MODELS[0]}`);
+        return text;
+      } catch (err) {
+        if (!(err instanceof AiFailure && (err.code === "busy" || err.code === "free_limit"))) throw err;
+        last = err;
+      }
+    }
+  }
+  throw last;
+}
+
+/** One request through the Interactions API. Returns the raw JSON text. */
+async function askModel(model: string, req: JsonRequest): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AiFailure("missing_key");
   const res = await fetch(`${BASE}/v1beta/interactions`, {
@@ -28,7 +55,7 @@ export async function askGemini(req: JsonRequest): Promise<string> {
     headers: { "Content-Type": "application/json", "x-goog-api-key": key, "Api-Revision": "2026-05-20" },
     signal: AbortSignal.timeout(req.timeoutMs),
     body: JSON.stringify({
-      model: GEMINI_MODEL,
+      model,
       system_instruction: req.instructions,
       input: [
         { type: "text", text: req.text },
@@ -40,7 +67,7 @@ export async function askGemini(req: JsonRequest): Promise<string> {
     }),
   });
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw geminiFailure(res.status, body);
+  if (!res.ok) throw geminiFailure(model, res.status, body);
   if (body?.status !== "completed") {
     console.error("Gemini did not finish", { status: body?.status });
     throw new AiFailure("bad_output");
@@ -53,10 +80,10 @@ export async function askGemini(req: JsonRequest): Promise<string> {
     .join("");
 }
 
-function geminiFailure(status: number, body: { error?: { code?: unknown; status?: unknown; message?: unknown } } | null): AiFailure {
+function geminiFailure(model: string, status: number, body: { error?: { code?: unknown; status?: unknown; message?: unknown } } | null): AiFailure {
   const message = String(body?.error?.message ?? "");
   // Log the reason, never the key or the farm's data.
-  console.error("Gemini error", { status, code: body?.error?.status ?? body?.error?.code, message: message.slice(0, 300) });
+  console.error("Gemini error", { model, status, code: body?.error?.status ?? body?.error?.code, message: message.slice(0, 300) });
   const all = JSON.stringify(body?.error ?? "");
   if (status === 401 || /API[_ ]KEY[_ ]INVALID|API key not valid|API key expired|reported as leaked/i.test(all)) return new AiFailure("bad_key");
   if (/must be verified|VERIFICATION_REQUIRED/i.test(all)) return new AiFailure("verify");
