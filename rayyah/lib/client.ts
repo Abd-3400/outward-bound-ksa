@@ -119,7 +119,9 @@ export async function griddedPhoto(photo: Photo, grid: Grid): Promise<Blob> {
 }
 
 /** The photo with the plan painted on it, as a position guide for the edit. */
-export async function planOnPhoto(photo: Photo, o: PlanOption, grid: Grid): Promise<Blob> {
+export const planOnPhoto = async (photo: Photo, o: PlanOption, grid: Grid) => toBlob((await paintPlan(photo, o, grid)).c, "image/jpeg", 0.85);
+
+async function paintPlan(photo: Photo, o: PlanOption, grid: Grid) {
   const { width, height } = photo;
   const { c, ctx } = canvas(width, height);
   ctx.drawImage(await load(photo.dataUrl), 0, 0);
@@ -140,7 +142,14 @@ export async function planOnPhoto(photo: Photo, o: PlanOption, grid: Grid): Prom
     ctx.fillStyle = TYPE_COLOR[e.type];
     ctx.fillRect(e.x * cw + (w * (1 - k)) / 2, e.y * ch + (h * (1 - k)) / 2, w * k, h * k);
   }
-  return toBlob(c, "image/jpeg", 0.85);
+  return { c, ctx };
+}
+
+/** The plan drawn over the photo for the owner to see. No AI is involved. */
+export async function planPicture(photo: Photo, o: PlanOption, grid: Grid): Promise<string> {
+  const { c, ctx } = await paintPlan(photo, o, grid);
+  await stamp(ctx, photo, "رسم توضيحي للمخطط");
+  return c.toDataURL("image/jpeg", 0.9);
 }
 
 export async function dataUrlBlob(url: string) {
@@ -170,20 +179,24 @@ export async function finishImage(result: Blob, photo: Photo, mask: Mask): Promi
     layer.ctx.drawImage(await load(photo.dataUrl), 0, 0, width, height);
     ctx.drawImage(layer.c, 0, 0);
 
-    const size = Math.round(Math.max(width, height) / 48);
-    await document.fonts.load(`600 ${size}px "IBM Plex Sans Arabic"`, "صورة");
-    ctx.font = `600 ${size}px "IBM Plex Sans Arabic", sans-serif`;
-    ctx.direction = "rtl";
-    const text = "صورة تخيلية بالذكاء الاصطناعي";
-    const w = ctx.measureText(text).width + size * 1.6;
-    ctx.fillStyle = "rgba(43,51,24,.82)";
-    ctx.fillRect(width - w, height - size * 2.2, w, size * 2.2);
-    ctx.fillStyle = "#fbf6ea";
-    ctx.textAlign = "right";
-    ctx.textBaseline = "middle";
-    ctx.fillText(text, width - size * 0.8, height - size * 1.1);
+    await stamp(ctx, photo, "صورة تخيلية بالذكاء الاصطناعي");
     return c.toDataURL("image/jpeg", 0.9);
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/** Say on the picture itself what it is, so the label survives a download. */
+async function stamp(ctx: CanvasRenderingContext2D, { width, height }: Photo, text: string) {
+  const size = Math.round(Math.max(width, height) / 48);
+  await document.fonts.load(`600 ${size}px "IBM Plex Sans Arabic"`, "صورة");
+  ctx.font = `600 ${size}px "IBM Plex Sans Arabic", sans-serif`;
+  ctx.direction = "rtl";
+  const w = ctx.measureText(text).width + size * 1.6;
+  ctx.fillStyle = "rgba(43,51,24,.82)";
+  ctx.fillRect(width - w, height - size * 2.2, w, size * 2.2);
+  ctx.fillStyle = "#fbf6ea";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, width - size * 0.8, height - size * 1.1);
 }

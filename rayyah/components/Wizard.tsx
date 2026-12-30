@@ -11,6 +11,7 @@ import type { Content } from "@/lib/schema";
 import { num, roughSar, sar } from "@/lib/text";
 import BeforeAfter from "./BeforeAfter";
 import CropPicker from "./CropPicker";
+import PlanPicture from "./PlanPicture";
 import PlanSvg from "./PlanSvg";
 import TerrainMap from "./TerrainMap";
 import { CopyButton, Failure, Field, Logo, NumberInput, Working } from "./ui";
@@ -18,7 +19,13 @@ import { CopyButton, Failure, Field, Logo, NumberInput, Working } from "./ui";
 const STEPS = ["المزرعة", "التحليل", "التوزيع", "الصورة", "التكلفة", "التسويق"];
 type Job = "terrain" | "plan" | "image" | "content";
 
-export default function Wizard() {
+interface Props {
+  provider: "gemini" | "openai";
+  /** Whether the server can turn the photo into a realistic "after" picture. */
+  makesPhotos: boolean;
+}
+
+export default function Wizard({ provider, makesPhotos }: Props) {
   const [p, setP] = useState<Project | null>(null);
   const [busy, setBusy] = useState<Partial<Record<Job, boolean>>>({});
   const [errors, setErrors] = useState<Partial<Record<Job | "photo", string>>>({});
@@ -171,7 +178,12 @@ export default function Wizard() {
         <span>{p.photo ? "تغيير الصورة" : "ارفع صورة من الأعلى"}</span>
       </label>
       <p className={errors.photo || (showErrors && problems.photo) ? "hint bad" : "hint"} role={errors.photo ? "alert" : undefined}>
-        {errors.photo || (showErrors && problems.photo) || "وجّه الكاميرا إلى الأسفل تماماً، وأظهر المزرعة كاملة مع الطريق المؤدي إليها. تُرسل الصورة إلى OpenAI لتحليلها."}
+        {errors.photo || (showErrors && problems.photo) || "وجّه الكاميرا إلى الأسفل تماماً، وأظهر المزرعة كاملة مع الطريق المؤدي إليها."}
+      </p>
+      <p className="note">
+        {provider === "openai"
+          ? "تُرسل الصورة وبيانات المزرعة إلى OpenAI لتحليلها."
+          : "تُرسل الصورة وبيانات المزرعة إلى Google Gemini بخطته المجانية. قد تستخدمها Google لتحسين منتجاتها وقد يطّلع عليها مراجعون، فلا ترفع صورة فيها أشخاص ولا تكتب معلومات خاصة."}
       </p>
       {p.photo?.oblique && <p className="note">بيانات الدرون تشير إلى أن الكاميرا كانت مائلة. الصورة المائلة تعطي مساحات خاطئة، والأفضل صورة عمودية.</p>}
     </div>
@@ -400,17 +412,19 @@ export default function Wizard() {
 
         {step === 3 && option && (
           <section>
-            {heading("بعد التطوير", "صورة تخيلية من الأعلى، بطرق التصميم الذي اخترته ومرافقه.")}
+            {heading("بعد التطوير", makesPhotos ? "صورة تخيلية من الأعلى، بطرق التصميم الذي اخترته ومرافقه." : "المخطط الذي اخترته مرسوماً فوق صورة مزرعتك. حرّك الفاصل للمقارنة.")}
             {tierTabs}
             <div className="card">
-              {busy.image ? (
+              {!makesPhotos ? (
+                p.photo && grid && <PlanPicture photo={p.photo} option={option} grid={grid} />
+              ) : busy.image ? (
                 <Working title="يرسم الذكاء الاصطناعي الصورة" note="قد يستغرق هذا دقيقتين أو أكثر. أبقِ الصفحة مفتوحة." />
               ) : (
                 <>
                   {errors.image && <Failure title="فشل توليد الصورة" message={errors.image} onRetry={makeImage} />}
                   {p.photo && p.image && (
                     <>
-                      <BeforeAfter photo={p.photo} after={p.image.dataUrl} />
+                      <BeforeAfter photo={p.photo} after={p.image.dataUrl} alt="المزرعة بعد التطوير، صورة تخيلية" />
                       {stale(p.image.design)}
                       <p className="note">
                         هذه صورة تخيلية. غيّرنا فقط المربعات التي يمسها التصميم، وأبقينا بقية المزرعة من صورتك الأصلية.

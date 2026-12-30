@@ -4,6 +4,7 @@ import { TYPE_LABEL } from "@/lib/plan";
 import { imageRequest } from "@/lib/schema";
 import { AiFailure, fail, failFrom, IMAGE_MODEL, IMAGE_QUALITY, openai } from "@/lib/server/ai";
 import { guard } from "@/lib/server/guard";
+import { MAKES_PHOTOS } from "@/lib/server/provider";
 import { readForm, readUpload, toPng } from "@/lib/server/upload";
 
 export const maxDuration = 300;
@@ -11,6 +12,8 @@ export const maxDuration = 300;
 export async function POST(req: Request) {
   const blocked = guard(req, "image", 8);
   if (blocked) return blocked;
+
+  if (!MAKES_PHOTOS) return fail("no_image");
 
   const { form, data } = await readForm(req);
   const body = imageRequest.safeParse(data);

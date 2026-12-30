@@ -37,20 +37,23 @@ export async function POST(req: Request) {
   const [photo, gridded] = await Promise.all([readUpload(form.get("photo"), "jpeg", width, height), readUpload(form.get("grid"), "jpeg", width, height)]);
   if (!photo || !gridded) return fail("bad_input");
 
-  const image = (b: Buffer) => ({ type: "input_image" as const, detail: "original" as const, image_url: `data:image/jpeg;base64,${b.toString("base64")}` });
-  try {
-    const result = await generateJson({
+  const started = Date.now();
+  const ask = (timeoutMs: number) =>
+    generateJson({
       schema: aiAnalysis(cols, rows),
       name: "farm_analysis",
       instructions: INSTRUCTIONS,
-      input: [
-        {
-          role: "user",
-          content: [{ type: "input_text", text: `الشبكة: ${cols} عموداً و${rows} صفاً. المحاصيل كما ذكرها المالك: ${crops.join("، ")}.` }, image(photo), image(gridded)],
-        },
-      ],
+      text: `الشبكة: ${cols} عموداً و${rows} صفاً. أعد ${rows} صفاً بالضبط، وفي كل صف ${cols} حرفاً بالضبط. المحاصيل كما ذكرها المالك: ${crops.join("، ")}.`,
+      images: [photo, gridded],
       effort: "medium",
-      timeoutMs: 285_000,
+      timeoutMs,
+    });
+  try {
+    const result = await ask(285_000).catch((err) => {
+      // A miscounted row is the usual fault, and a second reading often fixes it.
+      const left = 285_000 - (Date.now() - started);
+      if (err instanceof AiFailure && err.code === "bad_output" && left > 60_000) return ask(left);
+      throw err;
     });
     if (!result.suitable) throw new AiFailure("bad_photo", result.issue);
     const terrain = [...result.rows].sort((a, b) => a.y - b.y);

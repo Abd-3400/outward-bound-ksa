@@ -38,7 +38,7 @@ export async function POST(req: Request) {
 - ملاحظات المالك: ${farm.notes || "لا توجد"}`;
 
   try {
-    const content = await generateJson({ schema: aiContent, name: "farm_marketing", instructions: INSTRUCTIONS, input: facts, effort: "low", timeoutMs: 110_000 });
+    const content = await generateJson({ schema: aiContent, name: "farm_marketing", instructions: INSTRUCTIONS, text: facts, effort: "low", timeoutMs: 110_000 });
     return Response.json({ content, unsupported: unsupportedNumbers(JSON.stringify(content), facts) });
   } catch (err) {
     return failFrom(err);

@@ -83,7 +83,7 @@ export async function POST(req: Request) {
   const started = Date.now();
   const input = describeFarm(farm, grid, terrain, assumptions);
   const ask = async (text: string, timeoutMs: number) => {
-    const plan = await generateJson({ schema: aiPlan, name: "farm_layout", instructions: INSTRUCTIONS, input: text, effort: "medium", timeoutMs });
+    const plan = await generateJson({ schema: aiPlan, name: "farm_layout", instructions: INSTRUCTIONS, text, effort: "medium", timeoutMs });
     const result = review(plan, farm, grid, terrain, assumptions);
     if (!result) throw new AiFailure("bad_output");
     return { plan, ...result };

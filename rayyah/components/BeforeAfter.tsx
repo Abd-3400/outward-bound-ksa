@@ -3,11 +3,11 @@
 import { useState } from "react";
 import type { Photo } from "@/lib/project";
 
-export default function BeforeAfter({ photo, after }: { photo: Photo; after: string }) {
-  const [at, setAt] = useState(50);
+export default function BeforeAfter({ photo, after, alt, start = 50 }: { photo: Photo; after: string; alt: string; start?: number }) {
+  const [at, setAt] = useState(start);
   return (
     <div className="compare" dir="ltr" style={{ aspectRatio: photo.width / photo.height }}>
-      <img src={after} alt="المزرعة بعد التطوير، صورة تخيلية" />
+      <img src={after} alt={alt} />
       <img src={photo.dataUrl} alt="المزرعة قبل التطوير" style={{ clipPath: `inset(0 ${100 - at}% 0 0)` }} />
       <span className="divider" style={{ left: `${at}%` }} />
       <span className="tag start">قبل</span>

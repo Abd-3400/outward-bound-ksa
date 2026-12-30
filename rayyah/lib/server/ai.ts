@@ -1,27 +1,34 @@
 import "server-only";
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
-import type { ResponseInput } from "openai/resources/responses/responses";
 import type { z } from "zod";
+import { askGemini } from "./gemini";
+import { PROVIDER } from "./provider";
 
 export const TEXT_MODEL = process.env.OPENAI_TEXT_MODEL || "gpt-6.3-astra";
 export const IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-sunburst";
 const QUALITIES = ["low", "medium", "high", "xhigh", "max", "auto"] as const;
 export const IMAGE_QUALITY = QUALITIES.find((q) => q === process.env.OPENAI_IMAGE_QUALITY) ?? "medium";
 
+const AI = PROVIDER === "openai" ? "OpenAI" : "Gemini";
+const KEY = PROVIDER === "openai" ? "OPENAI_API_KEY" : "GEMINI_API_KEY";
+
 const ERRORS = {
-  missing_key: [503, "مفتاح OpenAI غير مضبوط على الخادم. أضف OPENAI_API_KEY إلى متغيرات البيئة ثم أعد النشر."],
-  bad_key: [502, "رفض OpenAI مفتاح الخادم. تحقق من صحة OPENAI_API_KEY."],
-  no_access: [502, "حساب OpenAI لا يملك صلاحية هذا النموذج. قد يلزم توثيق المؤسسة في إعدادات OpenAI."],
+  missing_key: [503, `مفتاح ${AI} غير مضبوط على الخادم. أضف ${KEY} إلى متغيرات البيئة ثم أعد النشر.`],
+  bad_key: [502, `رفض ${AI} مفتاح الخادم. تحقق من صحة ${KEY}.`],
+  no_access: [502, PROVIDER === "openai" ? "حساب OpenAI لا يملك صلاحية هذا النموذج. قد يلزم توثيق المؤسسة في إعدادات OpenAI." : "حساب Google لا يملك صلاحية استخدام Gemini. راجع حالة المشروع في Google AI Studio."],
   no_model: [502, "النموذج المحدد غير موجود أو غير متاح لهذا الحساب. راجع اسم النموذج في متغيرات البيئة."],
-  quota: [502, "لا يوجد رصيد في حساب OpenAI. أضف رصيداً من صفحة الفوترة ثم أعد المحاولة."],
+  verify: [502, "تطلب Google توثيق المشروع بالجوال قبل استخدام الخطة المجانية. افتح صفحة المشاريع في Google AI Studio وأكمل التوثيق."],
+  free_limit: [503, "بلغنا حد خطة Gemini المجانية. انتظر دقيقة ثم أعد المحاولة، وإن تكرر ذلك فجرّب غداً."],
+  no_image: [501, "توليد الصورة غير متاح مع Gemini المجاني. اعرض المخطط فوق صورة الدرون بدلاً منها."],
+  quota: [502, `لا يوجد رصيد في حساب ${AI}. أضف رصيداً من صفحة الفوترة ثم أعد المحاولة.`],
   spend_limit: [502, "بلغ حساب OpenAI حد الإنفاق أو الاستخدام المسموح. ارفع الحد من إعدادات OpenAI ثم أعد المحاولة."],
-  busy: [503, "خدمة OpenAI مزدحمة الآن. انتظر دقيقة ثم أعد المحاولة."],
+  busy: [503, `خدمة ${AI} مزدحمة الآن. انتظر دقيقة ثم أعد المحاولة.`],
   timeout: [504, "استغرق الذكاء الاصطناعي وقتاً أطول من المسموح. أعد المحاولة."],
   bad_photo: [422, "الصورة لا تصلح للتحليل."],
   refused: [422, "رفض الذكاء الاصطناعي هذا الطلب. عدّل النص أو الصورة ثم أعد المحاولة."],
   bad_output: [502, "أعاد الذكاء الاصطناعي نتيجة ناقصة أو غير صالحة، فلم نعرضها. أعد المحاولة."],
-  upstream: [502, "تعذّر الحصول على نتيجة من OpenAI. أعد المحاولة بعد قليل."],
+  upstream: [502, `تعذّر الحصول على نتيجة من ${AI}. أعد المحاولة بعد قليل.`],
   bad_input: [400, "البيانات المرسلة غير مكتملة أو غير صالحة. راجع الخطوات السابقة."],
   app_limit: [429, "بلغت حد الطلبات لهذه الساعة. أعد المحاولة لاحقاً."],
   forbidden: [403, "الطلب مرفوض."],
@@ -42,7 +49,7 @@ export function fail(code: ErrorCode, detail?: string): Response {
 /** Turn any failure into a clear response. Details go to the server log only. */
 export function failFrom(err: unknown): Response {
   if (err instanceof AiFailure) return fail(err.code, err.detail);
-  if (err instanceof OpenAI.APIConnectionTimeoutError) return fail("timeout");
+  if (err instanceof OpenAI.APIConnectionTimeoutError || (err instanceof DOMException && err.name === "TimeoutError")) return fail("timeout");
   if (err instanceof OpenAI.APIError) {
     console.error("OpenAI error", { status: err.status, code: err.code, type: err.type, requestID: err.requestID });
     // Billing failures also arrive as 429, but waiting does not fix them.
@@ -64,34 +71,48 @@ export function openai() {
   return new OpenAI();
 }
 
-export async function generateJson<T extends z.ZodType>(opts: {
-  schema: T;
+export interface JsonRequest {
+  schema: z.ZodType;
   name: string;
   instructions: string;
-  input: string | ResponseInput;
+  text: string;
+  /** JPEG pictures, in the order the instructions describe them. */
+  images?: Buffer[];
   effort: "low" | "medium";
   timeoutMs: number;
-}): Promise<z.infer<T>> {
+}
+
+async function askOpenAI(req: JsonRequest): Promise<string> {
+  const images = (req.images ?? []).map((b) => ({ type: "input_image" as const, detail: "original" as const, image_url: `data:image/jpeg;base64,${b.toString("base64")}` }));
   const res = await openai().responses.create(
     {
       model: TEXT_MODEL,
-      instructions: opts.instructions,
-      input: opts.input,
-      reasoning: { effort: opts.effort },
-      text: { format: zodTextFormat(opts.schema, opts.name) },
+      instructions: req.instructions,
+      input: [{ role: "user", content: [{ type: "input_text", text: req.text }, ...images] }],
+      reasoning: { effort: req.effort },
+      text: { format: zodTextFormat(req.schema, req.name) },
       store: false,
     },
-    { timeout: opts.timeoutMs, maxRetries: 0 },
+    { timeout: req.timeoutMs, maxRetries: 0 },
   );
   if (res.output.some((o) => o.type === "message" && o.content.some((c) => c.type === "refusal"))) throw new AiFailure("refused");
   if (res.status !== "completed") throw new AiFailure("bad_output");
+  return res.output_text;
+}
+
+/** One structured answer, checked against the full schema whoever wrote it. */
+export async function generateJson<T extends z.ZodType>(req: JsonRequest & { schema: T }): Promise<z.infer<T>> {
+  const text = await (PROVIDER === "openai" ? askOpenAI(req) : askGemini(req));
   let json: unknown;
   try {
-    json = JSON.parse(res.output_text);
+    json = JSON.parse(text);
   } catch {
     throw new AiFailure("bad_output");
   }
-  const parsed = opts.schema.safeParse(json);
-  if (!parsed.success) throw new AiFailure("bad_output");
+  const parsed = req.schema.safeParse(json);
+  if (!parsed.success) {
+    console.error("AI reply broke the schema", parsed.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.code}`));
+    throw new AiFailure("bad_output");
+  }
   return parsed.data;
 }

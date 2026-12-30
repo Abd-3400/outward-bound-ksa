@@ -5,9 +5,9 @@ const hits = new Map<string, number[]>();
 const HOUR = 3_600_000;
 
 /**
- * Cheap protection for a paid key behind a public page. The counter lives in
+ * Cheap protection for a metered key behind a public page. The counter lives in
  * one server instance, so it slows abuse rather than stopping it; the README
- * explains the real limits to set at OpenAI and Vercel.
+ * explains the real limits to set at the AI provider and Vercel.
  */
 export function guard(req: Request, bucket: string, perHour: number): Response | null {
   const site = req.headers.get("sec-fetch-site");
