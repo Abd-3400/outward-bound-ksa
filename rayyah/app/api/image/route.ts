@@ -1,4 +1,5 @@
 import { toFile } from "openai";
+import sharp from "sharp";
 import { validSize } from "@/lib/photo-size";
 import { TYPE_LABEL } from "@/lib/plan";
 import { imageRequest } from "@/lib/schema";
@@ -35,6 +36,19 @@ export async function POST(req: Request) {
   }
 
   const { crop, facilities, width, height } = body.data;
+
+  // OpenAI requires the photo and its mask to share format and size. The photo
+  // travels as JPEG to fit Vercel's limit and becomes PNG here.
+  let image = { bytes: photoBytes as Uint8Array, name: "farm.jpg", type: "image/jpeg" };
+  try {
+    const opts = { limitInputPixels: 4_000_000 };
+    const metas = await Promise.all([photoBytes, ...(maskBytes ? [maskBytes] : [])].map((b) => sharp(b, opts).metadata()));
+    if (metas.some((m) => m.width !== width || m.height !== height)) return fail("bad_input");
+    if (maskBytes) image = { bytes: await sharp(photoBytes, opts).png().toBuffer(), name: "farm.png", type: "image/png" };
+  } catch {
+    return fail("bad_input");
+  }
+
   const list = [...new Set(facilities.map((f) => `${TYPE_LABEL[f.type]} (${f.label})`))].join("، ");
   const prompt = `Edit this real photograph of a working farm in Taif, Saudi Arabia (crop: ${crop}) to show how it could look after light agritourism development.
 
@@ -48,7 +62,7 @@ Photorealistic, natural result. No people, text, signs, logos or brand names.${m
     const res = await openai().images.edit(
       {
         model: IMAGE_MODEL,
-        image: await toFile(photoBytes, "farm.jpg", { type: "image/jpeg" }),
+        image: await toFile(image.bytes, image.name, { type: image.type }),
         ...(maskBytes && { mask: await toFile(maskBytes, "mask.png", { type: "image/png" }) }),
         prompt,
         size: `${width}x${height}`,

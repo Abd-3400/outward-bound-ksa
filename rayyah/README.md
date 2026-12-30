@@ -55,12 +55,14 @@ npm run dev                  # http://localhost:3000
 
 ## النماذج
 
-اختيرت الأسماء في 30 ديسمبر 2026:
+تحققنا من الأسماء في توثيق OpenAI بتاريخ 30 ديسمبر 2026، وكلاهما موسوم فيه بأنه الأحدث:
 
 - **النصوص والتوزيع: `gpt-6.3-astra`** عبر Responses API مع Structured Outputs الصارمة. توصي به OpenAI نقطة بداية للمشاريع الجديدة. لتكلفة أقل: `gpt-6.2-sol` أو `gpt-6-luna`.
-- **الصورة: `gpt-image-2.6-sunburst`** عبر Images Edit، وتصفه OpenAI بأنه للتفاصيل الدقيقة. للسرعة: `gpt-image-2.6-flare`. النماذج الأقدم من GPT Image 2 قد ترفض المقاسات المخصصة التي يرسلها التطبيق.
+- **الصورة: `gpt-image-2.6-sunburst`** عبر Images Edit، وتصفه OpenAI بأنه للتفاصيل الدقيقة. للسرعة: `gpt-image-2.6-flare`. لا تستخدم `gpt-image-2`، إذ يتوقف في 10 فبراير 2027، أما `gpt-image-1.5` وما قبله فقد أُوقف.
 
-المصدر: تعريفات حزمة `openai` الرسمية 7.82.1، ونتائج البحث في [صفحة النماذج](https://developers.openai.com/api/docs/models) و[دليل المخرجات المنظمة](https://developers.openai.com/api/docs/guides/structured-outputs) و[دليل الصور](https://developers.openai.com/api/docs/guides/image-generation). تتغير الأسماء، فراجع هذه الصفحات قبل النشر.
+المصدر: [النماذج](https://developers.openai.com/api/docs/models) و[GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) و[GPT-Image-2.6 Sunburst](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst) و[النماذج الموقوفة](https://developers.openai.com/api/docs/deprecations). تتغير الأسماء، فراجع هذه الصفحات من حين إلى آخر.
+
+قد تطلب OpenAI [توثيق المؤسسة](https://help.openai.com/en/articles/10910291-api-organization-verification) قبل استخدام نماذج الصور.
 
 ## كيف تُطبّق القواعد
 
