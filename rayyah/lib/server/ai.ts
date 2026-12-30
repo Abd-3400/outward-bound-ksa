@@ -14,7 +14,8 @@ const ERRORS = {
   bad_key: [502, "رفض OpenAI مفتاح الخادم. تحقق من صحة OPENAI_API_KEY."],
   no_access: [502, "حساب OpenAI لا يملك صلاحية هذا النموذج. قد يلزم توثيق المؤسسة في إعدادات OpenAI."],
   no_model: [502, "النموذج المحدد غير موجود أو غير متاح لهذا الحساب. راجع اسم النموذج في متغيرات البيئة."],
-  quota: [502, "نفد رصيد حساب OpenAI أو بلغ حد الإنفاق."],
+  quota: [502, "لا يوجد رصيد في حساب OpenAI. أضف رصيداً من صفحة الفوترة ثم أعد المحاولة."],
+  spend_limit: [502, "بلغ حساب OpenAI حد الإنفاق أو الاستخدام المسموح. ارفع الحد من إعدادات OpenAI ثم أعد المحاولة."],
   busy: [503, "خدمة OpenAI مزدحمة الآن. انتظر دقيقة ثم أعد المحاولة."],
   timeout: [504, "استغرق الذكاء الاصطناعي وقتاً أطول من المسموح. أعد المحاولة."],
   bad_photo: [422, "الصورة لا تصلح للتحليل."],
@@ -44,7 +45,9 @@ export function failFrom(err: unknown): Response {
   if (err instanceof OpenAI.APIConnectionTimeoutError) return fail("timeout");
   if (err instanceof OpenAI.APIError) {
     console.error("OpenAI error", { status: err.status, code: err.code, type: err.type, requestID: err.requestID });
-    if (err.code === "insufficient_quota" || err.code === "billing_hard_limit_reached") return fail("quota");
+    // Billing failures also arrive as 429, but waiting does not fix them.
+    if (/_(spend|usage)_limit_exceeded$|^billing_hard_limit_reached$/.test(err.code ?? "")) return fail("spend_limit");
+    if (err.code === "credit_balance_exhausted" || err.code === "insufficient_quota" || err.type === "insufficient_quota") return fail("quota");
     if (err.code === "moderation_blocked" || err.code === "content_policy_violation") return fail("refused");
     if (err.status === 401) return fail("bad_key");
     if (err.status === 403) return fail("no_access");
