@@ -145,17 +145,21 @@ export function cellsOf(e: { x: number; y: number; w: number; h: number }): [num
 
 const key = (x: number, y: number) => `${x},${y}`;
 
-function onRoadEdge(x: number, y: number, grid: Grid, side: RoadSide) {
-  if (side === "top") return y === 0;
-  if (side === "bottom") return y === grid.rows - 1;
-  if (side === "left") return x === 0;
-  return x === grid.cols - 1;
+/**
+ * On the farm's boundary facing the road. A public road in the photo is read as
+ * "outside", so the boundary is the first cell after those, not the photo's edge.
+ */
+function onRoadEdge(x: number, y: number, grid: Grid, side: RoadSide, t?: Terrain) {
+  const [dx, dy] = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] }[side];
+  if (t?.[y]?.[x] === "O") return false;
+  for (let cx = x + dx, cy = y + dy; cx >= 0 && cy >= 0 && cx < grid.cols && cy < grid.rows; cx += dx, cy += dy) if (t?.[cy][cx] !== "O") return false;
+  return true;
 }
 
 export function checkFarmReady(t: Terrain, grid: Grid, side: RoadSide): string | null {
   if (countKind(t, "P") === 0) return "لم يظهر في التحليل أي جزء مزروع. صحّح التحليل أو جرّب صورة أوضح.";
   if (countKind(t, "B") + countKind(t, "R") < LIMITS.minFreeCells) return "الأرض الفارغة في الصورة أقل من أن تتسع للمرافق.";
-  const edge = cellsOf({ x: 0, y: 0, w: grid.cols, h: grid.rows }).filter(([x, y]) => onRoadEdge(x, y, grid, side));
+  const edge = cellsOf({ x: 0, y: 0, w: grid.cols, h: grid.rows }).filter(([x, y]) => onRoadEdge(x, y, grid, side, t));
   if (!edge.some(([x, y]) => "BRP".includes(t[y][x]))) return "لا يوجد مكان للمدخل على جهة الطريق المحددة. اختر جهة أخرى.";
   return null;
 }
@@ -216,7 +220,7 @@ export function checkLayout(elements: PlanElement[], grid: Grid, mask: Mask, sid
       const zone = w * h * grid.cellW * grid.cellH;
       if (!(element.builtAreaM2 > 0) || element.builtAreaM2 > zone * 1.01) problems.push("المساحة المبنية لا تتسع لها المنطقة");
     }
-    if (type === "entrance" && !cells.some(([cx, cy]) => onRoadEdge(cx, cy, grid, side))) problems.push("المدخل ليس على جهة الطريق");
+    if (type === "entrance" && !cells.some(([cx, cy]) => onRoadEdge(cx, cy, grid, side, terrain))) problems.push("المدخل ليس على جهة الطريق");
 
     if (problems.length) {
       rejected.push({ element, problems });

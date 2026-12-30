@@ -61,9 +61,16 @@ test("missing and disconnected facilities are reported", () => {
 test("the farm needs crops, free space and road access", () => {
   assert.ok(checkFarmReady(bare, grid, "bottom"));
   assert.equal(checkFarmReady(terrain, grid, "bottom"), null);
-  const edge = setKind(terrain, Array.from({ length: 16 }, (_, x) => [x, 23] as [number, number]), "O");
+  const edge = setKind(terrain, Array.from({ length: 16 }, (_, x) => [x, 23] as [number, number]), "S");
   assert.ok(checkFarmReady(edge, grid, "bottom"));
   assert.equal(checkFarmReady(edge, grid, "top"), null);
+});
+
+test("a public road outside the farm does not block the entrance", () => {
+  const road = setKind(setKind(terrain, Array.from({ length: 16 }, (_, x) => [x, 23]), "O"), [[3, 22]], "O");
+  assert.equal(checkFarmReady(road, grid, "bottom"), null);
+  const at = (x: number, y: number) => checkLayout([el("entrance", x, y)], grid, protectedMask(road), "bottom", road).accepted.length;
+  assert.deepEqual([at(0, 22), at(3, 21), at(0, 21), at(0, 23)], [1, 1, 0, 0]);
 });
 
 test("only bare ground and roads are open; anything unclear is protected", () => {
