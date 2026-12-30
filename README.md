@@ -8,6 +8,8 @@ A mobile-first Arabic (RTL) web app that works offline. Built with Next.js, Supa
 - AI drafts each participant's final report. The trainer edits and approves it, then the participant receives a certificate-style page via WhatsApp.
 - Admin dashboard, stock page with low-stock warnings, and per-course reports you can export to PDF.
 
+> This repository also holds a separate app, **رَيّة** (agritourism planner for Taif farms), in [`rayyah/`](rayyah/README.md). It has its own dependencies and deploys as its own Vercel project.
+>
 > Architecture and design notes: [`docs/PLAN.md`](docs/PLAN.md)
 
 ---
