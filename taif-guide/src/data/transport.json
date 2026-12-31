@@ -1,0 +1,36 @@
+{
+  "verified": false,
+  "note": "تقديرات تجريبية للتنقل، غير مأخوذة من تسعيرة رسمية.",
+  "origin": {
+    "name": "وسط الطائف",
+    "lat": 21.2703,
+    "lng": 40.4158
+  },
+  "roadFactor": 1.35,
+  "modes": {
+    "car": {
+      "label": "سيارتي",
+      "kmh": 45,
+      "overheadMinutes": 6,
+      "baseCost": 0,
+      "costPerKm": 0.35,
+      "maxLegKm": null
+    },
+    "taxi": {
+      "label": "أجرة / تطبيق",
+      "kmh": 45,
+      "overheadMinutes": 8,
+      "baseCost": 8,
+      "costPerKm": 2.2,
+      "maxLegKm": null
+    },
+    "walk": {
+      "label": "مشيًا",
+      "kmh": 4.5,
+      "overheadMinutes": 2,
+      "baseCost": 0,
+      "costPerKm": 0,
+      "maxLegKm": 3
+    }
+  }
+}

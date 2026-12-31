@@ -1,0 +1,963 @@
+[
+  {
+    "id": "shubra-palace",
+    "name": "قصر شبرا",
+    "area": "وسط الطائف",
+    "category": "متحف",
+    "interests": [
+      "heritage",
+      "museum",
+      "photo"
+    ],
+    "art": "palace",
+    "description": "قصر أبيض من أربعة طوابق صار متحف الطائف.",
+    "coords": {
+      "lat": 21.2818,
+      "lng": 40.4075
+    },
+    "hours": {
+      "open": "09:00",
+      "close": "19:00"
+    },
+    "costPerPerson": 0,
+    "visitMinutes": 60,
+    "goodFor": [
+      "solo",
+      "couple",
+      "family",
+      "friends"
+    ],
+    "keywords": [
+      "قصر",
+      "متحف",
+      "تاريخ"
+    ],
+    "note": null,
+    "verified": {
+      "coords": false,
+      "hours": false,
+      "cost": false
+    },
+    "cameraLandmark": true,
+    "visualHints": "قصر كبير أبيض اللون من أربعة طوابق بنوافذ ورواشين خشبية كثيرة وواجهة متناظرة.",
+    "story": {
+      "facts": [
+        {
+          "id": "f1",
+          "text": "قصر شبرا التاريخي، ويُعرف أيضًا بمتحف الطائف، متحف ومعلم تاريخي وعمراني في محافظة الطائف.",
+          "topics": [
+            "ما هو",
+            "تعريف",
+            "متحف",
+            "اين يقع"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f2",
+          "text": "بدأ بناؤه عام 1323هـ (1904م)، واكتمل خلال عامين.",
+          "topics": [
+            "متى بني",
+            "بناء",
+            "تاريخ",
+            "عمر",
+            "كم سنة",
+            "قديم"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f3",
+          "text": "شارك في بنائه نحو ألفي عامل.",
+          "topics": [
+            "عامل",
+            "عمال",
+            "كم عامل",
+            "شارك"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f4",
+          "text": "استُوحي تصميمه من أحد القصور في حي شبرا بالقاهرة.",
+          "topics": [
+            "تصميم",
+            "اسم",
+            "تسمية",
+            "سمي",
+            "لماذا شبرا",
+            "القاهرة",
+            "مصر"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f5",
+          "text": "يتألف من أربعة طوابق وطابق إضافي تحت الأرض، ويضم نحو 150 غرفة.",
+          "topics": [
+            "طابق",
+            "طوابق",
+            "دور",
+            "ادوار",
+            "غرفة",
+            "غرف",
+            "حجم"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f6",
+          "text": "يكتسي القصر من الخارج باللون الأبيض.",
+          "topics": [
+            "لون",
+            "شكل",
+            "خارج",
+            "ابيض"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f7",
+          "text": "استخدمه الملك عبدالعزيز مقرًا صيفيًا للحكم بين عامي 1932م و1953م.",
+          "topics": [
+            "ملك",
+            "عبدالعزيز",
+            "حكم",
+            "مقر",
+            "سكن",
+            "صيفي",
+            "صيف"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f8",
+          "text": "تحوّل إلى متحف ثقافي وطني عام 1415هـ (1995م)، وتديره وزارة الثقافة.",
+          "topics": [
+            "متحف",
+            "متى تحول",
+            "وزارة",
+            "ثقافة",
+            "يدير",
+            "تديره"
+          ],
+          "sourceId": "s1"
+        }
+      ],
+      "sources": [
+        {
+          "id": "s1",
+          "title": "قصر شبرا التاريخي",
+          "publisher": "سعوديبيديا",
+          "url": "https://saudipedia.com/قصر-شبرا-التاريخي",
+          "accessed": "2026-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ibn-abbas-mosque",
+    "name": "مسجد عبدالله بن عباس",
+    "area": "وسط الطائف",
+    "category": "تراث",
+    "interests": [
+      "heritage"
+    ],
+    "art": "mosque",
+    "description": "مسجد تاريخي في قلب المنطقة التاريخية.",
+    "coords": {
+      "lat": 21.2706,
+      "lng": 40.4086
+    },
+    "hours": {
+      "open": "05:00",
+      "close": "23:00"
+    },
+    "costPerPerson": 0,
+    "visitMinutes": 30,
+    "goodFor": [
+      "solo",
+      "couple",
+      "family",
+      "friends"
+    ],
+    "keywords": [
+      "مسجد",
+      "صلاة",
+      "تاريخ"
+    ],
+    "note": "راعِ أوقات الصلاة وآداب المسجد.",
+    "verified": {
+      "coords": false,
+      "hours": false,
+      "cost": false
+    },
+    "cameraLandmark": true,
+    "visualHints": "مسجد جامع كبير في وسط مدينة الطائف له مآذن وساحة واسعة حوله.",
+    "story": {
+      "facts": [
+        {
+          "id": "f1",
+          "text": "مسجد عبدالله بن عباس مسجد تاريخي يقع في المنطقة التاريخية وسط محافظة الطائف.",
+          "topics": [
+            "ما هو",
+            "تعريف",
+            "اين يقع",
+            "موقع"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f2",
+          "text": "سُمّي باسم الصحابي عبدالله بن عباس رضي الله عنهما.",
+          "topics": [
+            "اسم",
+            "تسمية",
+            "سمي",
+            "لماذا",
+            "عباس"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f3",
+          "text": "شيّده بنو ثقيف في الموضع الذي صلى فيه النبي محمد عليه الصلاة والسلام، في السنة الثامنة من الهجرة.",
+          "topics": [
+            "متى بني",
+            "من بنى",
+            "بناء",
+            "ثقيف",
+            "النبي",
+            "تاريخ",
+            "شيد"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f4",
+          "text": "أمر النبي ﷺ الصحابي عثمان بن أبي العاص رضي الله عنه بإمامة أهل الطائف فيه.",
+          "topics": [
+            "امام",
+            "امامة",
+            "عثمان"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f5",
+          "text": "أعاد الخليفة العباسي الناصر لدين الله بناء المسجد ووسّعه.",
+          "topics": [
+            "خليفة",
+            "عباسي",
+            "الناصر",
+            "وسع",
+            "توسعة",
+            "اعاد"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f6",
+          "text": "وجّه الملك سعود عام 1378هـ (1959م) بإعادة بناء المسجد بشكل كامل.",
+          "topics": [
+            "ملك",
+            "سعود",
+            "اعادة",
+            "اعاد",
+            "توسعة"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f7",
+          "text": "بلغت مساحته 15 ألف متر مربع عام 1381هـ (1961م).",
+          "topics": [
+            "مساحة",
+            "مساحته",
+            "حجم",
+            "متر",
+            "توسعة"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f8",
+          "text": "أُعلن عام 1444هـ (2023م) تسجيله ضمن السجل الوطني للتراث العمراني.",
+          "topics": [
+            "سجل",
+            "تسجيل",
+            "تراث"
+          ],
+          "sourceId": "s1"
+        }
+      ],
+      "sources": [
+        {
+          "id": "s1",
+          "title": "مسجد عبدالله بن عباس",
+          "publisher": "سعوديبيديا",
+          "url": "https://saudipedia.com/مسجد-عبدالله-بن-عباس",
+          "accessed": "2026-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "souq-okaz",
+    "name": "سوق عكاظ",
+    "area": "شمال شرق الطائف",
+    "category": "تراث",
+    "interests": [
+      "heritage",
+      "shopping",
+      "photo"
+    ],
+    "art": "tents",
+    "description": "موقع السوق العربي القديم، شمال شرق المدينة.",
+    "coords": {
+      "lat": 21.487,
+      "lng": 40.653
+    },
+    "hours": {
+      "open": "16:00",
+      "close": "23:00"
+    },
+    "costPerPerson": 25,
+    "visitMinutes": 90,
+    "goodFor": [
+      "solo",
+      "couple",
+      "family",
+      "friends"
+    ],
+    "keywords": [
+      "سوق",
+      "شعر",
+      "تاريخ",
+      "عكاظ"
+    ],
+    "note": "قد ترتبط الفعاليات بموسم محدد.",
+    "verified": {
+      "coords": false,
+      "hours": false,
+      "cost": false
+    },
+    "cameraLandmark": true,
+    "visualHints": "موقع سوق عكاظ: أرض صحراوية مفتوحة، وجادة بمبانٍ طينية الطراز وخيام ولوحات تحمل اسم عكاظ.",
+    "story": {
+      "facts": [
+        {
+          "id": "f1",
+          "text": "سوق عكاظ موقع أثري في محافظة الطائف بمنطقة مكة المكرمة غربي المملكة.",
+          "topics": [
+            "ما هو",
+            "تعريف",
+            "اين يقع",
+            "موقع"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f2",
+          "text": "بدأ السوق عام 501م، أي قبل ظهور الإسلام بنحو 100 سنة.",
+          "topics": [
+            "متى بدا",
+            "تاريخ",
+            "قديم",
+            "عمر",
+            "اسلام",
+            "بداية"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f3",
+          "text": "كان يبدأ أول شهر ذي القعدة من كل عام، ويستمر حتى العشرين منه.",
+          "topics": [
+            "موعد",
+            "شهر",
+            "القعدة",
+            "مدة",
+            "يستمر",
+            "كم يوم"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f4",
+          "text": "تعرّض للتخريب والنهب على أيدي الخوارج الحرورية بقيادة المختار بن عوف.",
+          "topics": [
+            "تخريب",
+            "نهب",
+            "انتهى",
+            "توقف",
+            "خوارج",
+            "نهاية"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f5",
+          "text": "أُعيد إحياؤه عام 1428هـ (2007م) في عهد الملك عبدالله بن عبدالعزيز.",
+          "topics": [
+            "احياء",
+            "احياؤه",
+            "اعيد",
+            "ملك",
+            "عبدالله",
+            "عاد"
+          ],
+          "sourceId": "s1"
+        },
+        {
+          "id": "f6",
+          "text": "دُشّنت مدينة سوق عكاظ وجهةً سياحية ثقافية في 1 أكتوبر 2017م.",
+          "topics": [
+            "مدينة",
+            "دشنت",
+            "سياحية",
+            "2017"
+          ],
+          "sourceId": "s1"
+        }
+      ],
+      "sources": [
+        {
+          "id": "s1",
+          "title": "سوق عكاظ",
+          "publisher": "سعوديبيديا",
+          "url": "https://saudipedia.com/سوق-عكاظ",
+          "accessed": "2026-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "hada-cable-car",
+    "name": "تلفريك الهدا",
+    "area": "الهدا",
+    "category": "مغامرة",
+    "interests": [
+      "adventure",
+      "nature",
+      "photo",
+      "family"
+    ],
+    "art": "cablecar",
+    "description": "نزول معلّق بين جبال الهدا بإطلالة واسعة.",
+    "coords": {
+      "lat": 21.3655,
+      "lng": 40.285
+    },
+    "hours": {
+      "open": "10:00",
+      "close": "22:00"
+    },
+    "costPerPerson": 90,
+    "visitMinutes": 75,
+    "goodFor": [
+      "solo",
+      "couple",
+      "family",
+      "friends"
+    ],
+    "keywords": [
+      "تلفريك",
+      "مغامرة",
+      "جبل",
+      "اطفال"
+    ],
+    "note": "قد يتوقف مع الرياح أو الضباب.",
+    "verified": {
+      "coords": false,
+      "hours": false,
+      "cost": false
+    },
+    "cameraLandmark": false,
+    "visualHints": null,
+    "story": null
+  },
+  {
+    "id": "kar-village",
+    "name": "مدينة الكر السياحية",
+    "area": "الكر",
+    "category": "ترفيه",
+    "interests": [
+      "family",
+      "adventure"
+    ],
+    "art": "waterpark",
+    "description": "ألعاب ومساحات عائلية أسفل جبال الهدا.",
+    "coords": {
+      "lat": 21.348,
+      "lng": 40.252
+    },
+    "hours": {
+      "open": "12:00",
+      "close": "22:00"
+    },
+    "costPerPerson": 60,
+    "visitMinutes": 120,
+    "goodFor": [
+      "family",
+      "friends"
+    ],
+    "keywords": [
+      "العاب",
+      "اطفال",
+      "ترفيه",
+      "ماء"
+    ],
+    "note": null,
+    "verified": {
+      "coords": false,
+      "hours": false,
+      "cost": false
+    },
+    "cameraLandmark": false,
+    "visualHints": null,
+    "story": null
+  },
+  {
+    "id": "hada-viewpoint",
+    "name": "مطل جبل الهدا",
+    "area": "الهدا",
+    "category": "طبيعة",
+    "interests": [
+      "nature",
+      "photo"
+    ],
+    "art": "viewpoint",
+    "description": "وقفة على حافة الجبل، والأجمل قبيل الغروب.",
+    "coords": {
+      "lat": 21.361,
+      "lng": 40.288
+    },
+    "hours": {
+      "open": "00:00",
+      "close": "00:00"
+    },
+    "costPerPerson": 0,
+    "visitMinutes": 40,
+    "goodFor": [
+      "solo",
+      "couple",
+      "family",
+      "friends"
+    ],
+    "keywords": [
+      "غروب",
+      "اطلالة",
+      "مطل",
+      "هدوء",
+      "ضباب",
+      "جبل"
+    ],
+    "note": null,
+    "verified": {
+      "coords": false,
+      "hours": false,
+      "cost": false
+    },
+    "cameraLandmark": false,
+    "visualHints": null,
+    "story": null
+  },
+  {
+    "id": "shafa-daka",
+    "name": "الشفا وجبل دكا",
+    "area": "الشفا",
+    "category": "طبيعة",
+    "interests": [
+      "nature",
+      "photo",
+      "adventure"
+    ],
+    "art": "mountain",
+    "description": "مرتفعات باردة ومدرجات زراعية جنوب الطائف.",
+    "coords": {
+      "lat": 21.089,
+      "lng": 40.307
+    },
+    "hours": {
+      "open": "06:00",
+      "close": "22:00"
+    },
+    "costPerPerson": 0,
+    "visitMinutes": 75,
+    "goodFor": [
+      "solo",
+      "couple",
+      "family",
+      "friends"
+    ],
+    "keywords": [
+      "جبل",
+      "هواء",
+      "بارد",
+      "غيوم",
+      "ضباب",
+      "غروب"
+    ],
+    "note": "الطريق جبلي؛ خذ وقتك ومعك سترة.",
+    "verified": {
+      "coords": false,
+      "hours": false,
+      "cost": false
+    },
+    "cameraLandmark": false,
+    "visualHints": null,
+    "story": null
+  },
+  {
+    "id": "rose-factory",
+    "name": "معمل تقطير الورد الطائفي",
+    "area": "وسط الطائف",
+    "category": "ورد",
+    "interests": [
+      "roses",
+      "shopping"
+    ],
+    "art": "still",
+    "description": "تعرّف على الورد الطائفي ومنتجاته من ماء وعطر.",
+    "coords": {
+      "lat": 21.279,
+      "lng": 40.401
+    },
+    "hours": {
+      "open": "09:00",
+      "close": "21:00"
+    },
+    "costPerPerson": 0,
+    "visitMinutes": 40,
+    "goodFor": [
+      "solo",
+      "couple",
+      "family",
+      "friends"
+    ],
+    "keywords": [
+      "ورد",
+      "عطر",
+      "هدية",
+      "هدايا",
+      "ماء الورد"
+    ],
+    "note": "حدّد المعمل واتصل به قبل الزيارة.",
+    "verified": {
+      "coords": false,
+      "hours": false,
+      "cost": false
+    },
+    "cameraLandmark": false,
+    "visualHints": null,
+    "story": null
+  },
+  {
+    "id": "rose-farm",
+    "name": "مزارع الورد في الهدا",
+    "area": "الهدا",
+    "category": "ورد",
+    "interests": [
+      "roses",
+      "nature",
+      "photo",
+      "family"
+    ],
+    "art": "rosefarm",
+    "description": "صفوف شجيرات الورد بين مدرجات الجبل.",
+    "coords": {
+      "lat": 21.348,
+      "lng": 40.302
+    },
+    "hours": {
+      "open": "08:00",
+      "close": "18:30"
+    },
+    "costPerPerson": 20,
+    "visitMinutes": 60,
+    "goodFor": [
+      "solo",
+      "couple",
+      "family",
+      "friends"
+    ],
+    "keywords": [
+      "ورد",
+      "مزرعة",
+      "زهور",
+      "قطف"
+    ],
+    "note": "الإزهار موسمي؛ تأكد من المزرعة قبل الذهاب.",
+    "verified": {
+      "coords": false,
+      "hours": false,
+      "cost": false
+    },
+    "cameraLandmark": false,
+    "visualHints": null,
+    "story": null
+  },
+  {
+    "id": "rudaf-park",
+    "name": "منتزه الردف",
+    "area": "جنوب الطائف",
+    "category": "منتزه",
+    "interests": [
+      "family",
+      "nature"
+    ],
+    "art": "park",
+    "description": "مساحات خضراء وصخور ومماشٍ مناسبة للعائلة.",
+    "coords": {
+      "lat": 21.235,
+      "lng": 40.426
+    },
+    "hours": {
+      "open": "16:00",
+      "close": "00:00"
+    },
+    "costPerPerson": 0,
+    "visitMinutes": 75,
+    "goodFor": [
+      "solo",
+      "couple",
+      "family",
+      "friends"
+    ],
+    "keywords": [
+      "حديقة",
+      "منتزه",
+      "اطفال",
+      "مشي",
+      "هدوء"
+    ],
+    "note": null,
+    "verified": {
+      "coords": false,
+      "hours": false,
+      "cost": false
+    },
+    "cameraLandmark": false,
+    "visualHints": null,
+    "story": null
+  },
+  {
+    "id": "balad-market",
+    "name": "سوق البلد",
+    "area": "وسط الطائف",
+    "category": "تسوق",
+    "interests": [
+      "shopping",
+      "heritage"
+    ],
+    "art": "market",
+    "description": "دكاكين وأزقة وسط المدينة للعسل والعطور والهدايا.",
+    "coords": {
+      "lat": 21.2722,
+      "lng": 40.407
+    },
+    "hours": {
+      "open": "09:00",
+      "close": "23:30"
+    },
+    "costPerPerson": 0,
+    "visitMinutes": 60,
+    "goodFor": [
+      "solo",
+      "couple",
+      "family",
+      "friends"
+    ],
+    "keywords": [
+      "سوق",
+      "تسوق",
+      "عسل",
+      "هدية",
+      "هدايا",
+      "عطور"
+    ],
+    "note": "المبلغ لا يشمل مشترياتك؛ وقد تغلق المحال وقت الصلاة.",
+    "verified": {
+      "coords": false,
+      "hours": false,
+      "cost": false
+    },
+    "cameraLandmark": false,
+    "visualHints": null,
+    "story": null
+  },
+  {
+    "id": "saiysad-park",
+    "name": "منتزه سيسد الوطني",
+    "area": "شرق الطائف",
+    "category": "طبيعة",
+    "interests": [
+      "nature",
+      "family",
+      "adventure"
+    ],
+    "art": "park2",
+    "description": "منتزه بري مفتوح للجلسات والمشي شرق المدينة.",
+    "coords": {
+      "lat": 21.285,
+      "lng": 40.496
+    },
+    "hours": {
+      "open": "07:00",
+      "close": "19:00"
+    },
+    "costPerPerson": 0,
+    "visitMinutes": 60,
+    "goodFor": [
+      "family",
+      "friends",
+      "solo"
+    ],
+    "keywords": [
+      "بر",
+      "شواء",
+      "مشي",
+      "اطفال",
+      "منتزه"
+    ],
+    "note": null,
+    "verified": {
+      "coords": false,
+      "hours": false,
+      "cost": false
+    },
+    "cameraLandmark": false,
+    "visualHints": null,
+    "story": null
+  },
+  {
+    "id": "sharif-museum",
+    "name": "متحف الشريف",
+    "area": "الطائف",
+    "category": "متحف",
+    "interests": [
+      "museum",
+      "heritage"
+    ],
+    "art": "museum",
+    "description": "متحف خاص للمقتنيات والحياة القديمة.",
+    "coords": {
+      "lat": 21.259,
+      "lng": 40.448
+    },
+    "hours": {
+      "open": "09:00",
+      "close": "21:00"
+    },
+    "costPerPerson": 20,
+    "visitMinutes": 60,
+    "goodFor": [
+      "solo",
+      "couple",
+      "family",
+      "friends"
+    ],
+    "keywords": [
+      "متحف",
+      "قديم",
+      "تراث",
+      "مقتنيات"
+    ],
+    "note": null,
+    "verified": {
+      "coords": false,
+      "hours": false,
+      "cost": false
+    },
+    "cameraLandmark": false,
+    "visualHints": null,
+    "story": null
+  },
+  {
+    "id": "samallagi-dam",
+    "name": "سد السملقي",
+    "area": "جنوب غرب الطائف",
+    "category": "تراث",
+    "interests": [
+      "heritage",
+      "nature",
+      "photo"
+    ],
+    "art": "dam",
+    "description": "سد حجري قديم في وادٍ جنوب غرب الطائف.",
+    "coords": {
+      "lat": 21.169,
+      "lng": 40.326
+    },
+    "hours": {
+      "open": "07:00",
+      "close": "18:30"
+    },
+    "costPerPerson": 0,
+    "visitMinutes": 40,
+    "goodFor": [
+      "solo",
+      "couple",
+      "friends"
+    ],
+    "keywords": [
+      "سد",
+      "اثار",
+      "حجر",
+      "تاريخ"
+    ],
+    "note": "موقع مفتوح؛ تجنبه وقت المطر والسيول.",
+    "verified": {
+      "coords": false,
+      "hours": false,
+      "cost": false
+    },
+    "cameraLandmark": false,
+    "visualHints": null,
+    "story": null
+  },
+  {
+    "id": "okrama-dam",
+    "name": "سد عكرمة",
+    "area": "جنوب غرب الطائف",
+    "category": "طبيعة",
+    "interests": [
+      "nature",
+      "photo"
+    ],
+    "art": "dam2",
+    "description": "سد ووادٍ قريب لوقفة قصيرة وسط الطبيعة.",
+    "coords": {
+      "lat": 21.207,
+      "lng": 40.357
+    },
+    "hours": {
+      "open": "07:00",
+      "close": "18:30"
+    },
+    "costPerPerson": 0,
+    "visitMinutes": 40,
+    "goodFor": [
+      "solo",
+      "couple",
+      "family",
+      "friends"
+    ],
+    "keywords": [
+      "سد",
+      "وادي",
+      "ماء",
+      "هدوء"
+    ],
+    "note": "تجنبه وقت المطر والسيول.",
+    "verified": {
+      "coords": false,
+      "hours": false,
+      "cost": false
+    },
+    "cameraLandmark": false,
+    "visualHints": null,
+    "story": null
+  }
+]
