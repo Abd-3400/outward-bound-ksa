@@ -18,7 +18,7 @@ export function AskBox({ placeId, story }: { placeId: string; story: Story }) {
     <section className="stack"><div><h2>اسأل عن المكان</h2><p className="muted">الجواب من النص الموثق أعلاه فقط.</p></div>
       <div className="chips">{["متى بدأ تاريخه؟", "ما سبب التسمية؟", "كم سعر التذكرة؟"].map((x) => <button className="chip" key={x} disabled={busy} onClick={() => ask(x)}>{x}</button>)}</div>
       <form className="row" onSubmit={(e) => { e.preventDefault(); ask(q); }}><input className="field" aria-label="سؤالك" placeholder="اكتب سؤالك" maxLength={300} value={q} onChange={(e) => setQ(e.target.value)} /><button className="btn btn-primary" disabled={busy || !q.trim()} aria-label="اسأل"><SendHorizontal size={20} style={{ transform: "scaleX(-1)" }} /></button></form>
-      <div aria-live="polite">{busy ? <p className="muted">نبحث في النص…</p> : ans && <div className="stack" style={{ gap: 8 }}><p className="muted">{ans.q}</p>{ans.facts.length ? <blockquote className="quote" style={{ margin: 0 }}>{ans.facts.map((f) => <p key={f.id}>{f.text}</p>)}<p className="small muted">من النص الموثق: {story.sources[0]?.publisher}</p></blockquote> : <p className="notice"><b>غير موثق لدينا</b></p>}</div>}</div>
+      <div aria-live="polite">{busy ? <p className="muted">نبحث في النص…</p> : ans && <div className="stack" style={{ gap: 8 }}><p className="muted">{ans.q}</p>{ans.facts.length ? <blockquote className="quote" style={{ margin: 0 }}>{ans.facts.map((f) => <p key={f.id}>{f.text}</p>)}<p className="small muted">من النص الموثق: {[...new Set(ans.facts.map((f) => story.sources.find((s) => s.id === f.sourceId)?.publisher))].filter(Boolean).join("، ")}</p></blockquote> : <p className="notice"><b>غير موثق لدينا</b></p>}</div>}</div>
     </section>
   );
 }

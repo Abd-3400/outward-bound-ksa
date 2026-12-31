@@ -28,6 +28,13 @@ export default function Home() {
         <ol className="steps">{STEPS.map((s, i) => <li className="card step" key={s.t}><StepArt n={(i + 1) as 1 | 2 | 3} /><div><h3>{i + 1}. {s.t}</h3><p className="muted">{s.d}</p></div></li>)}</ol>
         <Link className="btn btn-green" href="/plan">ابدأ التخطيط</Link>
       </section>
+      <section className="section" style={{ paddingBottom: 48 }}><h2>مصادر بياناتنا</h2>
+        <div className="card stack">
+          <p><b>قصص المعالم:</b> سعوديبيديا (وزارة الإعلام)، وتقارير وكالة الأنباء السعودية، وإعلان هيئة التراث عن تسجيل مواقع الطائف. تجد الروابط أسفل كل قصة.</p>
+          <p><b>الخريطة ومواقع أغلب الوجهات:</b> OpenStreetMap.</p>
+          <p className="muted">ساعات العمل والتكلفة ومدد الزيارة تقديرات تجريبية لم تؤكدها أي جهة رسمية بعد.</p>
+        </div>
+      </section>
     </>
   );
 }

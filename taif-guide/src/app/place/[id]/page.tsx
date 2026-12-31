@@ -28,7 +28,7 @@ export default async function Page({ params }: Props) {
         <header className="stack" style={{ gap: 8 }}><h1>{p.name}</h1><p className="muted">{p.description}</p><div className="row wrap-row"><span className="badge">{p.category}</span><span className="badge ok">{p.area}</span></div></header>
         {p.story ? <>
           <section className="stack"><h2>قصة المكان</h2><StoryPlayer facts={p.story.facts} text={text} src={src} />
-            <div className="card small"><b>المصدر</b>{p.story.sources.map((s) => <p key={s.id}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}، {s.publisher} <ExternalLink size={13} aria-hidden style={{ display: "inline" }} /></a><br /><span className="muted">اطّلعنا عليه في {s.accessed}. النص ملخص منه بصياغتنا.</span></p>)}</div></section>
+            <div className="card small"><b>المصادر</b>{p.story.sources.map((s) => <p key={s.id}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}، {s.publisher} <ExternalLink size={13} aria-hidden style={{ display: "inline" }} /></a><br /><span className="muted">اطّلعنا عليه في {s.accessed}. {s.note ?? "النص ملخص منه بصياغتنا."}</span></p>)}</div></section>
           <AskBox placeId={p.id} story={p.story} />
         </> : <section className="notice"><h2>قصة المكان</h2><p>غير موثق لدينا. لن نعرض قصة لهذا المكان حتى نضيف نصًا له مصدر.</p></section>}
         <section className="card stack"><div className="row between"><h2>معلومات الزيارة</h2><TrialBadge /></div>

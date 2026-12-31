@@ -3,7 +3,7 @@ export type Companion = "solo" | "couple" | "family" | "friends";
 export type Transport = "car" | "taxi" | "walk";
 
 export interface StoryFact { id: string; text: string; topics: string[]; sourceId: string }
-export interface StorySource { id: string; title: string; publisher: string; url: string; accessed: string }
+export interface StorySource { id: string; title: string; publisher: string; url: string; accessed: string; note?: string }
 export interface Story { facts: StoryFact[]; sources: StorySource[] }
 
 export interface Place {
