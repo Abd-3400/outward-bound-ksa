@@ -12,8 +12,8 @@
     "art": "palace",
     "description": "قصر أبيض من أربعة طوابق صار متحف الطائف.",
     "coords": {
-      "lat": 21.2818,
-      "lng": 40.4075
+      "lat": 21.28589,
+      "lng": 40.41508
     },
     "hours": {
       "open": "09:00",
@@ -34,7 +34,7 @@
     ],
     "note": null,
     "verified": {
-      "coords": false,
+      "coords": true,
       "hours": false,
       "cost": false
     },
@@ -153,7 +153,8 @@
           "accessed": "2026-12-31"
         }
       ]
-    }
+    },
+    "coordsSource": "https://www.openstreetmap.org/way/112167172"
   },
   {
     "id": "ibn-abbas-mosque",
@@ -166,8 +167,8 @@
     "art": "mosque",
     "description": "مسجد تاريخي في قلب المنطقة التاريخية.",
     "coords": {
-      "lat": 21.2706,
-      "lng": 40.4086
+      "lat": 21.27035,
+      "lng": 40.40845
     },
     "hours": {
       "open": "05:00",
@@ -188,7 +189,7 @@
     ],
     "note": "راعِ أوقات الصلاة وآداب المسجد.",
     "verified": {
-      "coords": false,
+      "coords": true,
       "hours": false,
       "cost": false
     },
@@ -300,7 +301,8 @@
           "accessed": "2026-12-31"
         }
       ]
-    }
+    },
+    "coordsSource": "https://www.openstreetmap.org/way/112016836"
   },
   {
     "id": "souq-okaz",
@@ -315,8 +317,8 @@
     "art": "tents",
     "description": "موقع السوق العربي القديم، شمال شرق المدينة.",
     "coords": {
-      "lat": 21.487,
-      "lng": 40.653
+      "lat": 21.48132,
+      "lng": 40.66301
     },
     "hours": {
       "open": "16:00",
@@ -338,7 +340,7 @@
     ],
     "note": "قد ترتبط الفعاليات بموسم محدد.",
     "verified": {
-      "coords": false,
+      "coords": true,
       "hours": false,
       "cost": false
     },
@@ -430,7 +432,8 @@
           "accessed": "2026-12-31"
         }
       ]
-    }
+    },
+    "coordsSource": "https://www.openstreetmap.org/way/1092974438"
   },
   {
     "id": "hada-cable-car",
@@ -446,8 +449,8 @@
     "art": "cablecar",
     "description": "نزول معلّق بين جبال الهدا بإطلالة واسعة.",
     "coords": {
-      "lat": 21.3655,
-      "lng": 40.285
+      "lat": 21.36419,
+      "lng": 40.26732
     },
     "hours": {
       "open": "10:00",
@@ -469,13 +472,14 @@
     ],
     "note": "قد يتوقف مع الرياح أو الضباب.",
     "verified": {
-      "coords": false,
+      "coords": true,
       "hours": false,
       "cost": false
     },
     "cameraLandmark": false,
     "visualHints": null,
-    "story": null
+    "story": null,
+    "coordsSource": "https://www.openstreetmap.org/way/96768880"
   },
   {
     "id": "kar-village",
@@ -489,8 +493,8 @@
     "art": "waterpark",
     "description": "ألعاب ومساحات عائلية أسفل جبال الهدا.",
     "coords": {
-      "lat": 21.348,
-      "lng": 40.252
+      "lat": 21.35679,
+      "lng": 40.22879
     },
     "hours": {
       "open": "12:00",
@@ -510,13 +514,14 @@
     ],
     "note": null,
     "verified": {
-      "coords": false,
+      "coords": true,
       "hours": false,
       "cost": false
     },
     "cameraLandmark": false,
     "visualHints": null,
-    "story": null
+    "story": null,
+    "coordsSource": "https://www.openstreetmap.org/way/905574468"
   },
   {
     "id": "hada-viewpoint",
@@ -561,7 +566,8 @@
     },
     "cameraLandmark": false,
     "visualHints": null,
-    "story": null
+    "story": null,
+    "coordsSource": null
   },
   {
     "id": "shafa-daka",
@@ -576,8 +582,8 @@
     "art": "mountain",
     "description": "مرتفعات باردة ومدرجات زراعية جنوب الطائف.",
     "coords": {
-      "lat": 21.089,
-      "lng": 40.307
+      "lat": 21.09366,
+      "lng": 40.2873
     },
     "hours": {
       "open": "06:00",
@@ -601,13 +607,14 @@
     ],
     "note": "الطريق جبلي؛ خذ وقتك ومعك سترة.",
     "verified": {
-      "coords": false,
+      "coords": true,
       "hours": false,
       "cost": false
     },
     "cameraLandmark": false,
     "visualHints": null,
-    "story": null
+    "story": null,
+    "coordsSource": "https://www.openstreetmap.org/node/1237963919"
   },
   {
     "id": "rose-factory",
@@ -651,7 +658,8 @@
     },
     "cameraLandmark": false,
     "visualHints": null,
-    "story": null
+    "story": null,
+    "coordsSource": null
   },
   {
     "id": "rose-farm",
@@ -696,7 +704,8 @@
     },
     "cameraLandmark": false,
     "visualHints": null,
-    "story": null
+    "story": null,
+    "coordsSource": null
   },
   {
     "id": "rudaf-park",
@@ -710,8 +719,8 @@
     "art": "park",
     "description": "مساحات خضراء وصخور ومماشٍ مناسبة للعائلة.",
     "coords": {
-      "lat": 21.235,
-      "lng": 40.426
+      "lat": 21.22965,
+      "lng": 40.42475
     },
     "hours": {
       "open": "16:00",
@@ -734,13 +743,14 @@
     ],
     "note": null,
     "verified": {
-      "coords": false,
+      "coords": true,
       "hours": false,
       "cost": false
     },
     "cameraLandmark": false,
     "visualHints": null,
-    "story": null
+    "story": null,
+    "coordsSource": "https://www.openstreetmap.org/way/112018617"
   },
   {
     "id": "balad-market",
@@ -754,8 +764,8 @@
     "art": "market",
     "description": "دكاكين وأزقة وسط المدينة للعسل والعطور والهدايا.",
     "coords": {
-      "lat": 21.2722,
-      "lng": 40.407
+      "lat": 21.27322,
+      "lng": 40.40874
     },
     "hours": {
       "open": "09:00",
@@ -785,7 +795,8 @@
     },
     "cameraLandmark": false,
     "visualHints": null,
-    "story": null
+    "story": null,
+    "coordsSource": null
   },
   {
     "id": "saiysad-park",
@@ -800,8 +811,8 @@
     "art": "park2",
     "description": "منتزه بري مفتوح للجلسات والمشي شرق المدينة.",
     "coords": {
-      "lat": 21.285,
-      "lng": 40.496
+      "lat": 21.29849,
+      "lng": 40.50211
     },
     "hours": {
       "open": "07:00",
@@ -823,13 +834,14 @@
     ],
     "note": null,
     "verified": {
-      "coords": false,
+      "coords": true,
       "hours": false,
       "cost": false
     },
     "cameraLandmark": false,
     "visualHints": null,
-    "story": null
+    "story": null,
+    "coordsSource": "https://www.openstreetmap.org/way/1092825897"
   },
   {
     "id": "sharif-museum",
@@ -843,8 +855,8 @@
     "art": "museum",
     "description": "متحف خاص للمقتنيات والحياة القديمة.",
     "coords": {
-      "lat": 21.259,
-      "lng": 40.448
+      "lat": 21.24315,
+      "lng": 40.44752
     },
     "hours": {
       "open": "09:00",
@@ -866,18 +878,19 @@
     ],
     "note": null,
     "verified": {
-      "coords": false,
+      "coords": true,
       "hours": false,
       "cost": false
     },
     "cameraLandmark": false,
     "visualHints": null,
-    "story": null
+    "story": null,
+    "coordsSource": "https://www.openstreetmap.org/way/1138468850"
   },
   {
     "id": "samallagi-dam",
     "name": "سد السملقي",
-    "area": "جنوب غرب الطائف",
+    "area": "وادي ثمالة",
     "category": "تراث",
     "interests": [
       "heritage",
@@ -885,10 +898,10 @@
       "photo"
     ],
     "art": "dam",
-    "description": "سد حجري قديم في وادٍ جنوب غرب الطائف.",
+    "description": "سد حجري قديم في وادي ثمالة خارج المدينة.",
     "coords": {
-      "lat": 21.169,
-      "lng": 40.326
+      "lat": 21.1293,
+      "lng": 40.51229
     },
     "hours": {
       "open": "07:00",
@@ -909,13 +922,14 @@
     ],
     "note": "موقع مفتوح؛ تجنبه وقت المطر والسيول.",
     "verified": {
-      "coords": false,
+      "coords": true,
       "hours": false,
       "cost": false
     },
     "cameraLandmark": false,
     "visualHints": null,
-    "story": null
+    "story": null,
+    "coordsSource": "https://www.openstreetmap.org/way/358396622"
   },
   {
     "id": "okrama-dam",
@@ -929,8 +943,8 @@
     "art": "dam2",
     "description": "سد ووادٍ قريب لوقفة قصيرة وسط الطبيعة.",
     "coords": {
-      "lat": 21.207,
-      "lng": 40.357
+      "lat": 21.19151,
+      "lng": 40.35057
     },
     "hours": {
       "open": "07:00",
@@ -958,6 +972,7 @@
     },
     "cameraLandmark": false,
     "visualHints": null,
-    "story": null
+    "story": null,
+    "coordsSource": null
   }
 ]

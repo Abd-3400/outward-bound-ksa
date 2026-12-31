@@ -10,6 +10,8 @@ export interface Place {
   id: string; name: string; area: string; category: string;
   interests: Interest[]; art: string; description: string;
   coords: { lat: number; lng: number };
+  /** رابط مصدر الإحداثيات، أو null إن كانت تقديرية. */
+  coordsSource: string | null;
   /** "HH:MM". إذا كان الإغلاق ≤ الفتح فالمكان يغلق بعد منتصف الليل؛ 00:00–00:00 = على مدار اليوم. */
   hours: { open: string; close: string };
   costPerPerson: number; visitMinutes: number;

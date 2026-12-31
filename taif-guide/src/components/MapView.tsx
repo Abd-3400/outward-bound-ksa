@@ -65,7 +65,7 @@ export function MapView() {
   return (
     <div className="map-page">
       <h1 className="sr">خريطة الرحلة</h1>
-      <div className="map-tools"><p className="map-note" role="status">{msg && <>{msg}<br /></>}{planned ? "الخط تقريبي ولا يمثل الطريق الفعلي، والمواقع تجريبية." : "كل الوجهات. المواقع تقريبية وتجريبية."}</p>
+      <div className="map-tools"><p className="map-note" role="status">{msg && <>{msg}<br /></>}{planned ? "الخط تقريبي ولا يمثل الطريق الفعلي، وبعض المواقع تقديرية." : "كل الوجهات. بعض المواقع تقديرية."}</p>
         <button className="btn btn-line btn-sm" onClick={locate} disabled={locating}><LocateFixed size={18} aria-hidden />{locating ? "نحدد…" : "موقعي"}</button></div>
       <div ref={box} className="map" role="region" aria-label="خريطة المحطات" />
       <div className="map-strip">
