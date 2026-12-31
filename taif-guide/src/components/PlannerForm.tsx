@@ -38,7 +38,7 @@ export function PlannerForm() {
       <h1>خطط رحلتك</h1>
       <div className="card">
         <label className="label" htmlFor="budget"><Wallet size={20} aria-hidden />الميزانية الإجمالية</label>
-        <div className="row between"><span className="money num">{p.budget} ريال</span><input aria-label="الميزانية بالريال" className="field num" style={{ width: 120 }} type="number" inputMode="numeric" min={0} max={LIMITS.budgetMax} value={p.budget} onChange={(e) => set({ budget: Math.min(LIMITS.budgetMax, Math.max(0, Math.round(Number(e.target.value)) || 0)) })} /></div>
+        <div className="row between"><span className="money num">{p.budget} ريال</span><input aria-label="الميزانية بالريال" className="field num" style={{ width: 120 }} type="number" inputMode="numeric" min={0} max={LIMITS.budgetMax} placeholder="0" value={p.budget || ""} onChange={(e) => set({ budget: Math.min(LIMITS.budgetMax, Math.max(0, Math.round(Number(e.target.value)) || 0)) })} /></div>
         <input id="budget" type="range" min={0} max={1500} step={10} value={Math.min(1500, p.budget)} onChange={(e) => set({ budget: Number(e.target.value) })} />
         <p className="muted small">لكل المجموعة: رسوم الدخول والتنقل فقط، دون الطعام والمشتريات.</p>
       </div>
