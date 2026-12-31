@@ -5,15 +5,15 @@
 ```
 RUN  v5.1.2
 
- ✓ tests/planner.test.ts > الميزانية > الإجمالي = الدخول × الأشخاص + التنقل 1ms
+ ✓ tests/planner.test.ts > الميزانية > الإجمالي = الدخول × الأشخاص + التنقل 2ms
  ✓ tests/planner.test.ts > الميزانية > يبلّغ عن التجاوز بالمبلغ الصحيح 0ms
- ✓ tests/planner.test.ts > الميزانية > لا تتجاوز أي خطة الميزانية أو الوقت أو ساعات العمل عبر شروط متنوعة 902ms
+ ✓ tests/planner.test.ts > الميزانية > لا تتجاوز أي خطة الميزانية أو الوقت أو ساعات العمل عبر شروط متنوعة 909ms
  ✓ tests/planner.test.ts > الميزانية > عند ضيق الميزانية يشرح السبب ويقترح تعديلًا يكفي فعلًا 3ms
  ✓ tests/planner.test.ts > الميزانية > عند ضيق الوقت يقترح مدة تكفي فعلًا 17ms
  ✓ tests/planner.test.ts > الإغلاق > يرفض زيارة لا تنتهي قبل الإغلاق 0ms
  ✓ tests/planner.test.ts > الإغلاق > ينتظر الافتتاح القريب فقط 0ms
  ✓ tests/planner.test.ts > الإغلاق > يتعامل مع الإغلاق عند منتصف الليل وما بعده 0ms
- ✓ tests/planner.test.ts > الإغلاق > لا يختار المخطط مكانًا أُبلغ عن إغلاقه 3ms
+ ✓ tests/planner.test.ts > الإغلاق > لا يختار المخطط مكانًا أُبلغ عن إغلاقه 4ms
  ✓ tests/planner.test.ts > الإغلاق > الجدول يعلّم المحطة المغلقة 0ms
  ✓ tests/planner.test.ts > البديل > «المكان مغلق؟» يستبدل كل محطة ببديل صالح ولا يعيد المغلق 3ms
  ✓ tests/planner.test.ts > البديل > كل البدائل المعروضة ضمن القيود 1ms
@@ -34,11 +34,12 @@ RUN  v5.1.2
  ✓ tests/planner.test.ts > البيانات والقصص > 15 وجهة و3 معالم للكاميرا، وكل قصة لها مصدر 0ms
  ✓ tests/planner.test.ts > البيانات والقصص > كل وجهة قابلة للوصول وحدها في وقت ما 0ms
  ✓ tests/planner.test.ts > البيانات والقصص > التسجيل الصوتي يطابق النص المعروض 0ms
+ ✓ tests/planner.test.ts > البيانات والقصص > نسخة النطق بلا أرقام، وكلماتها هي كلمات النص المعروض 2ms
  ✓ tests/planner.test.ts > البيانات والقصص > يجيب من النص، وإلا قائمة فارغة 0ms
  ✓ tests/planner.test.ts > البيانات والقصص > رمز QR لا يقبل إلا صفحات الأماكن 0ms
 
  Test Files  1 passed (1)
-      Tests  31 passed (31)
-   Start at  14:57:35
-   Duration  1.05s (tests 96%, import 2%, transform 1%)
+      Tests  32 passed (32)
+   Start at  15:01:13
+   Duration  1.10s (tests 93%, transform 5%, import 2%)
 ```

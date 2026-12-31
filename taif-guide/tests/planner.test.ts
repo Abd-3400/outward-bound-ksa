@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import audio from "@/data/audio.json";
+import { normalizeAr } from "@/lib/format";
+import pronunciation from "@/data/pronunciation.json";
 import { DEFAULT_PREFS, LANDMARKS, PLACES, SAMPLE_PREFS, getPlace, sanitizePrefs } from "@/lib/data";
 import { applyOps, parseByRules } from "@/lib/chat";
 import { alternatives, buildSchedule, handleClosed, isSafeText, optimizeOrder, planByRules, planFromAI, visitWindow } from "@/lib/planner";
@@ -113,6 +115,14 @@ describe("البيانات والقصص", () => {
   });
   it("كل وجهة قابلة للوصول وحدها في وقت ما", () => { for (const p of PLACES) expect(["09:00", "16:00"].some((start) => optimizeOrder([p.id], P({ start, budget: 5000, durationMin: 600 }))), p.id).toBe(true); });
   it("التسجيل الصوتي يطابق النص المعروض", () => { for (const p of LANDMARKS) expect((audio as Record<string, string>)[p.id]).toBe(spokenText(p.story!)); });
+  it("نسخة النطق بلا أرقام، وكلماتها هي كلمات النص المعروض", () => {
+    for (const p of LANDMARKS) {
+      const said = (pronunciation as Record<string, string>)[p.id], words = new Set(normalizeAr(said).split(" "));
+      expect(said, p.id).not.toMatch(/\p{N}|هجرية|ميلادية/u);
+      for (const w of normalizeAr(spokenText(p.story!)).split(" ")) if (!/\d|^هجريه$|^ميلاديه$/.test(w)) expect(words.has(w), `${p.id}: ${w}`).toBe(true);
+    }
+    expect(pronunciation["shubra-palace"]).toContain("مَعْلَم");
+  });
   it("يجيب من النص، وإلا قائمة فارغة", () => {
     const s = getPlace("shubra-palace")!.story!;
     expect(matchFacts(s, "كم غرفة في القصر؟").map((f) => f.id)).toEqual(["f5"]);
