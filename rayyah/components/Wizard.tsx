@@ -7,7 +7,7 @@ import { KIND_COLOR, TYPE_COLOR } from "@/lib/colors";
 import { ASSUMPTIONS, DEFAULT_ASSUMPTIONS, estimate, GROUP_LABEL } from "@/lib/economics";
 import { countKind, KIND_LABEL, KINDS, makeGrid, resolveOption, ROAD_SIDES, SIDE_LABEL, TIER_LABEL, TIERS, TYPE_LABEL, type PlanOption, type RawOption, type RoadSide, type Terrain } from "@/lib/plan";
 import { asFarm, designKey, editFarm, farmErrors, loadProject, newProject, noDesign, photoGrid, photoLength, saveProject, terrainProblem, type FarmDraft, type Project } from "@/lib/project";
-import type { Content } from "@/lib/schema";
+import { MAX_PLACE, SEASON_LABEL, SEASONS, type Content, type Season } from "@/lib/schema";
 import { num, roughSar, sar } from "@/lib/text";
 import BeforeAfter from "./BeforeAfter";
 import CropPicker from "./CropPicker";
@@ -148,12 +148,13 @@ export default function Wizard({ provider, makesPhotos }: Props) {
   };
 
   const makeContent = () => {
+    const { season, place } = p;
     const design = designKey(p);
     return run(
       "content",
       (s) => [s.farm, s.plan],
-      () => postJson<{ content: Content; unsupported: string[] }>("/api/content", { farm, facilities, ticket: p.assumptions.ticket }),
-      (r) => ({ content: { data: r.content, design, unsupported: r.unsupported } }),
+      () => postJson<{ content: Content; unsupported: string[] }>("/api/content", { farm, season, place, observations: p.observations.slice(0, 8).map((o) => o.slice(0, 400)), facilities, ticket: p.assumptions.ticket }),
+      (r) => ({ content: { data: r.content, design, unsupported: r.unsupported, season, place } }),
     );
   };
 
@@ -495,15 +496,27 @@ export default function Wizard({ provider, makesPhotos }: Props) {
 
         {step === 5 && option && (
           <section>
-            {heading("عرّف الناس بمزرعتك", "وصف تسويقي ومنشور وصفحة حجز تجريبية للخيار الذي اخترته.")}
+            {heading("عرّف الناس بمزرعتك", "من قد يزور مزرعتك، ثم وصف ومنشور وصفحة حجز تجريبية تخاطبه.")}
             {tierTabs}
+            <div className="card">
+              <Field label="موسم الزيارة" hint="الموسم الذي تفكر في استقبال الزوار فيه.">
+                {(id, d) => (
+                  <select id={id} aria-describedby={d} disabled={busy.content} value={p.season} onChange={(e) => update({ season: e.target.value as Season })}>
+                    {SEASONS.map((s) => <option key={s} value={s}>{SEASON_LABEL[s]}</option>)}
+                  </select>
+                )}
+              </Field>
+              <Field label="وصف المكان (اختياري)" hint="مثل: مدرجات على سفح جبل، هادئة، قريبة من طريق رئيسي. لا نفترض ما لم تكتبه.">
+                {(id, d) => <textarea id={id} aria-describedby={d} rows={3} maxLength={MAX_PLACE} disabled={busy.content} value={p.place} onChange={(e) => update({ place: e.target.value })} />}
+              </Field>
+            </div>
             {busy.content ? (
               <Working title="يكتب الذكاء الاصطناعي النصوص" note="قد يستغرق هذا دقيقة." />
             ) : errors.content ? (
               <Failure title="فشل توليد النصوص" message={errors.content} onRetry={makeContent} />
             ) : !p.content ? (
               <div className="card start">
-                <p>نكتب من بيانات مزرعتك فقط، دون إحصائيات أو شركاء أو وعود.</p>
+                <p>نقترح أولاً الزوار الأنسب لمزرعتك، ثم نكتب لهم. نعتمد على بياناتك فقط، دون إحصائيات أو شركاء أو وعود.</p>
                 <button type="button" className="btn primary" onClick={makeContent}>اكتب النصوص</button>
               </div>
             ) : null}
@@ -511,6 +524,26 @@ export default function Wizard({ provider, makesPhotos }: Props) {
               <>
                 {stale(p.content.design)}
                 {p.content.unsupported.length > 0 && <p className="note">وردت في النص أرقام لم تدخلها: {p.content.unsupported.join("، ")}. راجعها أو احذفها قبل النشر.</p>}
+                {p.content.season !== undefined && (p.content.season !== p.season || p.content.place !== p.place) && <p className="note">غيّرت الموسم أو وصف المكان بعد كتابة هذه النصوص. أعد الكتابة لتحديثها.</p>}
+                {p.content.data.audience && (
+                  <section className="card audience">
+                    <h2>الزائر المستهدف</h2>
+                    <p className="note">اقتراح من الذكاء الاصطناعي بناءً على المحصول والموسم ووصف المكان، وليس بيانات سوق. تحقق منه بسؤال زوار محتملين.</p>
+                    <ol>
+                      {p.content.data.audience.map((a, i) => (
+                        <li key={i}>
+                          <h3>{a.name}{i === 0 && <span className="best">الأنسب، وله كُتبت النصوص</span>}</h3>
+                          <dl>
+                            <dt>من هو</dt><dd>{a.who}</dd>
+                            <dt>احتياجه</dt><dd>{a.need}</dd>
+                            <dt>ما قد يجذبه</dt><dd>{a.appeal}</dd>
+                            <dt>لماذا اقترحناه</dt><dd>{a.basis}</dd>
+                          </dl>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                )}
                 <article className="card copy">
                   <header><h2>الوصف التسويقي</h2><CopyButton text={p.content.data.description} /></header>
                   <p>{p.content.data.description}</p>

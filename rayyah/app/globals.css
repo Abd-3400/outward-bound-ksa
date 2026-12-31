@@ -171,6 +171,15 @@ legend { padding: 8px 0; color: var(--olive-700); }
 .assumptions label { font-weight: 400; font-size: .92rem; display: grid; gap: 4px; }
 .copy header { display: flex; justify-content: space-between; align-items: center; }
 .copy p { white-space: pre-line; max-width: 65ch; }
+.audience ol { list-style: none; margin: 0; padding: 0; }
+.audience li { padding-block: 16px; border-top: 1px solid var(--cream-2); }
+.audience li:first-child { border-top: 0; }
+.audience h3 { margin: 0 0 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.audience .best { font: 600 .85rem/1.6 "IBM Plex Sans Arabic", sans-serif; color: var(--rose-dark); }
+.audience dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
+.audience dt { font-weight: 600; color: var(--olive-700); }
+.audience dd { margin: 0; max-width: 60ch; }
+@media (max-width: 480px) { .audience dl { grid-template-columns: 1fr; gap: 0; } .audience dd { margin-bottom: 8px; } }
 .copy .tags { color: var(--rose-dark); }
 
 .foot { position: sticky; bottom: 0; background: var(--cream); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }

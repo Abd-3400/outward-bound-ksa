@@ -2,7 +2,7 @@
 import { DEFAULT_ASSUMPTIONS, type Assumptions } from "./economics";
 import { MAX_CROPS } from "./crops";
 import { checkFarmReady, LIMITS, makeGrid, type RawOption, type RoadSide, type Terrain, type Tier } from "./plan";
-import type { Content, Farm } from "./schema";
+import type { Content, Farm, Season } from "./schema";
 
 export interface Photo {
   dataUrl: string;
@@ -35,7 +35,10 @@ export interface Project {
   tier: Tier;
   image: { dataUrl: string; design: string } | null;
   assumptions: Assumptions;
-  content: { data: Content; design: string; unsupported: string[] } | null;
+  /** Marketing inputs. They do not affect the design, so they live outside `farm`. */
+  season: Season;
+  place: string;
+  content: { data: Content; design: string; unsupported: string[]; season?: Season; place?: string } | null;
 }
 
 export const noDeclined = (): Record<Tier, number[]> => ({ economy: [], balanced: [], full: [] });
@@ -51,6 +54,8 @@ export const newProject = (): Project => ({
   tier: "balanced",
   image: null,
   assumptions: DEFAULT_ASSUMPTIONS,
+  season: "any",
+  place: "",
   content: null,
 });
 

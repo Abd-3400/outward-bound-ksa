@@ -45,8 +45,17 @@ export const imageRequest = z.object({
   height: z.number().int(),
 });
 
+export const SEASONS = ["any", "spring", "summer", "autumn", "winter"] as const;
+export type Season = (typeof SEASONS)[number];
+export const SEASON_LABEL: Record<Season, string> = { any: "لم أحدد بعد", spring: "الربيع", summer: "الصيف", autumn: "الخريف", winter: "الشتاء" };
+export const MAX_PLACE = 300;
+
 export const contentRequest = z.object({
   farm: farmSchema,
+  season: z.enum(SEASONS),
+  place: z.string().trim().max(MAX_PLACE),
+  /** What the analysis saw in the photo, already shown to the owner. */
+  observations: z.array(z.string().max(400)).max(8),
   facilities: facilitiesSchema,
   ticket: z.number().min(0).max(1e5),
 });
@@ -98,6 +107,8 @@ export const aiPlan = z.object({
 export type AiPlan = z.infer<typeof aiPlan>;
 
 export const aiContent = z.object({
+  // First, so the texts below are written for these visitors.
+  audience: z.array(z.object({ name: z.string(), who: z.string(), need: z.string(), appeal: z.string(), basis: z.string() })).min(2).max(3),
   description: z.string(),
   post: z.string(),
   hashtags: z.array(z.string()),
