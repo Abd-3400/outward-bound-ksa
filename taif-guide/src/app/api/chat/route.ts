@@ -53,7 +53,13 @@ export async function POST(req: Request) {
     schema: { type: "object", additionalProperties: false, required: ["reply", "ops"], properties: { reply: { type: "string" }, ops: { type: "array", items: { type: "object", additionalProperties: false, required: Object.keys(opProps), properties: opProps } } } },
   });
   if (ai && Array.isArray(ai.ops)) {
-    const result = applyOps(trip, ai.ops.map(toOp).filter((o): o is Op => !!o));
+    const ops = ai.ops.map(toOp).filter((o): o is Op => !!o);
+    let result = applyOps(trip, ops);
+    // اقتراح النموذج قد لا يناسب الوقت أو الميزانية؛ نجرّب عندها بحث الكود عن تعديل صالح للطلب نفسه.
+    if (ops.length && !result.changed) {
+      const retry = applyOps(trip, parseByRules(message, trip));
+      if (retry.changed) result = retry;
+    }
     // نتيجة الكود مقدمة على كلام النموذج؛ ولا يُعرض رد النموذج إلا إذا لم ينفذ شيء وخلا من الأرقام.
     const reply = result.message || (typeof ai.reply === "string" && isSafeText(ai.reply) ? ai.reply.trim() : "لم أفهم التعديل المطلوب. جرّب: «احذف المحطة الثانية».");
     return Response.json({ trip: result.trip, changed: result.changed, reply, source: "ai" });

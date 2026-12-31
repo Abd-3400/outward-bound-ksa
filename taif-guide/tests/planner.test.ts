@@ -94,6 +94,14 @@ describe("المحادثة بالقواعد", () => {
   it("تفهم الأرقام العربية في الميزانية", () => expect(run("الميزانية ١٨٠ ريال").trip.prefs.budget).toBe(180));
   it("تستبدل وتعلن الإغلاق", () => { expect(run("استبدل الأولى").trip.stopIds).not.toContain(t.stopIds[0]); expect(run("الأولى مغلقة").trip.closedIds).toEqual([t.stopIds[0]]); });
   it("لا تدّعي تنفيذ ما لا تفهمه", () => expect(run("مرحبا").changed).toBe(false));
+  it("«أبغى أرخص» تخفض التكلفة فعلًا", () => {
+    const p = P({ budget: 250, people: 2, companion: "couple", start: "16:00", interests: ["roses", "nature"] });
+    for (const ids of [["rose-farm", "hada-viewpoint", "shafa-daka"], ["rose-factory", "hada-viewpoint", "hada-cable-car"]]) {
+      const trip = { ...planByRules(p), stopIds: ids }, r = applyOps(trip, parseByRules("أبغى أرخص", trip));
+      expect(r.changed, ids.join()).toBe(true);
+      expect(buildSchedule(r.trip.stopIds, p).totalCost).toBeLessThan(buildSchedule(ids, p).totalCost);
+    }
+  });
   it("لا يكسر أي تعديل القيود", () => { for (const m of ["خطة أرخص", "أضف مكانًا للتسوق", "عندي ساعتين فقط", "يوم كامل"]) { const r = run(m); expect(ok(r.trip.stopIds, r.trip.prefs, r.trip.closedIds), m).toEqual([]); } });
 });
 
