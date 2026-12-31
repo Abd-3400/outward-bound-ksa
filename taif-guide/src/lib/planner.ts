@@ -2,6 +2,7 @@
  * محرك التخطيط: كل الأوقات والتكاليف تُحسب هنا من ملفات JSON، ولا يُقبل أي رقم من الذكاء الاصطناعي.
  * يعمل على الخادم وفي المتصفح (وهو نفسه المخطط البديل عند تعذر الاتصال).
  */
+import { findUnmet } from "./unmet";
 import { INTERESTS, PLACES, TRANSPORT, getPlace } from "./data";
 import { countStops, formatDuration, formatHours, formatTime, normalizeAr, parseTime, riyal } from "./format";
 import type { Issue, Place, Prefs, Schedule, Stop, Suggestion, Trip } from "./types";
@@ -193,7 +194,7 @@ export function planByRules(prefs: Prefs, closedIds: string[] = []): Trip {
   while (n > 0 && !best[n]) n--;
   const ids = best[n]?.ids ?? [];
   return {
-    prefs, stopIds: ids, closedIds, reasons: reasonsFor(ids, prefs), source: "rules",
+    prefs, stopIds: ids, closedIds, reasons: reasonsFor(ids, prefs), source: "rules", unmet: findUnmet(prefs.note),
     shortfall: ids.length < prefs.stops ? explainShortfall(prefs, closedIds, ids.length) : null,
   };
 }
@@ -243,10 +244,10 @@ export function handleClosed(trip: Trip, placeId: string): { trip: Trip; replace
 }
 
 /** يتحقق من اقتراح الذكاء الاصطناعي؛ يصلح الترتيب إن لزم، وإلا يعود للمخطط بالقواعد. */
-export function planFromAI(prefs: Prefs, closedIds: string[], picks: { id: string; reason: string }[]): Trip {
+export function planFromAI(prefs: Prefs, closedIds: string[], picks: { id: string; reason: string }[], aiUnmet: string[] = []): Trip {
   const valid = picks.filter((p, i) => getPlace(p.id) && !closedIds.includes(p.id) && picks.findIndex((q) => q.id === p.id) === i).slice(0, prefs.stops);
   const ids = valid.map((p) => p.id);
-  const rules = planByRules(prefs, closedIds);
+  const unmet = findUnmet(prefs.note, aiUnmet), rules = { ...planByRules(prefs, closedIds), unmet };
   if (ids.length < Math.min(prefs.stops, rules.stopIds.length) || !ids.length)
     return { ...rules, aiNote: "اقتراح الذكاء الاصطناعي لم يكتمل ضمن شروطك، فاستخدمنا المخطط بالقواعد." };
   let order: string[] | null = ids, aiNote: string | undefined;
@@ -257,7 +258,7 @@ export function planFromAI(prefs: Prefs, closedIds: string[], picks: { id: strin
   if (!order) return { ...rules, aiNote };
   const reasons = reasonsFor(order, prefs);
   for (const p of valid) if (isSafeText(p.reason)) reasons[p.id] = p.reason.trim();
-  return { prefs, stopIds: order, closedIds, reasons, source: "ai", aiNote, shortfall: order.length < prefs.stops ? rules.shortfall : null };
+  return { prefs, stopIds: order, closedIds, reasons, source: "ai", aiNote, unmet, shortfall: order.length < prefs.stops ? rules.shortfall : null };
 }
 /** نص حر من النموذج: يُرفض إن حوى أرقامًا (أسعارًا أو ساعات أو تواريخ) أو كان فارغًا أو طويلًا. */
 export const isSafeText = (s: string) => {

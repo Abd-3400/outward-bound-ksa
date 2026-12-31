@@ -5,6 +5,7 @@ import { applyOps, parseByRules } from "@/lib/chat";
 import { alternatives, buildSchedule, handleClosed, isSafeText, optimizeOrder, planByRules, planFromAI, visitWindow } from "@/lib/planner";
 import { placeIdFromQr } from "@/lib/qr";
 import { matchFacts, spokenText } from "@/lib/story";
+import { findUnmet } from "@/lib/unmet";
 import type { Prefs } from "@/lib/types";
 
 const P = (x: Partial<Prefs> = {}): Prefs => ({ ...DEFAULT_PREFS, ...x });
@@ -92,6 +93,17 @@ describe("المحادثة بالقواعد", () => {
   it("تستبدل وتعلن الإغلاق", () => { expect(run("استبدل الأولى").trip.stopIds).not.toContain(t.stopIds[0]); expect(run("الأولى مغلقة").trip.closedIds).toEqual([t.stopIds[0]]); });
   it("لا تدّعي تنفيذ ما لا تفهمه", () => expect(run("مرحبا").changed).toBe(false));
   it("لا يكسر أي تعديل القيود", () => { for (const m of ["خطة أرخص", "أضف مكانًا للتسوق", "عندي ساعتين فقط", "يوم كامل"]) { const r = run(m); expect(ok(r.trip.stopIds, r.trip.prefs, r.trip.closedIds), m).toEqual([]); } });
+});
+
+describe("الطلب غير المتوفر", () => {
+  it("ينبّه إلى المقهى في الخطة بالقواعد وبالذكاء الاصطناعي", () => {
+    const p = P({ note: "نبي قهوة ومكان هادئ" });
+    expect(planByRules(p).unmet).toEqual(["مقهى"]);
+    expect(planFromAI(p, [], planByRules(p).stopIds.map((id) => ({ id, reason: "مناسب" })), ["قهوة"]).unmet).toEqual(["مقهى"]);
+  });
+  it("لا ينبّه إلى المتوفر أو المرفوض", () => { for (const n of ["", "نحب الغروب والأماكن الهادئة", "نبي مكان هادئ نشوف منه الغروب", "ما نبي مطاعم", "سوق وعسل وورد"]) expect(findUnmet(n), n).toEqual([]); });
+  it("لا يقبل من النموذج إلا ما كتبه الزائر", () => expect(findUnmet("ودنا نجرب ركوب الخيل", ["ركوب الخيل", "غوص"])).toEqual(["ركوب الخيل"]));
+  it("يبقى التنبيه بعد تعديل الخطة", () => { const t = planByRules(P({ note: "نبي كوفي" })); expect(handleClosed(t, t.stopIds[0]).trip.unmet).toEqual(["مقهى"]); expect(applyOps(t, [{ type: "replan" }]).trip.unmet).toEqual(["مقهى"]); });
 });
 
 describe("البيانات والقصص", () => {

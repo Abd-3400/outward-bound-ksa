@@ -74,7 +74,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .step { padding: 0; overflow: hidden; } .step svg { width: 100%; height: auto; } .step div { padding: 14px 18px 20px; display: grid; gap: 4px; }
 .pains { display: grid; gap: 12px; } .pain { display: flex; gap: 14px; align-items: flex-start; }
 .pain svg { width: 46px; height: 46px; }
-@media (min-width: 760px) { .steps, .pains { grid-template-columns: repeat(3, 1fr); } .pain { flex-direction: column; } }
+@media (min-width: 760px) { .steps, .pains { grid-template-columns: repeat(3, 1fr); } .pain { flex-direction: column; } .pains.four { grid-template-columns: repeat(4, 1fr); } }
 .cable { animation: cable 16s ease-in-out infinite alternate; } .sway { animation: sway 5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
 .drift { animation: drift 24s ease-in-out infinite alternate; }
 @keyframes cable { from { transform: translate(0, 0); } to { transform: translate(-215px, 92px); } }

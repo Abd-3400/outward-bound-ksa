@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { sanitizeIds, sanitizePrefs } from "@/lib/data";
+import { sanitizeUnmet } from "@/lib/unmet";
 import type { Trip } from "@/lib/types";
 
 const KEY = "taif-guide-trip-v1";
@@ -16,6 +17,7 @@ function load(): Trip | null {
       prefs: sanitizePrefs(r.prefs), stopIds: sanitizeIds(r.stopIds), closedIds: sanitizeIds(r.closedIds),
       reasons: r.reasons && typeof r.reasons === "object" ? r.reasons : {}, source: ["ai", "rules", "manual"].includes(r.source) ? r.source : "manual",
       shortfall: r.shortfall && typeof r.shortfall.message === "string" && Array.isArray(r.shortfall.suggestions) ? r.shortfall : null,
+      unmet: sanitizeUnmet(r.unmet),
       aiNote: typeof r.aiNote === "string" ? r.aiNote : undefined,
     };
   } catch { return null; }

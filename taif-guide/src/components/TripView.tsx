@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, BookOpen, Car, CarTaxiFront, Clock3, DoorClosed, Fo
 import { TRANSPORT, getPlace } from "@/lib/data";
 import { countStops, formatDuration, formatHours, formatMoney, formatTime, riyal } from "@/lib/format";
 import { alternatives, buildSchedule, handleClosed, optimizeOrder, planByRules, travel, withStops } from "@/lib/planner";
+import { unmetMessage } from "@/lib/unmet";
 import type { Trip } from "@/lib/types";
 import { PlaceArt } from "./Art";
 import { ChatSheet } from "./ChatSheet";
@@ -50,15 +51,16 @@ export function TripView() {
         <dl className="facts num"><div><dt>من</dt><dd>{formatTime(s.startMin)}</dd></div><div><dt>إلى</dt><dd>{formatTime(s.endMin)}</dd></div><div><dt>المدة</dt><dd>{formatDuration(s.totalMin)}</dd></div></dl>
       </section>
 
+      {!!trip.unmet?.length && <section className="notice" role="status"><div className="row"><Info size={20} aria-hidden /><p>{unmetMessage(trip.unmet)}</p></div></section>}
       {trip.shortfall && <section className="notice" role="status">
         <div className="row"><Info size={20} aria-hidden /><p>{trip.shortfall.message}</p></div>
-        <div className="chips">{trip.shortfall.suggestions.map((x) => <button key={x.label} className="chip" onClick={() => change(planByRules({ ...prefs, ...x.patch }, trip.closedIds), `طبّقنا: ${x.label}.`)}>{x.label}</button>)}</div>
+        <div className="chips">{trip.shortfall.suggestions.map((x) => <button key={x.label} className="chip" onClick={() => change({ ...planByRules({ ...prefs, ...x.patch }, trip.closedIds), unmet: trip.unmet }, `طبّقنا: ${x.label}.`)}>{x.label}</button>)}</div>
       </section>}
       {s.issues.length > 0 && <section className="notice bad" role="alert">
         <div className="row"><TriangleAlert size={20} aria-hidden /><div>{s.issues.map((i) => <p key={i.message}>{i.message}</p>)}</div></div>
         <div className="chips">
           {fixed && <button className="chip" onClick={() => change(withStops(trip, fixed), "رتبنا المحطات لتناسب وقتك وساعات العمل.")}><ListOrdered size={16} aria-hidden style={{ display: "inline", verticalAlign: "-3px" }} /> رتّبها تلقائيًا</button>}
-          {!fixed && <button className="chip" onClick={() => change(planByRules(prefs, trip.closedIds), "أعدنا بناء الخطة ضمن شروطك.")}>أعد بناء الخطة ضمن شروطي</button>}
+          {!fixed && <button className="chip" onClick={() => change({ ...planByRules(prefs, trip.closedIds), unmet: trip.unmet }, "أعدنا بناء الخطة ضمن شروطك.")}>أعد بناء الخطة ضمن شروطي</button>}
         </div>
       </section>}
 

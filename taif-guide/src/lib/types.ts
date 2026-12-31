@@ -51,4 +51,6 @@ export interface Trip {
   source: "ai" | "rules" | "manual";
   shortfall: { message: string; suggestions: Suggestion[] } | null;
   aiNote?: string;
+  /** ما طلبه الزائر في نصه ولا تغطيه بياناتنا */
+  unmet?: string[];
 }

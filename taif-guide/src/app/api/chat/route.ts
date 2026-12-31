@@ -3,6 +3,7 @@ import { RULES_HELP, applyOps, parseByRules, type Op } from "@/lib/chat";
 import { isSafeText } from "@/lib/planner";
 import { RULES, placesFor, prefsFor } from "@/lib/server/context";
 import { readBody } from "@/lib/server/guard";
+import { findUnmet, sanitizeUnmet, unmetMessage } from "@/lib/unmet";
 import { askJson } from "@/lib/server/openai";
 import type { Prefs, Trip } from "@/lib/types";
 
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
   if (!message) return Response.json({ error: "اكتب طلبك أولًا." }, { status: 400 });
   const raw = (r.body.trip ?? {}) as Partial<Trip>;
   const reasons = raw.reasons && typeof raw.reasons === "object" ? Object.fromEntries(Object.entries(raw.reasons).filter((e): e is [string, string] => ids.includes(e[0]) && typeof e[1] === "string").map(([k, v]) => [k, v.slice(0, 300)])) : {};
-  const trip: Trip = { prefs: sanitizePrefs(raw.prefs), stopIds: sanitizeIds(raw.stopIds).slice(0, 5), closedIds: sanitizeIds(raw.closedIds), reasons, source: "manual", shortfall: null };
+  const trip: Trip = { prefs: sanitizePrefs(raw.prefs), stopIds: sanitizeIds(raw.stopIds).slice(0, 5), closedIds: sanitizeIds(raw.closedIds), reasons, source: "manual", shortfall: null, unmet: sanitizeUnmet(raw.unmet) };
 
   const ai = await askJson<{ reply: string; ops: AiOp[] }>({
     name: "taif_edit",
@@ -58,6 +59,6 @@ export async function POST(req: Request) {
     return Response.json({ trip: result.trip, changed: result.changed, reply, source: "ai" });
   }
   const ops = parseByRules(message, trip);
-  const result = applyOps(trip, ops);
-  return Response.json({ trip: result.trip, changed: result.changed, reply: result.message || RULES_HELP, source: "rules" });
+  const result = applyOps(trip, ops), missing = ops.length ? [] : findUnmet(message);
+  return Response.json({ trip: result.trip, changed: result.changed, reply: result.message || (missing.length ? unmetMessage(missing) : RULES_HELP), source: "rules" });
 }

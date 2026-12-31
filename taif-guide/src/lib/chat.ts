@@ -68,12 +68,12 @@ export function applyOps(trip: Trip, ops: Op[]): ChatResult {
       const prefs = sanitizePrefs({ ...t.prefs, ...op.patch });
       t = { ...t, prefs };
       const ids = settle(t.stopIds);
-      if (op.patch.interests || op.patch.stops || !ids.length || buildSchedule(ids, prefs, t.closedIds).issues.length) t = planByRules(prefs, t.closedIds);
+      if (op.patch.interests || op.patch.stops || !ids.length || buildSchedule(ids, prefs, t.closedIds).issues.length) t = { ...planByRules(prefs, t.closedIds), unmet: t.unmet };
       else t = withStops(t, ids);
       changed = true; log.push("حدّثت شروط رحلتك وراجعت المحطات.");
       if (t.shortfall) log.push(t.shortfall.message);
     } else if (op.type === "replan") {
-      t = planByRules(t.prefs, t.closedIds); changed = true; log.push("أعدت بناء الخطة.");
+      t = { ...planByRules(t.prefs, t.closedIds), unmet: t.unmet }; changed = true; log.push("أعدت بناء الخطة.");
     }
   }
   return { trip: t, changed, message: [...log, changed ? describe(t) : ""].filter(Boolean).join(" ") };
