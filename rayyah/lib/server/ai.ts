@@ -7,6 +7,10 @@ import { PROVIDER, type Provider } from "./provider";
 
 export const TEXT_MODEL = process.env.OPENAI_TEXT_MODEL || "gpt-6.3-astra";
 
+export const IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-sunburst";
+const QUALITIES = ["low", "medium", "high", "xhigh", "max", "auto"] as const;
+export const IMAGE_QUALITY = QUALITIES.find((q) => q === process.env.OPENAI_IMAGE_QUALITY) ?? "medium";
+
 const NAME = { openai: "OpenAI", gemini: "Gemini" };
 const KEY = { openai: "OPENAI_API_KEY", gemini: "GEMINI_API_KEY" };
 
@@ -18,7 +22,9 @@ const errorsFor = (ai: Provider) => ({
   no_model: [502, "النموذج المحدد غير موجود أو غير متاح لهذا الحساب. راجع اسم النموذج في متغيرات البيئة."],
   verify: [502, "تطلب Google توثيق المشروع بالجوال قبل استخدام الخطة المجانية. افتح صفحة المشاريع في Google AI Studio وأكمل التوثيق."],
   free_limit: [503, "بلغنا حد خطة Gemini المجانية. انتظر دقيقة ثم أعد المحاولة، وإن تكرر ذلك فجرّب غداً."],
-  image_billing: [502, "توليد الصور في Gemini ليس ضمن الخطة المجانية. فعّل الدفع في مشروع Google الخاص بالمفتاح ثم أعد المحاولة. المخطط أعلاه يعمل دونه."],
+  visitor_limit: [429, "استخدمت صورتيك المتاحتين. المخطط الملون أعلاه يعمل بلا حد."],
+  day_limit: [429, "بلغ الموقع حده اليومي من الصور. عد غداً، والمخطط الملون أعلاه يعمل بلا حد."],
+  no_counter: [503, "تعذّر التحقق من عدد الصور المتبقية، فلم نولّد الصورة. أعد المحاولة بعد قليل."],
   quota: [502, `لا يوجد رصيد في حساب ${NAME[ai]}. أضف رصيداً من صفحة الفوترة ثم أعد المحاولة.`],
   spend_limit: [502, "بلغ حساب OpenAI حد الإنفاق أو الاستخدام المسموح. ارفع الحد من إعدادات OpenAI ثم أعد المحاولة."],
   busy: [503, `خدمة ${NAME[ai]} مزدحمة الآن. انتظر دقيقة ثم أعد المحاولة.`],
@@ -34,8 +40,8 @@ const errorsFor = (ai: Provider) => ({
 export type ErrorCode = keyof ReturnType<typeof errorsFor>;
 
 export class AiFailure extends Error {
-  constructor(public code: ErrorCode, public detail?: string, reason: string = code) {
-    super(reason);
+  constructor(public code: ErrorCode, public detail?: string) {
+    super(code);
   }
 }
 
@@ -51,20 +57,20 @@ export function failFrom(err: unknown, ai: Provider = PROVIDER): Response {
   if (err instanceof OpenAI.APIError) {
     console.error("OpenAI error", { status: err.status, code: err.code, type: err.type, requestID: err.requestID });
     // Billing failures also arrive as 429, but waiting does not fix them.
-    if (/_(spend|usage)_limit_exceeded$|^billing_hard_limit_reached$/.test(err.code ?? "")) return fail("spend_limit");
-    if (err.code === "credit_balance_exhausted" || err.code === "insufficient_quota" || err.type === "insufficient_quota") return fail("quota");
-    if (err.code === "moderation_blocked" || err.code === "content_policy_violation") return fail("refused");
-    if (err.status === 401) return fail("bad_key");
-    if (err.status === 403) return fail("no_access");
-    if (err.status === 404 || err.code === "model_not_found") return fail("no_model");
-    if (err.status === 429 || err.status === 503) return fail("busy");
-    return fail("upstream");
+    if (/_(spend|usage)_limit_exceeded$|^billing_hard_limit_reached$/.test(err.code ?? "")) return fail("spend_limit", undefined, ai);
+    if (err.code === "credit_balance_exhausted" || err.code === "insufficient_quota" || err.type === "insufficient_quota") return fail("quota", undefined, ai);
+    if (err.code === "moderation_blocked" || err.code === "content_policy_violation") return fail("refused", undefined, ai);
+    if (err.status === 401) return fail("bad_key", undefined, ai);
+    if (err.status === 403) return fail("no_access", undefined, ai);
+    if (err.status === 404 || err.code === "model_not_found") return fail("no_model", undefined, ai);
+    if (err.status === 429 || err.status === 503) return fail("busy", undefined, ai);
+    return fail("upstream", undefined, ai);
   }
   console.error("Unexpected error", err);
   return fail("upstream", undefined, ai);
 }
 
-function openai() {
+export function openai() {
   if (!process.env.OPENAI_API_KEY) throw new AiFailure("missing_key");
   return new OpenAI();
 }

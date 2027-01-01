@@ -8,8 +8,6 @@ import { AiFailure, type JsonRequest } from "./ai";
  */
 const MODELS = process.env.GEMINI_MODEL?.split(",").map((m) => m.trim()).filter(Boolean) ?? [];
 if (!MODELS.length) MODELS.push("gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite");
-/** Edits photos behind a hard mask. Google offers no free tier for image models. */
-export const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-nano-banana-3";
 const BASE = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
 
 /**
@@ -59,17 +57,25 @@ export async function askGemini(req: JsonRequest): Promise<string> {
   throw last;
 }
 
-type Part = { type: string; text?: string; data?: string };
-
-/** One request through the Interactions API. Returns what the model put out. */
-async function interact(model: string, timeoutMs: number, payload: object): Promise<Part[]> {
+/** One request through the Interactions API. Returns the raw JSON text. */
+async function askModel(model: string, req: JsonRequest): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AiFailure("missing_key");
   const res = await fetch(`${BASE}/v1beta/interactions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key, "Api-Revision": "2026-05-20" },
-    signal: AbortSignal.timeout(timeoutMs),
-    body: JSON.stringify({ model, store: false, ...payload }),
+    signal: AbortSignal.timeout(req.timeoutMs),
+    body: JSON.stringify({
+      model,
+      system_instruction: req.instructions,
+      input: [
+        { type: "text", text: req.text },
+        ...(req.images ?? []).map((b) => ({ type: "image", data: b.toString("base64"), mime_type: "image/jpeg" })),
+      ],
+      generation_config: { thinking_level: req.effort },
+      response_format: { type: "text", mime_type: "application/json", schema: geminiSchema(req.schema) },
+      store: false,
+    }),
   });
   const body = await res.json().catch((err) => {
     if (timedOut(err)) throw err;
@@ -80,44 +86,12 @@ async function interact(model: string, timeoutMs: number, payload: object): Prom
     console.error("Gemini did not finish", { status: body?.status });
     throw new AiFailure("bad_output");
   }
-  return ((body.steps ?? []) as { type: string; content?: Part[] }[]).filter((s) => s.type === "model_output").flatMap((s) => s.content ?? []);
-}
-
-async function askModel(model: string, req: JsonRequest): Promise<string> {
-  const parts = await interact(model, req.timeoutMs, {
-    system_instruction: req.instructions,
-    input: [
-      { type: "text", text: req.text },
-      ...(req.images ?? []).map((b) => ({ type: "image", data: b.toString("base64"), mime_type: "image/jpeg" })),
-    ],
-    generation_config: { thinking_level: req.effort },
-    response_format: { type: "text", mime_type: "application/json", schema: geminiSchema(req.schema) },
-  });
-  return parts.map((c) => (c.type === "text" ? c.text ?? "" : "")).join("");
-}
-
-/** Edit a photo. `mask` is a black and white PNG of the same size: only white may change. */
-export async function editPhoto(req: { photo: Buffer; mask: Buffer; plan: Buffer; prompt: string; timeoutMs: number }): Promise<Buffer> {
-  const image = (b: Buffer, mime_type: string, reference_type?: string) => ({
-    type: "image",
-    mime_type,
-    data: b.toString("base64"),
-    ...(reference_type && { annotations: [{ type: "image_metadata", reference_type }] }),
-  });
-  const parts = await interact(IMAGE_MODEL, req.timeoutMs, {
-    input: [image(req.photo, "image/jpeg", "base_image"), image(req.mask, "image/png", "mask"), image(req.plan, "image/jpeg"), { type: "text", text: req.prompt }],
-    response_modalities: ["text", "image"],
-    response_format: { type: "image", mime_type: "image/jpeg", image_size: "2K" },
-    generation_config: { thinking_level: "medium" },
-  }).catch((err) => {
-    // Without billing the quota for image models is zero, so waiting is no use.
-    if (err instanceof AiFailure && err.code === "free_limit" && /free_tier|limit: 0/i.test(err.message)) throw new AiFailure("image_billing");
-    throw err;
-  });
-  const data = parts.find((c) => c.type === "image" && c.data)?.data;
-  // A reply without a picture is how the model declines.
-  if (!data) throw new AiFailure("refused");
-  return Buffer.from(data, "base64");
+  type Step = { type: string; content?: { type: string; text?: string }[] };
+  return ((body.steps ?? []) as Step[])
+    .filter((s) => s.type === "model_output")
+    .flatMap((s) => s.content ?? [])
+    .map((c) => (c.type === "text" ? c.text ?? "" : ""))
+    .join("");
 }
 
 function geminiFailure(model: string, status: number, body: { error?: { code?: unknown; status?: unknown; message?: unknown } } | null): AiFailure {
@@ -130,7 +104,7 @@ function geminiFailure(model: string, status: number, body: { error?: { code?: u
   if (status === 402) return new AiFailure("quota");
   if (status === 403) return new AiFailure("no_access");
   if (status === 404) return new AiFailure("no_model");
-  if (status === 429) return new AiFailure("free_limit", undefined, message);
+  if (status === 429) return new AiFailure("free_limit");
   if (status === 503) return new AiFailure("busy");
   if (status === 504) return new AiFailure("timeout");
   return new AiFailure("upstream");

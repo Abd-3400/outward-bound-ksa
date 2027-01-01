@@ -30,6 +30,7 @@ export default function Wizard({ provider }: Props) {
   const [p, setP] = useState<Project | null>(null);
   const [busy, setBusy] = useState<Partial<Record<Job, boolean>>>({});
   const [errors, setErrors] = useState<Partial<Record<Job | "photo", string>>>({});
+  const [left, setLeft] = useState<number | null>(null);
   const [showErrors, setShowErrors] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [fixing, setFixing] = useState(false);
@@ -142,6 +143,7 @@ export default function Wizard({ provider }: Props) {
         form.set("plan", await planOnPhoto(photo, option, grid), "plan.jpg");
         form.set("mask", await maskPng(keep, photo.width, photo.height), "mask.png");
         const res = await callApi("/api/image", { body: form });
+        setLeft(Number(res.headers.get("X-Images-Left")?.[0] ?? 0));
         return finishImage(await res.blob(), photo, keep);
       },
       (dataUrl) => ({ image: { dataUrl, design } }),
@@ -201,7 +203,7 @@ export default function Wizard({ provider }: Props) {
         ) : (
           <p>تُرسل الصورة وبيانات المزرعة إلى <strong>Google Gemini</strong> للتحليل والتوزيع والنصوص. قد تستخدمها Google لتحسين منتجاتها، وقد يطّلع عليها مراجعون.</p>
         )}
-        <p>إذا طلبت توليد صورة «بعد التطوير» فقط، تُرسل صورتك والمخطط وأسماء المحاصيل والمرافق إلى <strong>Google Gemini</strong>. في خطته المجانية قد تستخدمها Google لتحسين منتجاتها، وقد يطّلع عليها مراجعون.</p>
+        <p>إذا ضغطت «ولّد الصورة»، تُرسل صورة مزرعتك والمخطط وأسماء المحاصيل والمرافق إلى <strong>OpenAI</strong>{provider !== "openai" && ". بحسب OpenAI، لا تستخدمها لتدريب نماذجها افتراضياً، وقد تحتفظ بها حتى 30 يوماً"}. ولنحسب حد الصور، نحفظ رقماً عشوائياً في متصفحك وعدد صورك، ولا نحفظ الصورة.</p>
         <p>لا ترفع صورة فيها أشخاص، ولا تكتب معلومات خاصة.</p>
       </div>
       {p.photo?.oblique && <p className="note">بيانات الدرون تشير إلى أن الكاميرا كانت مائلة. الصورة المائلة تعطي مساحات خاطئة، والأفضل صورة عمودية.</p>}
@@ -454,12 +456,13 @@ export default function Wizard({ provider }: Props) {
                       <a className="btn" href={p.image.dataUrl} download="rayyah-after.jpg">تنزيل الصورة</a>
                     </>
                   )}
-                  {!p.image && !errors.image && <p>يرسم Google Gemini المرافق في أماكنها، وتبقى بقية المزرعة من صورتك. ستُرسل إليه صورتك والمخطط.</p>}
-                  {!errors.image && (
+                  {!p.image && !errors.image && <p>يرسم الذكاء الاصطناعي المرافق في أماكنها، وتبقى بقية المزرعة من صورتك. ستُرسل صورتك والمخطط إلى OpenAI. لكل زائر صورتان، وللموقع 20 صورة في اليوم.</p>}
+                  {!errors.image && left !== 0 && (
                     <button type="button" className={p.image ? "btn" : "btn primary"} onClick={makeImage}>
                       {p.image ? "ولّد صورة أخرى" : "ولّد الصورة"}
                     </button>
                   )}
+                  {left !== null && <p className="hint">{left ? "بقيت لك صورة واحدة." : "استخدمت صورتيك المتاحتين."}</p>}
                 </>
               )}
             </div>
