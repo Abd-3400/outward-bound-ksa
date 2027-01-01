@@ -39,7 +39,7 @@ export async function askGemini(req: JsonRequest): Promise<string> {
     for (const [i, model] of MODELS.entries()) {
       if (hung.has(model)) continue;
       const left = deadline - Date.now();
-      const timeoutMs = i < MODELS.length - 1 ? left / 2 : left;
+      const timeoutMs = i < MODELS.length - 1 ? Math.floor(left / 2) : left;
       if (left < 10_000) throw last ?? new AiFailure("timeout");
       try {
         const text = await askModel(model, { ...req, timeoutMs });
