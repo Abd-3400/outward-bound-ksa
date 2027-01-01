@@ -440,7 +440,7 @@ export default function Wizard({ provider, makesPhotos }: Props) {
                   {errors.image && <Failure title="فشل توليد الصورة" message={errors.image} onRetry={makeImage} />}
                   {p.photo && p.image && (
                     <>
-                      <BeforeAfter photo={p.photo} after={p.image.dataUrl} alt="المزرعة بعد التطوير، صورة تخيلية" />
+                      <BeforeAfter photo={p.photo} after={p.image.dataUrl} alt="المزرعة بعد التطوير، صورة تخيلية" imagined />
                       {stale(p.image.design)}
                       <p className="note">
                         هذه صورة تخيلية. غيّرنا فقط المربعات التي يمسها التصميم، وأبقينا بقية المزرعة من صورتك الأصلية.

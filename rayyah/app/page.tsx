@@ -18,10 +18,7 @@ export default function Home() {
   return (
     <div className="home">
       <header className="hero">
-        <picture>
-          <source media="(max-width: 719px)" srcSet="/img/hero-m.webp" width={1080} height={1440} />
-          <img src="/img/hero.webp" srcSet="/img/hero-1280.webp 1280w, /img/hero.webp 2000w" sizes="100vw" width={2000} height={1127} fetchPriority="high" alt="رسم تخيلي لمزرعة ورد على مدرجات حجرية في جبال الطائف، وعائلة وزائر على كرسي متحرك في ممر مستوٍ بين الجلسات" />
-        </picture>
+        <img className="hero-photo" src="/img/hero-1200.webp" srcSet="/img/hero-800.webp 800w, /img/hero-1200.webp 1200w, /img/hero-1728.webp 1728w" sizes="(max-width: 899px) 85vw, 55vw" width={1728} height={2304} fetchPriority="high" alt="عائلة سعودية وزائر على كرسي متحرك يسيرون في ممر حجري مستوٍ نحو ساحة وجلسات، وخلفها مدرجات الورد وجبال الطائف" />
         <div className="hero-in">
           <nav className="bar" aria-label="الرئيسية">
             <Logo />
@@ -50,11 +47,13 @@ export default function Home() {
         <section id="farmers" className="side farmers" aria-labelledby="farmers-h">
           <header>
             <h2 id="farmers-h">للمزارعين والمطورين</h2>
-            <p>حرّك الفاصل: المزروع في مكانه، والتطوير على الأرض الفارغة.</p>
+            <p>حرّك الفاصل لتشاهد فكرة التطوير.</p>
           </header>
           <figure className="ba">
-            <BeforeAfter photo={{ dataUrl: "/img/before.webp", width: 1280, height: 960 }} after="/img/after.webp" alt="المزرعة المرسومة بعد التطوير: ممرات وجلسات ومقهى ومواقف أمام مدرجات الورد" />
-            <figcaption>صورة تخيلية لمزرعة غير حقيقية، قبل التطوير وبعده.</figcaption>
+            <BeforeAfter photo={{ dataUrl: "/img/before-1400.webp", width: 1400, height: 1050 }} after="/img/after-1400.webp" imagined
+              srcSets={{ before: "/img/before-800.webp 800w, /img/before-1400.webp 1400w", after: "/img/after-800.webp 800w, /img/after-1400.webp 1400w", sizes: "(max-width: 1040px) 100vw, 1008px" }}
+              alt="فكرة تطوير المزرعة: ساحة وممرات حجرية وجلسات مظللة ومقهى وركن تقطير ورد وغرف نزل، أمام المدرجات نفسها" />
+            <figcaption>مزرعة غير حقيقية، والفكرة مبدئية. غرف النزل الظاهرة في «بعد» مرحلة ثانية تحتاج إلى ترخيص، ولا تشملها تقديرات التكلفة.</figcaption>
           </figure>
           <Link className="btn primary start-btn" href="/project">ابدأ مشروع مزرعتك أو أكمله</Link>
 

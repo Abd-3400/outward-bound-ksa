@@ -1,33 +1,38 @@
 /* eslint-disable @next/next/no-img-element */
 import { KIND_COLOR, TYPE_COLOR } from "@/lib/colors";
 import { TYPE_LABEL, type ElementType } from "@/lib/plan";
+import { EMPTY, HOUSE, PATH_WIDTH, PLANTED, ROAD, SHAPES, type Point } from "@/lib/sample";
 
-// Metres from the top-left corner of the drawn farm (112 by 84).
-const PLANTED = [[13, 0, 86, 31.5], [13.5, 33, 22.5, 34]];
-const SHAPES: [ElementType, number, number, number, number][] = [
-  ["path", 41, 31.8, 53, 2.6], ["path", 57.5, 34, 3, 41], ["path", 60, 47.6, 20, 2.6],
-  ["seating", 41.5, 37.7, 7, 4.8], ["seating", 42, 47.7, 7, 4.8], ["seating", 42, 57.2, 7, 4.8], ["seating", 66.5, 37.7, 7, 4.8],
-  ["cafe", 70, 53, 8.5, 7.5], ["restroom", 81, 46.8, 4.5, 3.8], ["parking", 30.5, 68.5, 25, 8], ["entrance", 56.5, 74, 7.5, 3],
-];
 const WHY: Record<ElementType, string> = {
   entrance: "على جهة الطريق القائم",
   parking: "قرب المدخل، فلا تدخل السيارات بين المزروعات",
-  path: "يتبع المسار القائم",
+  path: "يتبع المسار الترابي القائم حتى البيت",
   seating: "تطل على الورد من خارجه",
   cafe: "على أرض فارغة قرب المسار",
   restroom: "قريبة من المقهى والجلسات",
 };
+const ALT = {
+  photo: "مزرعة تخيلية من الأعلى: مدرجات ورد وبستان وبيت حجري، وأرض فارغة بين المسار الترابي والطريق",
+  kinds: "المزرعة من الأعلى، والمزروع مظلل بالأخضر والأرض الفارغة بالرملي",
+  plan: "المزرعة من الأعلى، والمرافق المقترحة ملونة على الأرض الفارغة بين المسار الترابي والطريق",
+};
+const pts = (p: Point[]) => p.map((q) => q.join()).join(" ");
 
-/** The drawn farm from above, plain, classified, or with a sample plan. */
-export function PlanArt({ mode }: { mode: "photo" | "kinds" | "plan" }) {
+/** The sample farm from above, plain, classified, or with a sample plan. */
+export function PlanArt({ mode }: { mode: keyof typeof ALT }) {
+  const kinds = mode === "kinds";
   return (
     <div className="plan-art">
-      <img src="/img/top.webp" alt={mode === "plan" ? "مزرعة مرسومة من الأعلى، وعليها أماكن المرافق المقترحة بالألوان" : mode === "kinds" ? "مزرعة مرسومة من الأعلى، والمزروع مظلل بالأخضر" : "مزرعة مرسومة من الأعلى: مدرجات ورد وبستان وأرض فارغة"} width={1200} height={900} loading="lazy" />
+      <img src="/img/top-1400.webp" srcSet="/img/top-800.webp 800w, /img/top-1400.webp 1400w" sizes="(max-width: 899px) 100vw, 620px" alt={ALT[mode]} width={1400} height={1050} loading="lazy" />
       {mode !== "photo" && (
-        <svg viewBox="0 0 112 84" aria-hidden>
-          {mode === "kinds" && <rect x="13" y="31.5" width="86" height="45" fill={KIND_COLOR.B} opacity=".5" />}
-          {PLANTED.map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} fill={KIND_COLOR.P} fillOpacity={mode === "kinds" ? 0.55 : 0.22} stroke="#e4f0cf" strokeWidth=".5" strokeDasharray="1.6 1" />)}
-          {mode === "plan" && SHAPES.map(([t, x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} rx=".6" fill={TYPE_COLOR[t]} stroke="#fffdf7" strokeWidth=".4" />)}
+        <svg viewBox="0 0 200 150" aria-hidden>
+          {kinds && <><polygon points={pts(EMPTY)} fill={KIND_COLOR.B} opacity=".55" /><polygon points={pts(ROAD)} fill={KIND_COLOR.R} opacity=".65" /><polygon points={pts(HOUSE)} fill={KIND_COLOR.S} opacity=".6" /></>}
+          {PLANTED.map((p, i) => <polygon key={i} points={pts(p)} fill={KIND_COLOR.P} fillOpacity={kinds ? 0.5 : 0.28} stroke="#e4f0cf" strokeWidth=".8" strokeDasharray="2.6 1.6" />)}
+          {mode === "plan" && SHAPES.map(({ type, points }, i) => type === "path" ? (
+            <g key={i} fill="none" strokeLinejoin="round" strokeLinecap="round"><polyline points={pts(points)} stroke="#fffdf7" strokeWidth={PATH_WIDTH + 1} /><polyline points={pts(points)} stroke={TYPE_COLOR.path} strokeWidth={PATH_WIDTH} /></g>
+          ) : (
+            <polygon key={i} points={pts(points)} fill={TYPE_COLOR[type]} stroke="#fffdf7" strokeWidth=".7" strokeLinejoin="round" />
+          ))}
         </svg>
       )}
     </div>

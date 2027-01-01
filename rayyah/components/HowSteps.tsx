@@ -29,14 +29,14 @@ export default function HowSteps() {
           {at < 3 ? (
             <PlanArt mode={(["photo", "kinds", "plan"] as const)[at]} />
           ) : at === 3 ? (
-            <img src="/img/after.webp" alt="مزرعة مرسومة بعد إضافة ممرات وجلسات ومقهى أمام مدرجات الورد" width={1280} height={960} />
+            <div className="half"><PlanArt mode="photo" /><PlanArt mode="plan" /></div>
           ) : at === 4 ? (
             <div className="mock cost" role="img" aria-label="رسم لثلاث بطاقات تكلفة: اقتصادي ومتوازن ومتكامل">
               {["اقتصادي", "متوازن", "متكامل"].map((t, i) => <span key={t}><b style={{ height: `${34 + i * 24}%` }} />{t}</span>)}
             </div>
           ) : (
             <div className="mock post" role="img" aria-label="رسم لمنشور تسويقي فيه صورة وأسطر نص">
-              <img src="/img/rose.webp" alt="" width={1000} height={750} /><i /><i /><i />
+              <img src="/img/hero-800.webp" alt="" width={800} height={1067} /><i /><i /><i />
             </div>
           )}
           <figcaption>{at === 4 ? "رسم توضيحي بلا أرقام" : "صورة تخيلية"}</figcaption>
