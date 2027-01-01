@@ -4,7 +4,7 @@ import { failFrom, fail, generateJson } from "@/lib/server/ai";
 import { guard } from "@/lib/server/guard";
 import { unsupportedNumbers } from "@/lib/text";
 
-export const maxDuration = 120;
+export const maxDuration = 180;
 
 const INSTRUCTIONS = `أنت كاتب محتوى عربي لوجهات السياحة الزراعية. اكتب بعربية فصيحة سهلة ودافئة، بلا مبالغة.
 
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
 - ملاحظات المالك: ${farm.notes || "لا توجد"}`;
 
   try {
-    const content = await generateJson({ schema: aiContent, name: "farm_marketing", instructions: INSTRUCTIONS, text: facts, effort: "low", timeoutMs: 110_000 });
+    const content = await generateJson({ schema: aiContent, name: "farm_marketing", instructions: INSTRUCTIONS, text: facts, effort: "low", timeoutMs: 170_000 });
     return Response.json({ content, unsupported: unsupportedNumbers(JSON.stringify(content), facts) });
   } catch (err) {
     return failFrom(err);

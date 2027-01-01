@@ -5,7 +5,7 @@ import { AiFailure, fail, failFrom, generateJson } from "@/lib/server/ai";
 import { guard } from "@/lib/server/guard";
 import { unsupportedNumbers } from "@/lib/text";
 
-export const maxDuration = 120;
+export const maxDuration = 180;
 
 const ORDER: YearSeason[] = ["spring", "summer", "autumn", "winter"];
 
@@ -42,7 +42,7 @@ ${ORDER.map((s) => `  ${s} (${SEASON_LABEL[s]}): ${cropsIn(s, crops, calendar).j
 - المرافق المقترحة، ولم تُنفَّذ بعد: ${[...new Set(facilities.map((f) => TYPE_LABEL[f.type]))].join("، ")}`;
 
   try {
-    const { plans } = await generateJson({ schema: aiSeasonPlans, name: "season_plans", instructions: INSTRUCTIONS, text: facts, effort: "low", timeoutMs: 110_000 });
+    const { plans } = await generateJson({ schema: aiSeasonPlans, name: "season_plans", instructions: INSTRUCTIONS, text: facts, effort: "low", timeoutMs: 170_000 });
     const sorted = ORDER.map((s) => plans.find((p) => p.season === s));
     if (sorted.some((p) => !p)) throw new AiFailure("bad_output");
     return Response.json({ plans: sorted, unsupported: unsupportedNumbers(JSON.stringify(plans), facts) });

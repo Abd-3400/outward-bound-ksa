@@ -24,21 +24,32 @@ export function geminiSchema(schema: z.ZodType): unknown {
   return clean(z.toJSONSchema(schema));
 }
 
-/** Try each model once, then go round again after a short wait. */
+const timedOut = (err: unknown) => (err instanceof AiFailure && err.code === "timeout") || (err instanceof DOMException && err.name === "TimeoutError");
+
+/**
+ * Try each model once, then go round again after a short wait. A model that
+ * hangs may use only half of the time left, so the next one still gets a turn.
+ */
 export async function askGemini(req: JsonRequest): Promise<string> {
   const deadline = Date.now() + req.timeoutMs;
   let last: unknown;
+  const hung = new Set<string>();
   for (const pause of [0, 3000]) {
     if (pause) await new Promise((r) => setTimeout(r, pause));
-    for (const model of MODELS) {
-      const timeoutMs = deadline - Date.now();
-      if (timeoutMs < 10_000) throw last ?? new AiFailure("timeout");
+    for (const [i, model] of MODELS.entries()) {
+      if (hung.has(model)) continue;
+      const left = deadline - Date.now();
+      const timeoutMs = i < MODELS.length - 1 ? left / 2 : left;
+      if (left < 10_000) throw last ?? new AiFailure("timeout");
       try {
         const text = await askModel(model, { ...req, timeoutMs });
         if (model !== MODELS[0]) console.warn(`Gemini: ${model} answered instead of ${MODELS[0]}`);
         return text;
       } catch (err) {
-        if (!(err instanceof AiFailure && (err.code === "busy" || err.code === "free_limit"))) throw err;
+        if (timedOut(err)) {
+          hung.add(model);
+          console.warn(`Gemini: ${model} gave no answer in ${Math.round(timeoutMs / 1000)}s`);
+        } else if (!(err instanceof AiFailure && (err.code === "busy" || err.code === "free_limit"))) throw err;
         last = err;
       }
     }
@@ -66,7 +77,10 @@ async function askModel(model: string, req: JsonRequest): Promise<string> {
       store: false,
     }),
   });
-  const body = await res.json().catch(() => null);
+  const body = await res.json().catch((err) => {
+    if (timedOut(err)) throw err;
+    return null;
+  });
   if (!res.ok) throw geminiFailure(model, res.status, body);
   if (body?.status !== "completed") {
     console.error("Gemini did not finish", { status: body?.status });
