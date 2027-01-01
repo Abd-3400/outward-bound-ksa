@@ -1,7 +1,7 @@
 "use client";
 import { outputSize } from "./photo-size";
 import { groundWidth, readDroneInfo } from "./drone";
-import { cellsOf, isProtected, type CheckedRelocation, type Grid, type Mask, type PlanOption } from "./plan";
+import { cellsOf, gapCells, isProtected, type CheckedRelocation, type Grid, type Mask, type PlanOption } from "./plan";
 import { TYPE_COLOR } from "./colors";
 import type { Photo } from "./project";
 
@@ -137,8 +137,11 @@ async function paintPlan(photo: Photo, o: PlanOption, grid: Grid) {
   }
   for (const e of [...o.accepted].sort((a, b) => Number(b.type === "path") - Number(a.type === "path"))) {
     // Draw buildings at their built size, not the whole zone.
-    const k = e.type === "path" ? 1 : Math.min(1, Math.sqrt(e.builtAreaM2 / (e.w * e.h * grid.cellW * grid.cellH)));
+    const k = e.type === "path" || e.type === "garden" ? 1 : Math.min(1, Math.sqrt(e.builtAreaM2 / (e.w * e.h * grid.cellW * grid.cellH)));
     const [w, h] = [e.w * cw, e.h * ch];
+    // The edge of a zone its building does not fill is planted with roses.
+    ctx.fillStyle = TYPE_COLOR.garden;
+    if (k < 1 && e.type !== "entrance" && gapCells(grid) > 0) ctx.fillRect(e.x * cw, e.y * ch, w, h);
     ctx.fillStyle = TYPE_COLOR[e.type];
     ctx.fillRect(e.x * cw + (w * (1 - k)) / 2, e.y * ch + (h * (1 - k)) / 2, w * k, h * k);
   }

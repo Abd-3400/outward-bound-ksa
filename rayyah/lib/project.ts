@@ -65,7 +65,7 @@ export const newProject = (): Project => ({
 });
 
 /** Identifies the exact design a picture or text was made for. */
-export const designKey = (p: Project) => `${p.tier}:${[...p.declined[p.tier]].sort((a, b) => a - b).join(",")}`;
+export const designKey = (p: Project) => `joined:${p.tier}:${[...p.declined[p.tier]].sort((a, b) => a - b).join(",")}`;
 
 /** What the season plans were based on, to flag them when it changes. */
 export const seasonBasis = (p: Project) => JSON.stringify([p.farm.crops, p.farm.crops.map((c) => p.harvest[c] ?? null), p.place]);

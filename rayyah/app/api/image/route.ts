@@ -43,10 +43,10 @@ export async function POST(req: Request) {
   const list = [...new Set(facilities.map((f) => `${TYPE_LABEL[f.type]} (${f.label})`))].join("، ");
   const prompt = `Image 1 is a real straight-down drone photo of a working farm in Taif, Saudi Arabia (crops: ${crops.join("، ")}). Image 2 is the same photo with the development plan drawn on it as flat coloured shapes. Edit image 1 to show the farm after this plan is built.
 
-Colours in image 2: dark maroon = entrance gate; grey = visitor parking on compacted gravel; sand yellow = walking path; pink = shaded seating; bright rose red = small café; teal = restrooms${moves ? "; white dashed outline = ground cleared of plants; green = the same plants replanted in matching rows" : ""}.
+Colours in image 2: dark maroon = entrance gate; grey = visitor parking on compacted gravel; sand yellow = walking path; pink = shaded seating; bright rose red = small café; teal = restrooms; mauve = low ornamental rose beds, clearly different from the crop rows${moves ? "; white dashed outline = ground cleared of plants; green = the same plants replanted in matching rows" : ""}.
 Facilities: ${list}.
 
-Build each facility exactly where its colour is, at that size, seen from directly above. Paths are narrow, natural compacted gravel and join up. Use low, reversible structures in stone, timber and cream fabric.
+Build each facility exactly where its colour is, at that size, seen from directly above. Paths are natural compacted gravel and join up. The coloured zones touch, so the result is one continuous, finished place: leave no bare soil between facilities. Use low, reversible structures in stone, timber and cream fabric.
 
 Keep everything else identical: every other tree and crop row, terrain, buildings, roads, camera position, framing, scale, light and shadows. The opaque areas of the mask must not change.
 

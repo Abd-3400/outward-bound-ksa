@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { zodTextFormat } from "openai/helpers/zod";
 import { DEFAULT_ASSUMPTIONS, estimate } from "../lib/economics";
 import { outputSize, validSize } from "../lib/photo-size";
-import { checkFarmReady, checkLayout, makeGrid, protectedMask, resolveOption, setKind, terrainFits, type PlanElement, type RawOption, type Relocation } from "../lib/plan";
+import { checkFarmReady, checkLayout, gapCells, gardenM2, makeGrid, protectedMask, resolveOption, setKind, terrainFits, type PlanElement, type RawOption, type Relocation } from "../lib/plan";
 import { groundWidth, readDroneInfo } from "../lib/drone";
 import { aiAnalysis, aiContent, aiPlan, assumptionsSchema } from "../lib/schema";
 import { parseNumber, unsupportedNumbers } from "../lib/text";
@@ -133,11 +133,42 @@ test("ground width comes from the drone's own data", () => {
   assert.deepEqual(readDroneInfo(new ArrayBuffer(10)), { altitudeM: null, focal35: null, pitch: null });
 });
 
+const join = (elements: PlanElement[], t = terrain, relocations: Relocation[] = []) => resolveOption({ tier: "full", summary: "", relocations, elements }, t, grid, "bottom");
+
+test("gaps between facilities become beds, and the cost follows", () => {
+  const apart = [el("entrance", 8, 23), el("path", 8, 14, 1, 9), el("seating", 9, 16, 2, 2, 100), el("cafe", 13, 16, 2, 2, 100), el("path", 9, 18, 6, 1), el("restroom", 9, 19), el("parking", 9, 22, 4, 2, 200)];
+  const o = join(apart);
+  const beds = o.accepted.filter((e) => e.type === "garden");
+  const at = (x: number, y: number) => o.accepted.some((e) => x >= e.x && x < e.x + e.w && y >= e.y && y < e.y + e.h);
+  for (const [x, y] of [[11, 16], [12, 17], [10, 19], [12, 20]]) assert.ok(at(x, y), `${x},${y}`);
+  assert.ok(!at(2, 16) && !at(15, 10), "open land stays open");
+  assert.deepEqual(o.warnings, []);
+  assert.ok(Math.abs(gardenM2(o.accepted, grid) - beds.reduce((n, e) => n + e.w * e.h * 25, 0)) < 5.1);
+  assert.ok(estimate(o.accepted, grid, DEFAULT_ASSUMPTIONS).capex > estimate(apart, grid, DEFAULT_ASSUMPTIONS).capex);
+});
+
+test("nothing is added on or right beside the crops, and a bed there is refused", () => {
+  const o = join([el("seating", 3, 5, 1, 2), el("cafe", 8, 5, 1, 2), el("garden", 4, 5)]);
+  for (const e of o.accepted.slice(2)) for (let x = e.x; x < e.x + e.w; x++) for (let y = e.y; y < e.y + e.h; y++) assert.ok(x < 4 || x > 7 || y < 4 || y > 6, `${x},${y}`);
+  assert.match(o.rejected[0].problems[0], /ملاصق/);
+});
+
+test("a facility cut off from the paths gets one", () => {
+  const o = join([...good, el("seating", 12, 12)]);
+  assert.ok(!o.warnings.some((w) => /غير متصل/.test(w)), o.warnings.join());
+  assert.ok(o.accepted.some((e) => e.label === "ممر وصل"));
+});
+
+test("gaps stay as they are when a single cell is too large to be a leftover", () => {
+  assert.equal(gapCells(makeGrid(1000, 1000)), 0);
+  assert.equal(gardenM2([el("cafe", 0, 0)], makeGrid(1000, 1000)), 0);
+});
+
 test("estimate follows its assumptions", () => {
   const a = { ...DEFAULT_ASSUMPTIONS };
   const e = estimate(good, grid, a);
-  // path: 13 cells, none covered by a facility
-  const base = 15000 + 200 * 60 + 13 * 5 * 2 * 120 + 90 * 350 + 20 * 2500 + 20 * 3500 + 20000;
+  // path: 13 cells, none covered by a facility; beds: 60 + 5 + 5 m² around the buildings
+  const base = 15000 + 200 * 60 + 13 * 5 * 2 * 120 + 90 * 350 + 20 * 2500 + 20 * 3500 + 20000 + 70 * 80;
   assert.ok(Math.abs(e.capex - base * 1.15) < 0.01);
   // 30 seats vs 8 cars * 3 = 24 people, 2 turns, 50%
   assert.equal(e.visitorsPerDay, 24);

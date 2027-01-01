@@ -1,4 +1,4 @@
-import { cellsOf, type Grid, type PlanElement } from "./plan";
+import { cellsOf, gardenM2, type Grid, type PlanElement } from "./plan";
 
 // Every number here is a placeholder the owner is asked to replace. None of
 // them comes from a market survey, and the UI says so.
@@ -10,6 +10,7 @@ export const ASSUMPTIONS = [
   { key: "seatingM2", group: "cost", label: "الجلسات", unit: "ر.س/م²", value: 350, max: 1e5 },
   { key: "cafeM2", group: "cost", label: "المقهى", unit: "ر.س/م²", value: 2500, max: 1e5 },
   { key: "restroomM2", group: "cost", label: "دورات المياه", unit: "ر.س/م²", value: 3500, max: 1e5 },
+  { key: "gardenM2", group: "cost", label: "أحواض الورد", unit: "ر.س/م²", value: 80, max: 1e5 },
   { key: "moveM2", group: "cost", label: "نقل المزروعات", unit: "ر.س/م²", value: 40, max: 1e5 },
   { key: "fixedCost", group: "cost", label: "تصميم وتراخيص", unit: "ر.س", value: 20000, max: 1e8 },
   { key: "contingency", group: "cost", label: "احتياطي", unit: "%", value: 15, max: 100 },
@@ -60,6 +61,7 @@ export function estimate(elements: PlanElement[], grid: Grid, a: Assumptions, mo
     built("seating") * a.seatingM2 +
     built("cafe") * a.cafeM2 +
     built("restroom") * a.restroomM2 +
+    gardenM2(elements, grid) * a.gardenM2 +
     movedCells * grid.cellW * grid.cellH * a.moveM2 +
     a.fixedCost;
   const capex = base * (1 + a.contingency / 100);

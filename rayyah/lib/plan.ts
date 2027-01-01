@@ -1,7 +1,7 @@
 // Farm geometry and layout rules. Shared by the server (which filters what the
 // model returns) and the browser (which filters again before drawing).
 
-export const ELEMENT_TYPES = ["entrance", "parking", "path", "seating", "cafe", "restroom"] as const;
+export const ELEMENT_TYPES = ["entrance", "parking", "path", "seating", "cafe", "restroom", "garden"] as const;
 export type ElementType = (typeof ELEMENT_TYPES)[number];
 
 export const TYPE_LABEL: Record<ElementType, string> = {
@@ -11,6 +11,7 @@ export const TYPE_LABEL: Record<ElementType, string> = {
   seating: "جلسات",
   cafe: "مقهى",
   restroom: "دورات مياه",
+  garden: "أحواض ورد",
 };
 
 export const TIERS = ["economy", "balanced", "full"] as const;
@@ -190,7 +191,13 @@ export function resolveOption(raw: RawOption, t: Terrain, grid: Grid, side: Road
     return { ...r, status: "moved", problems };
   });
 
-  return { tier: raw.tier, summary: raw.summary, relocations, movedCells, mask, ...checkLayout(raw.elements, grid, mask, side, t) };
+  const layout = checkLayout(raw.elements, grid, mask, side, t);
+  const moved = relocations.filter((r) => r.status === "moved");
+  const crops = new Set([...plantedCells(t, mask), ...moved.flatMap((r) => cellsOf({ x: r.toX, y: r.toY, w: r.w, h: r.h }))].map(([x, y]) => key(x, y)));
+  const beside = layout.accepted.filter((e) => e.type === "garden" && cellsOf(e).some(([x, y]) => nearCrop(crops, x, y)));
+  const rejected = [...layout.rejected, ...beside.map((element) => ({ element, problems: ["ملاصق للمزروع"] }))];
+  const accepted = joinLayout(layout.accepted.filter((e) => !beside.includes(e)), grid, mask, t, crops);
+  return { tier: raw.tier, summary: raw.summary, relocations, movedCells, mask, accepted, rejected, warnings: layoutWarnings(accepted, t) };
 }
 
 /**
@@ -213,7 +220,7 @@ export function checkLayout(elements: PlanElement[], grid: Grid, mask: Mask, sid
     const cells = cellsOf(element);
     const hits = cells.filter(([cx, cy]) => isProtected(mask, cx, cy)).length;
     if (hits) problems.push(`فوق منطقة محمية (${hits} خلية)`);
-    if (["seating", "cafe", "restroom"].includes(type) && cells.some(([cx, cy]) => terrain?.[cy][cx] === "R")) problems.push("يسد طريقاً قائماً");
+    if (["seating", "cafe", "restroom", "garden"].includes(type) && cells.some(([cx, cy]) => terrain?.[cy][cx] === "R")) problems.push("يسد طريقاً قائماً");
     if (type !== "path") {
       const other = cells.map(([cx, cy]) => taken.get(key(cx, cy))).find(Boolean);
       if (other) problems.push(`متداخل مع «${other.label}»`);
@@ -235,18 +242,25 @@ export function checkLayout(elements: PlanElement[], grid: Grid, mask: Mask, sid
 
 function layoutWarnings(accepted: PlanElement[], terrain?: Terrain): string[] {
   const warnings: string[] = [];
-  const missing = ELEMENT_TYPES.filter((t) => !accepted.some((e) => e.type === t));
+  const missing = ELEMENT_TYPES.filter((t) => t !== "garden" && !accepted.some((e) => e.type === t));
   if (missing.length) warnings.push(`عناصر ناقصة: ${missing.map((t) => TYPE_LABEL[t]).join("، ")}`);
 
-  // Walk from the entrance along new paths, parking and existing roads.
+  const reached = walk(accepted, terrain);
+  if (reached.size) for (const e of accepted) if (e.type !== "garden" && !isLinked(e, reached)) warnings.push(`«${e.label}» غير متصل بالمدخل عبر ممر`);
+  return warnings;
+}
+
+const near4 = (x: number, y: number) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as [number, number][];
+
+/** Every cell reachable from the entrance along new paths, parking and existing roads. */
+function walk(accepted: PlanElement[], terrain?: Terrain): Set<string> {
   const walkable = new Set<string>();
   terrain?.forEach((row, y) => [...row].forEach((k, x) => k === "R" && walkable.add(key(x, y))));
   for (const e of accepted) if (e.type === "path" || e.type === "entrance" || e.type === "parking") cellsOf(e).forEach(([x, y]) => walkable.add(key(x, y)));
-  const near = (x: number, y: number) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as [number, number][];
   const queue = accepted.filter((e) => e.type === "entrance").flatMap(cellsOf);
   const reached = new Set(queue.map(([x, y]) => key(x, y)));
   for (let i = 0; i < queue.length; i++) {
-    for (const [nx, ny] of near(...queue[i])) {
+    for (const [nx, ny] of near4(...queue[i])) {
       const k = key(nx, ny);
       if (walkable.has(k) && !reached.has(k)) {
         reached.add(k);
@@ -254,11 +268,106 @@ function layoutWarnings(accepted: PlanElement[], terrain?: Terrain): string[] {
       }
     }
   }
-  if (reached.size) {
-    for (const e of accepted) {
-      const linked = cellsOf(e).some(([x, y]) => reached.has(key(x, y)) || near(x, y).some(([nx, ny]) => reached.has(key(nx, ny))));
-      if (!linked) warnings.push(`«${e.label}» غير متصل بالمدخل عبر ممر`);
+  return reached;
+}
+
+const isLinked = (e: PlanElement, reached: Set<string>) => cellsOf(e).some(([x, y]) => reached.has(key(x, y)) || near4(x, y).some(([nx, ny]) => reached.has(key(nx, ny))));
+
+export const plantedCells = (t: Terrain, mask: Mask) => cellsOf({ x: 0, y: 0, w: t[0].length, h: t.length }).filter(([x, y]) => t[y][x] === "P" && isProtected(mask, x, y));
+
+/** The cell or one of its eight neighbours is planted. */
+export const nearCrop = (crops: Set<string>, x: number, y: number) => cellsOf({ x: x - 1, y: y - 1, w: 3, h: 3 }).some(([cx, cy]) => crops.has(key(cx, cy)));
+
+/** Gaps wider than this are open land, not leftovers between facilities. */
+const MAX_GAP_M = 16;
+export const gapCells = (grid: Grid) => Math.min(5, Math.floor(MAX_GAP_M / Math.max(grid.cellW, grid.cellH)));
+
+/** Cover a set of cells with as few rectangles as a simple sweep finds. */
+function toRects(cells: Set<string>): { x: number; y: number; w: number; h: number }[] {
+  const left = new Set(cells);
+  const out: { x: number; y: number; w: number; h: number }[] = [];
+  const sorted = [...cells].map((c) => c.split(",").map(Number)).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  for (const [x, y] of sorted) {
+    if (!left.has(key(x, y))) continue;
+    let w = 1;
+    while (left.has(key(x + w, y))) w++;
+    let h = 1;
+    while (Array.from({ length: w }, (_, i) => left.has(key(x + i, y + h))).every(Boolean)) h++;
+    const r = { x, y, w, h };
+    cellsOf(r).forEach(([cx, cy]) => left.delete(key(cx, cy)));
+    out.push(r);
+  }
+  return out;
+}
+
+/**
+ * Turn separate facilities into one connected place: paths to anything cut off,
+ * then rose beds on the bare ground left between facilities. Nothing is added
+ * on or right beside the crops.
+ */
+function joinLayout(accepted: PlanElement[], grid: Grid, mask: Mask, terrain: Terrain, crops: Set<string>): PlanElement[] {
+  const all = [...accepted];
+  const busy = new Set(all.flatMap(cellsOf).map(([x, y]) => key(x, y)));
+  const open = (x: number, y: number) => x >= 0 && y >= 0 && x < grid.cols && y < grid.rows && !busy.has(key(x, y)) && !isProtected(mask, x, y) && !nearCrop(crops, x, y);
+  const add = (type: "path" | "garden", label: string, reason: string, cells: Set<string>) => {
+    for (const r of toRects(cells)) all.push({ type, label, reason, ...r, builtAreaM2: r.w * r.h * grid.cellW * grid.cellH });
+    cells.forEach((c) => busy.add(c));
+  };
+
+  for (const e of accepted) {
+    const reached = walk(all, terrain);
+    if (!reached.size || e.type === "garden" || isLinked(e, reached)) continue;
+    const goal = new Set(cellsOf(e).flatMap(([x, y]) => near4(x, y)).map(([x, y]) => key(x, y)));
+    const from = new Map<string, string | null>([...reached].map((c) => [c, null]));
+    const queue = [...reached];
+    for (let i = 0; i < queue.length; i++) {
+      const at = queue[i];
+      if (goal.has(at)) {
+        const cells = new Set<string>();
+        for (let c: string | null = at; c && !reached.has(c); c = from.get(c) ?? null) cells.add(c);
+        add("path", "ممر وصل", `يصل «${e.label}» ببقية الممرات.`, cells);
+        break;
+      }
+      const [x, y] = at.split(",").map(Number);
+      for (const [nx, ny] of near4(x, y)) {
+        const k = key(nx, ny);
+        if (!from.has(k) && open(nx, ny)) {
+          from.set(k, at);
+          queue.push(k);
+        }
+      }
     }
   }
-  return warnings;
+
+  // A cell is a gap when something stands close to it on two opposite sides.
+  const reach = gapCells(grid);
+  const filled = new Set<string>();
+  const taken = (x: number, y: number) => busy.has(key(x, y)) || filled.has(key(x, y));
+  const faces = (x: number, y: number, dx: number, dy: number) => {
+    for (let i = 1; i <= reach; i++) if (taken(x + dx * i, y + dy * i)) return i;
+    return Infinity;
+  };
+  for (let grew = reach > 0; grew; ) {
+    const found = cellsOf({ x: 0, y: 0, w: grid.cols, h: grid.rows }).filter(
+      ([x, y]) => !filled.has(key(x, y)) && open(x, y) && Math.min(faces(x, y, -1, 0) + faces(x, y, 1, 0), faces(x, y, 0, -1) + faces(x, y, 0, 1)) <= reach + 1,
+    );
+    found.forEach(([x, y]) => filled.add(key(x, y)));
+    grew = found.length > 0;
+  }
+  const onRoad = (c: string) => {
+    const [x, y] = c.split(",").map(Number);
+    return terrain[y][x] === "R";
+  };
+  add("path", "ممر بين المرافق", "يكمل الطريق القائم بين المرافق.", new Set([...filled].filter(onRoad)));
+  add("garden", "حوض ورد", "يملأ الفراغ بين المرافق ويفصلها عن التراب.", new Set([...filled].filter((c) => !onRoad(c))));
+  return all;
+}
+
+/** Rose beds: the gaps filled, plus the edges of zones larger than their building. */
+export function gardenM2(elements: PlanElement[], grid: Grid): number {
+  const cell = grid.cellW * grid.cellH;
+  return elements.reduce((sum, e) => {
+    if (e.type === "garden") return sum + e.w * e.h * cell;
+    return e.type === "path" || e.type === "entrance" || gapCells(grid) < 1 ? sum : sum + Math.max(0, e.w * e.h * cell - e.builtAreaM2);
+  }, 0);
 }

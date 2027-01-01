@@ -1,6 +1,6 @@
 "use client";
 import { KIND_COLOR, TYPE_COLOR } from "@/lib/colors";
-import { TYPE_LABEL, type Grid, type PlanOption, type RoadSide, type Terrain } from "@/lib/plan";
+import { TYPE_LABEL, type Grid, type PlanElement, type PlanOption, type RoadSide, type Terrain } from "@/lib/plan";
 import type { Photo } from "@/lib/project";
 import { num } from "@/lib/text";
 
@@ -14,13 +14,16 @@ interface Props {
   onSelect: (i: number | null) => void;
 }
 
+/** Beds and paths lie under the facilities. */
+const layer = (e: PlanElement) => (e.type === "garden" ? 2 : e.type === "path" ? 1 : 0);
+
 /** The design over the drone photo, drawn in metres. */
 export default function PlanSvg({ grid, terrain, photo, roadSide, option, selected, onSelect }: Props) {
   const { cols, rows, cellW, cellH } = grid;
   const W = cols * cellW;
   const H = rows * cellH;
   const u = Math.min(cellW, cellH);
-  const order = option.accepted.map((e, i) => ({ e, i })).sort((a, b) => Number(b.e.type === "path") - Number(a.e.type === "path"));
+  const order = option.accepted.map((e, i) => ({ e, i })).sort((a, b) => layer(b.e) - layer(a.e));
   const moves = option.relocations.filter((r) => r.status === "moved");
   const bar = [1, 2, 5, 10, 20, 50, 100, 200, 500].filter((m) => m <= W / 3).pop() ?? 1;
 
@@ -47,12 +50,11 @@ export default function PlanSvg({ grid, terrain, photo, roadSide, option, select
         })}
         {order.map(({ e, i }) => {
           const [x, y, w, h] = [e.x * cellW, e.y * cellH, e.w * cellW, e.h * cellH];
-          const path = e.type === "path";
-          const pad = path ? 0 : u * 0.06;
+          const ground = e.type === "path" || e.type === "garden";
           return (
             <g key={i} onClick={() => onSelect(selected === i ? null : i)} className="element">
-              <rect x={x + pad} y={y + pad} width={w - pad * 2} height={h - pad * 2} rx={path ? 0 : u * 0.16} fill={TYPE_COLOR[e.type]} stroke={selected === i ? "#2b3318" : "none"} strokeWidth={u * 0.16} />
-              {!path && (
+              <rect x={x} y={y} width={w} height={h} fill={TYPE_COLOR[e.type]} stroke={selected === i ? "#2b3318" : ground ? TYPE_COLOR[e.type] : "#fffdf7"} strokeWidth={selected === i ? u * 0.16 : u * 0.07} />
+              {!ground && (
                 <>
                   <circle cx={x + w / 2} cy={y + h / 2} r={u * 0.4} fill="#fffdf7" />
                   <text x={x + w / 2} y={y + h / 2} fontSize={u * 0.52} textAnchor="middle" dominantBaseline="central" fill="#2b3318" fontWeight={600}>
@@ -75,6 +77,11 @@ export default function PlanSvg({ grid, terrain, photo, roadSide, option, select
         <span>
           <i style={{ background: TYPE_COLOR.path }} /> {TYPE_LABEL.path}
         </span>
+        {option.accepted.some((e) => e.type === "garden") && (
+          <span>
+            <i style={{ background: TYPE_COLOR.garden }} /> {TYPE_LABEL.garden}
+          </span>
+        )}
         {moves.length > 0 && (
           <span>
             <i className="dashed" /> مربع منقول

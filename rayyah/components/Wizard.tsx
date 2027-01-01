@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { callApi, dataUrlBlob, finishImage, griddedPhoto, keepMask, maskPng, planOnPhoto, postJson, readPhoto } from "@/lib/client";
 import { KIND_COLOR, TYPE_COLOR } from "@/lib/colors";
 import { ASSUMPTIONS, DEFAULT_ASSUMPTIONS, estimate, GROUP_LABEL } from "@/lib/economics";
-import { countKind, KIND_LABEL, KINDS, makeGrid, resolveOption, ROAD_SIDES, SIDE_LABEL, TIER_LABEL, TIERS, TYPE_LABEL, type PlanOption, type RawOption, type RoadSide, type Terrain } from "@/lib/plan";
+import { countKind, gardenM2, KIND_LABEL, KINDS, makeGrid, resolveOption, ROAD_SIDES, SIDE_LABEL, TIER_LABEL, TIERS, TYPE_LABEL, type PlanOption, type RawOption, type RoadSide, type Terrain } from "@/lib/plan";
 import { harvestMonths, type YearSeason } from "@/lib/seasons";
 import { asFarm, designKey, editFarm, farmErrors, loadProject, newProject, noDesign, photoGrid, photoLength, saveProject, seasonBasis, terrainProblem, type FarmDraft, type Project } from "@/lib/project";
 import { MAX_PLACE, SEASON_LABEL, SEASONS, type Content, type Season, type SeasonPlan } from "@/lib/schema";
@@ -64,8 +64,9 @@ export default function Wizard({ provider }: Props) {
   const update = (patch: Partial<Project>) => setP((old) => ({ ...old!, ...patch }));
   const edit = (patch: Partial<FarmDraft>) => setP((old) => editFarm(old!, patch));
   const option = options?.find((o) => o.tier === p.tier) ?? null;
+  const beds = option && grid ? Math.round(gardenM2(option.accepted, grid)) : 0;
   const badMoves = option?.relocations.filter((r) => r.status === "rejected") ?? [];
-  const facilities = option?.accepted.map(({ type, label }) => ({ type, label: label.slice(0, 120) })) ?? [];
+  const facilities = [...new Map(option?.accepted.map(({ type, label }) => [`${type}:${label}`, { type, label: label.slice(0, 120) }])).values()];
   const problems = farmErrors(p.farm, p.photo);
   const notReady = terrainProblem(p);
   const cellM2 = grid ? grid.cellW * grid.cellH : 0;
@@ -402,7 +403,7 @@ export default function Wizard({ provider }: Props) {
                     )}
                     <h2>الطرق والمرافق</h2>
                     <ol className="reasons">
-                      {option.accepted.map((e, i) => (
+                      {option.accepted.map((e, i) => e.type !== "garden" && (
                         <li key={i} className={selected === i ? "on" : ""}>
                           <button type="button" aria-pressed={selected === i} onClick={() => setSelected(selected === i ? null : i)}>
                             <b style={{ background: TYPE_COLOR[e.type], color: e.type === "path" || e.type === "seating" ? "#2b3318" : "#fff" }}>{i + 1}</b>
@@ -414,6 +415,18 @@ export default function Wizard({ provider }: Props) {
                           </button>
                         </li>
                       ))}
+                      {beds > 0 && (
+                        <li>
+                          <div className="bed">
+                            <b style={{ background: TYPE_COLOR.garden }} />
+                            <span>
+                              <strong>أحواض ورد بين المرافق</strong>
+                              <small>{num(beds)} م²، وهي ضمن التكلفة</small>
+                              <span className="why">تملأ الفراغات وأطراف المباني، ليصبح المكان متصلاً. لا نضع حوضاً ملاصقاً للمزروع.</span>
+                            </span>
+                          </div>
+                        </li>
+                      )}
                     </ol>
                     {option.rejected.length + badMoves.length > 0 && (
                       <details className="rejected" open>
