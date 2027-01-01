@@ -4,13 +4,14 @@ import BeforeAfter from "@/components/BeforeAfter";
 import HowSteps from "@/components/HowSteps";
 import Icon from "@/components/Icon";
 import SamplePlan from "@/components/SamplePlan";
+import { SampleSeasons } from "@/components/SeasonPlans";
 import { Logo } from "@/components/ui";
 import VisitorGuide from "@/components/VisitorGuide";
 
 const PARTS = [
   { icon: "build", name: "بناء", text: "أين المدخل والمواقف والجلسات والممرات، دون البناء فوق المزروع.", result: "ثلاثة تصاميم فوق صورة مزرعتك" },
   { icon: "grow", name: "تطوير", text: "كم يكلف كل تصميم، وكم قد يعود به، وما الذي يناسب ميزانيتك.", result: "أرقام تقديرية تعدّل افتراضاتها" },
-  { icon: "market", name: "تسويق", text: "من قد يزور مزرعتك، وكيف تخاطبه قبل موسمك.", result: "وصف ومنشور وصفحة حجز تجريبية" },
+  { icon: "market", name: "تسويق", text: "متى موسم كل محصول، ومن تستهدف فيه، وبأي تجربة ريفية.", result: "تقويم وخطة مواسم ومنشور وصفحة حجز تجريبية" },
 ];
 
 export default function Home() {
@@ -27,21 +28,21 @@ export default function Home() {
             <Link className="link" href="/project">مشروعي</Link>
           </nav>
           <h1>من مزارع موسمية إلى وجهات للجميع</h1>
-          <p>رَيّة تدلّ الزائر على مزارع الطائف، وتساعد المزارع على استقباله دون أن يخسر محصوله.</p>
+          <p>رَيّة تدلّ الزائر على تجارب الطائف الريفية، وتساعد المزارع على استقباله دون أن يخسر محصوله.</p>
         </div>
         <span className="imagined">صورة تخيلية</span>
       </header>
 
       <main>
         <nav className="gates" aria-label="اختر وجهتك">
-          <a className="gate visit" href="#visitors"><strong>للزوار والسكان</strong><span>ابحث عن مزرعة تناسبك، واعرف مواسمها.</span></a>
+          <a className="gate visit" href="#visitors"><strong>للزوار والسكان</strong><span>ابحث عن تجربة ريفية تناسبك، واعرف موسمها.</span></a>
           <a className="gate farm" href="#farmers"><strong>للمزارعين والمطورين</strong><span>شاهد مزرعتك وجهةً قبل أن تبني شيئاً.</span></a>
         </nav>
 
         <section id="visitors" className="side visitors" aria-labelledby="visitors-h">
           <header>
             <h2 id="visitors-h">للزوار والسكان</h2>
-            <p>اكتب ما تحتاجه بكلامك. نعرض ما ذكرته المصادر، ونقول لك ما لا نعرفه.</p>
+            <p>اكتب ما تحتاجه بكلامك. نعرض التجارب الريفية فقط، ونقول لك ما لا نعرفه عنها.</p>
           </header>
           <VisitorGuide />
         </section>
@@ -62,6 +63,9 @@ export default function Home() {
 
           <h3>مخطط تقرؤه من ألوانه</h3>
           <SamplePlan />
+
+          <h3>خطة لكل موسم من مواسم مزرعتك</h3>
+          <SampleSeasons />
 
           <h3>ثلاثة أقسام لمشروعك</h3>
           <ul className="parts">

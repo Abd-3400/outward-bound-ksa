@@ -6,18 +6,20 @@ import { callApi, dataUrlBlob, finishImage, griddedPhoto, keepMask, maskPng, pla
 import { KIND_COLOR, TYPE_COLOR } from "@/lib/colors";
 import { ASSUMPTIONS, DEFAULT_ASSUMPTIONS, estimate, GROUP_LABEL } from "@/lib/economics";
 import { countKind, KIND_LABEL, KINDS, makeGrid, resolveOption, ROAD_SIDES, SIDE_LABEL, TIER_LABEL, TIERS, TYPE_LABEL, type PlanOption, type RawOption, type RoadSide, type Terrain } from "@/lib/plan";
-import { asFarm, designKey, editFarm, farmErrors, loadProject, newProject, noDesign, photoGrid, photoLength, saveProject, terrainProblem, type FarmDraft, type Project } from "@/lib/project";
-import { MAX_PLACE, SEASON_LABEL, SEASONS, type Content, type Season } from "@/lib/schema";
+import { harvestMonths, type YearSeason } from "@/lib/seasons";
+import { asFarm, designKey, editFarm, farmErrors, loadProject, newProject, noDesign, photoGrid, photoLength, saveProject, seasonBasis, terrainProblem, type FarmDraft, type Project } from "@/lib/project";
+import { MAX_PLACE, SEASON_LABEL, SEASONS, type Content, type Season, type SeasonPlan } from "@/lib/schema";
 import { num, roughSar, sar } from "@/lib/text";
 import BeforeAfter from "./BeforeAfter";
 import CropPicker from "./CropPicker";
 import PlanPicture from "./PlanPicture";
 import PlanSvg from "./PlanSvg";
+import { CropCalendar, SeasonTabs } from "./SeasonPlans";
 import TerrainMap from "./TerrainMap";
 import { CopyButton, Failure, Field, Logo, NumberInput, Working } from "./ui";
 
 const STEPS = ["المزرعة", "التحليل", "التوزيع", "الصورة", "التكلفة", "التسويق"];
-type Job = "terrain" | "plan" | "image" | "content";
+type Job = "terrain" | "plan" | "image" | "content" | "seasons";
 
 interface Props {
   provider: "gemini" | "openai";
@@ -47,7 +49,7 @@ export default function Wizard({ provider, makesPhotos }: Props) {
     const t = setTimeout(store, 400);
     return () => clearTimeout(t);
   }, [p]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => void store(), [p?.step, p?.photo, p?.terrain, p?.plan, p?.image, p?.content]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void store(), [p?.step, p?.photo, p?.terrain, p?.plan, p?.image, p?.content, p?.seasonPlans]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const farm = p && asFarm(p.farm, p.photo);
   const grid = useMemo(() => (farm ? makeGrid(farm.widthM, farm.lengthM) : null), [farm?.widthM, farm?.lengthM]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -147,8 +149,20 @@ export default function Wizard({ provider, makesPhotos }: Props) {
     );
   };
 
-  const makeContent = () => {
-    const { season, place } = p;
+  const makeSeasons = () => {
+    const { crops } = farm!;
+    const { place } = p;
+    const basis = seasonBasis(p);
+    return run(
+      "seasons",
+      (s) => [s.farm, s.harvest, s.place],
+      () => postJson<{ plans: SeasonPlan[]; unsupported: string[] }>("/api/seasons", { crops, calendar: Object.fromEntries(crops.map((c) => [c, harvestMonths(c, p.harvest)])), place, facilities }),
+      (r) => ({ seasonPlans: { ...r, basis } }),
+    );
+  };
+
+  const makeContent = (season: Season = p.season) => {
+    const { place } = p;
     const design = designKey(p);
     return run(
       "content",
@@ -497,7 +511,43 @@ export default function Wizard({ provider, makesPhotos }: Props) {
 
         {step === 5 && option && (
           <section>
-            {heading("عرّف الناس بمزرعتك", "من قد يزور مزرعتك، ثم وصف ومنشور وصفحة حجز تجريبية تخاطبه.")}
+            {heading("عرّف الناس بمزرعتك", "تقويم محاصيلك وخطة لكل موسم، ثم وصف ومنشور وصفحة حجز تجريبية.")}
+            <div className="card">
+              <h2>تقويم مواسمك</h2>
+              <p className="note">المواعيد تقريبية، وتختلف بالارتفاع والصنف والطقس. صحّحها من خبرتك قبل أن تعلن عنها.</p>
+              <CropCalendar crops={farm!.crops} own={p.harvest} onChange={(harvest) => update({ harvest })} />
+            </div>
+            <div className="card">
+              <h2>خطة التسويق لكل موسم</h2>
+              {busy.seasons ? (
+                <Working title="يقترح الذكاء الاصطناعي خطة المواسم" note="قد يستغرق هذا دقيقة." />
+              ) : errors.seasons ? (
+                <Failure title="فشل اقتراح خطة المواسم" message={errors.seasons} onRetry={makeSeasons} />
+              ) : !p.seasonPlans ? (
+                <>
+                  <p>لكل موسم: العميل المستهدف، وطريقة جذبه، وتجربة ريفية تناسب ما يُحصد فيه.</p>
+                  <button type="button" className="btn primary" onClick={makeSeasons}>اقترح خطة المواسم</button>
+                </>
+              ) : (
+                <>
+                  <p className="note">اقتراح من الذكاء الاصطناعي بناءً على محاصيلك وتقويمها، وليس بيانات سوق.</p>
+                  {p.seasonPlans.basis !== seasonBasis(p) && <p className="note">غيّرت المحاصيل أو مواعيدها أو وصف المكان بعد هذه الخطة. أعد اقتراحها لتطابقها.</p>}
+                  {p.seasonPlans.unsupported.length > 0 && <p className="note">وردت في الخطة أرقام لم تدخلها: {p.seasonPlans.unsupported.join("، ")}. راجعها.</p>}
+                  <SeasonTabs
+                    plans={p.seasonPlans.plans}
+                    crops={farm!.crops}
+                    own={p.harvest}
+                    onWrite={busy.content ? undefined : (season: YearSeason) => {
+                      update({ season });
+                      makeContent(season);
+                      requestAnimationFrame(() => document.getElementById("texts")?.scrollIntoView({ block: "start" }));
+                    }}
+                  />
+                  <button type="button" className="btn" onClick={makeSeasons}>اقترح خطة أخرى</button>
+                </>
+              )}
+            </div>
+            <h2 id="texts">نصوص موسم تختاره</h2>
             {tierTabs}
             <div className="card">
               <Field label="موسم الزيارة" hint="الموسم الذي تفكر في استقبال الزوار فيه.">
@@ -514,11 +564,11 @@ export default function Wizard({ provider, makesPhotos }: Props) {
             {busy.content ? (
               <Working title="يكتب الذكاء الاصطناعي النصوص" note="قد يستغرق هذا دقيقة." />
             ) : errors.content ? (
-              <Failure title="فشل توليد النصوص" message={errors.content} onRetry={makeContent} />
+              <Failure title="فشل توليد النصوص" message={errors.content} onRetry={() => makeContent()} />
             ) : !p.content ? (
               <div className="card start">
                 <p>نقترح أولاً الزوار الأنسب لمزرعتك، ثم نكتب لهم. نعتمد على بياناتك فقط، دون إحصائيات أو شركاء أو وعود.</p>
-                <button type="button" className="btn primary" onClick={makeContent}>اكتب النصوص</button>
+                <button type="button" className="btn primary" onClick={() => makeContent()}>اكتب النصوص</button>
               </div>
             ) : null}
             {p.content && !busy.content && (
@@ -560,7 +610,7 @@ export default function Wizard({ provider, makesPhotos }: Props) {
                   <Link className="btn primary" href="/booking" onClick={() => void store()}>افتح صفحة الحجز</Link>
                 </article>
                 <p className="note">راجع النصوص قبل نشرها. المرافق ما زالت مقترحة، فلا تعلن عنها كأنها قائمة، وإذا نشرت الصورة فاذكر أنها تخيلية.</p>
-                <button type="button" className="btn" onClick={makeContent}>أعد الكتابة</button>
+                <button type="button" className="btn" onClick={() => makeContent()}>أعد الكتابة</button>
               </>
             )}
           </section>

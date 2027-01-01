@@ -1,33 +1,48 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PLACES, search, understand } from "../lib/visit";
+import { KNOWN_CROPS } from "../lib/crops";
+import { cropsIn, HARVEST, harvestMonths, monthsText } from "../lib/seasons";
+import { EXPERIENCES, search, SHOWN, understand } from "../lib/visit";
+
+const ids = (q: string) => search(understand(q)).map((m) => m.item.id);
 
 test("reads the ready-made examples", () => {
-  assert.deepEqual(understand("مكان يناسب الكرسي المتحرك").needs, ["wheelchair"]);
+  assert.deepEqual(understand("تجربة ريفية تناسب الكرسي المتحرك").needs, ["wheelchair"]);
   assert.deepEqual(understand("نزهة مع عربة طفل").needs, ["stroller", "kids"]);
   assert.ok(understand("جلسة عائلية هادئة").needs.includes("seating"));
 });
 
-test("reads spelling variants, prefixes, months and seasons", () => {
-  assert.deepEqual(understand("أبغى قهوة وورد في أبريل"), { needs: ["rose", "drinks"], months: [4] });
-  assert.deepEqual(understand("نقطف الفراولة بالصيف"), { needs: ["picking"], months: [6, 7, 8] });
+test("reads spelling variants, prefixes, months, seasons and negation", () => {
+  assert.deepEqual(understand("أبغى ورد في أبريل"), { needs: ["rose"], months: [4], elsewhere: false });
+  assert.deepEqual(understand("نقطف الفراولة بالصيف").months, [6, 7, 8]);
   assert.deepEqual(understand("مكان بدون أطفال").needs, []);
-  assert.deepEqual(understand("سؤال عشوائي"), { needs: [], months: [] });
+  assert.deepEqual(understand("مزرعة بعيدة عن الزحام والضوضاء"), { needs: [], months: [], elsewhere: false });
 });
 
-test("ordinary words do not trigger a need", () => {
-  assert.deepEqual(understand("مزرعة بعيدة عن الزحام والضوضاء"), { needs: [], months: [] });
+test("only rural experiences are listed, and a hotel or cafe is said to be out of scope", () => {
+  for (const q of ["فندق في الهدا", "أفضل المطاعم", "كوفي حلو"]) assert.ok(understand(q).elsewhere, q);
+  assert.doesNotMatch(EXPERIENCES.map((e) => e.title).join(" "), /فندق|مقه|مطعم|متجر/);
 });
 
 test("no source mentions wheelchair or stroller access, so it stays unknown", () => {
-  for (const m of search(understand("كرسي متحرك وعربة"))) {
-    assert.deepEqual(m.missing.filter((n) => n !== "kids"), ["wheelchair", "stroller"]);
-    assert.deepEqual(m.reasons, []);
-  }
+  const found = search(understand("كرسي متحرك"));
+  assert.equal(found.length, SHOWN);
+  for (const m of found) assert.deepEqual([m.missing, m.reasons], [["wheelchair"], []]);
 });
 
-test("the best supported place comes first and every place has a source", () => {
-  assert.equal(search(understand("جلسة عائلية مع أطفال نقطف الثمار"))[0].place.id, "strawberry");
-  assert.equal(search(understand("ورد وجلسات في مارس"))[0].place.id, "bin-salman");
-  assert.ok(PLACES.every((p) => p.sources.length > 0 && p.unknown.length > 0));
+test("results that do not fit are left out once something fits", () => {
+  assert.deepEqual(ids("أريد المبيت في مزرعة"), ["farm-stay"]);
+  assert.equal(ids("قطف الثمار مع الأطفال")[0], "strawberry-picking");
+  assert.equal(ids("ورد وجلسات في مارس")[0], "rose-distilling");
+  assert.ok(EXPERIENCES.every((e) => e.sources.length && e.unknown.length));
+});
+
+test("the owner's months replace the published ones, and unknown stays empty", () => {
+  assert.ok(Object.keys(HARVEST).every((c) => KNOWN_CROPS.includes(c)));
+  assert.deepEqual(harvestMonths("طماطم", {}), []);
+  assert.deepEqual(harvestMonths("رمان", { رمان: [9, 10] }), [9, 10]);
+  assert.deepEqual(cropsIn("autumn", ["رمان", "ورد طائفي"], { رمان: [9, 10] }), ["رمان"]);
+  assert.deepEqual(cropsIn("summer", ["رمان", "ورد طائفي"], {}), ["رمان"]);
+  assert.equal(monthsText([4, 5, 6]), "من أبريل إلى يونيو");
+  assert.equal(monthsText([3, 4]), "مارس وأبريل");
 });

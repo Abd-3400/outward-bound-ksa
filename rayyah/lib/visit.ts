@@ -1,9 +1,11 @@
 /**
- * The visitor guide: places reported by the press, and a small search that
+ * The visitor guide: rural experiences reported by the press, and a small search that
  * reads plain Arabic. It runs on the page, so it has no quota and cannot make
  * up a fact: whatever the sources do not say is shown as unknown.
  */
-export const NEEDS = ["wheelchair", "stroller", "seating", "kids", "picking", "rose", "drinks"] as const;
+import { MONTHS, monthsText } from "./seasons";
+
+export const NEEDS = ["wheelchair", "stroller", "seating", "kids", "picking", "rose", "animals", "stay", "heritage"] as const;
 export type Need = (typeof NEEDS)[number];
 
 export const NEED_LABEL: Record<Need, string> = {
@@ -13,7 +15,9 @@ export const NEED_LABEL: Record<Need, string> = {
   kids: "مناسب للأطفال",
   picking: "قطف الثمار",
   rose: "ورد طائفي",
-  drinks: "مقهى أو مشروبات",
+  animals: "طيور وحيوانات",
+  stay: "مبيت ريفي",
+  heritage: "تراث",
 };
 
 /** What to ask the farm when the sources are silent about a need. */
@@ -25,80 +29,99 @@ export const ASK: Partial<Record<Need, string>> = {
   picking: "ما الثمار الجاهزة للقطف هذا الأسبوع؟",
 };
 
-export interface Place {
+export const CROP_ART = ["rose", "strawberry", "fruit"] as const;
+
+/** A rural experience, never a hotel, cafe or city sight on its own. */
+export interface Experience {
   id: string;
-  name: string;
-  area: string;
-  image: string;
-  imageAlt: string;
+  title: string;
+  /** The farm or area that offers it. */
+  place: string;
+  /** The crop icon, shown until the farm sends its own photo. */
+  art: (typeof CROP_ART)[number];
+  /** Only a real photo of this very place, used with its owner's permission. Never a generated one. */
+  photo?: { src: string; alt: string; credit: string };
   about: string;
   /** Only what a source says. A missing need is unknown, never "no". */
   facts: Partial<Record<Need, string>>;
-  /** Harvest months a source gives for this place. */
+  /** Harvest months, when a source ties the experience to them. */
   months: number[];
   unknown: string[];
   sources: { label: string; url: string }[];
 }
 
-export const PLACES: Place[] = [
+const NATIONAL = { label: "The National (2021)", url: "https://www.thenationalnews.com/lifestyle/travel/saudi-arabia-s-city-of-roses-inside-the-bin-salman-farm-in-taif-in-pictures-1.1184494" };
+const STRAWBERRY = { label: "Arab News (يوليو 2024)", url: "https://www.arabnews.pk/node/2553206" };
+const OKAZ_JUNE = { label: "عكاظ (يونيو 2025)", url: "https://www.okaz.com.sa/english/na/2202594" };
+const OKAZ_JULY = { label: "عكاظ (يوليو 2025)", url: "https://www.okaz.com.sa/news/local/2205151" };
+
+export const EXPERIENCES: Experience[] = [
   {
-    id: "bin-salman",
-    name: "مزرعة بن سلمان للورد",
-    area: "طريق الهدا",
-    image: "/img/rose.webp",
-    imageAlt: "رسم تخيلي لجلسة مظللة أمام مدرجات ورد وجبال",
-    about: "مزرعة عائلية تفتح أبوابها للزوار، وتعرض تقطير ماء الورد ودهنه.",
-    facts: { seating: "فيها نحو 30 جلسة", rose: "يشاهد الزائر الورد وتقطيره", drinks: "فيها مقهى ومتجر" },
+    id: "rose-distilling",
+    title: "مشاهدة الورد وتقطيره",
+    place: "مزرعة بن سلمان، طريق الهدا",
+    art: "rose",
+    about: "تتجول بين الورد، وتشاهد العائلة وهي تستخرج ماء الورد ودهنه بالطريقة التقليدية.",
+    facts: { seating: "في المزرعة نحو 30 جلسة", rose: "ترى الورد وتقطيره" },
     months: [3, 4],
     unknown: ["سعر الدخول", "أوقات العمل", "دورات المياه"],
-    sources: [
-      { label: "The National (2021)", url: "https://www.thenationalnews.com/lifestyle/travel/saudi-arabia-s-city-of-roses-inside-the-bin-salman-farm-in-taif-in-pictures-1.1184494" },
-      { label: "Gulf News (2021)", url: "https://gulfnews.com/photos/news/in-pictures-taif-saudi-arabias-city-of-roses-1.1615981784516" },
-    ],
+    sources: [NATIONAL, { label: "Gulf News (2021)", url: "https://gulfnews.com/photos/news/in-pictures-taif-saudi-arabias-city-of-roses-1.1615981784516" }],
   },
   {
-    id: "strawberry",
-    name: "مزرعة الفراولة",
-    area: "الهدا",
-    image: "/img/berry.webp",
-    imageAlt: "رسم تخيلي لصفوف فراولة على مدرجات حجرية",
-    about: "تستقبل الزوار طوال العام لقطف الفراولة وإطعام الطيور. كان الدخول 35 ر.س في يوليو 2024.",
-    facts: {
-      seating: "فيها أماكن جلوس وكوخ",
-      kids: "فيها حديقة طيور وبحيرة للبط، وذكر زائر أن أطفاله استمتعوا",
-      picking: "يقطف الزائر الفراولة بنفسه",
-      drinks: "فيها أكشاك مثلجات ومشروبات",
-    },
+    id: "strawberry-picking",
+    title: "قطف الفراولة",
+    place: "مزرعة الفراولة، الهدا",
+    art: "strawberry",
+    about: "تقطف الفراولة بيدك. موسمها من أبريل إلى يونيو، والمزرعة تستقبل الزوار طوال العام. كان الدخول 35 ر.س في يوليو 2024.",
+    facts: { seating: "فيها أماكن جلوس وكوخ", kids: "ذكر زائر أن أطفاله استمتعوا بالقطف", picking: "تقطف الفراولة بنفسك" },
     months: [4, 5, 6],
     unknown: ["السعر الحالي", "أوقات العمل", "دورات المياه"],
-    sources: [{ label: "Arab News (يوليو 2024)", url: "https://www.arabnews.pk/node/2553206" }],
+    sources: [STRAWBERRY],
   },
   {
-    id: "shafa",
-    name: "مزارع الشفا الريفية",
-    area: "الشفا، وهي منطقة مزارع لا مزرعة واحدة",
-    image: "/img/orchard.webp",
-    imageAlt: "رسم تخيلي لبستان أشجار مثمرة بين الجبال",
-    about: "مزارع ورد وفواكه تحوّل كثير منها إلى وجهات للزوار، وانتشرت فيها النزل الريفية.",
-    facts: { rose: "فيها مزارع ورد ونباتات عطرية", picking: "قطف الفواكه من أنشطة مزارع الطائف", drinks: "انتشرت فيها المقاهي" },
+    id: "feeding-birds",
+    title: "إطعام الطيور والبط",
+    place: "مزرعة الفراولة، الهدا",
+    art: "strawberry",
+    about: "حديقة طيور صغيرة وبحيرة للبط والسلاحف داخل المزرعة، مع نماذج أشجار ومعلومات عنها.",
+    facts: { seating: "فيها أماكن جلوس وكوخ", kids: "وصفها زائر بأنها نشاط يناسب العائلة", animals: "تطعم البط والإوز والببغاوات" },
     months: [],
-    unknown: ["اسم المزرعة الأنسب لك", "الأسعار", "دورات المياه"],
-    sources: [
-      { label: "عكاظ (يونيو 2025)", url: "https://www.okaz.com.sa/english/na/2202594" },
-      { label: "عكاظ (يوليو 2025)", url: "https://www.okaz.com.sa/news/local/2205151" },
-    ],
+    unknown: ["السعر الحالي", "أوقات العمل", "دورات المياه"],
+    sources: [STRAWBERRY],
   },
-];
-
-export const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
-
-const MEWA = { label: "وزارة البيئة والمياه والزراعة (2024)", url: "https://www.mewa.gov.sa/ar/Documents/marketing/Harvestdatesfmostifruit.pdf" };
-export const SEASONS_CALENDAR = [
-  { crop: "ورد طائفي", color: "#b63f68", months: [3, 4], region: "", source: { label: "TRT World", url: "https://www.trtworld.com/article/17632304" } },
-  { crop: "فراولة", color: "#c2362f", months: [4, 5, 6], region: "مزرعة الفراولة في الهدا", source: { label: "Arab News (2024)", url: "https://www.arabnews.pk/node/2553206" } },
-  { crop: "عنب", color: "#6b4a86", months: [6, 7], region: "منطقة مكة المكرمة", source: MEWA },
-  { crop: "تفاح", color: "#6f7f2f", months: [6, 7], region: "منطقة مكة المكرمة", source: MEWA },
-  { crop: "رمان", color: "#9a3b22", months: [7, 8], region: "منطقة مكة المكرمة", source: MEWA },
+  {
+    id: "fruit-picking",
+    title: "قطف فواكه الموسم",
+    place: "مزارع في الشفا والهدا، ولم يسمّ المصدر مزرعة",
+    art: "fruit",
+    about: "قطف الفواكه من أنشطة السياحة الريفية في الطائف، ومن محاصيلها التين والعنب والرمان.",
+    facts: { picking: "قطف الفواكه من أنشطة مزارع الطائف" },
+    months: [6, 7, 8],
+    unknown: ["المزرعة التي تستقبلك", "الأسعار", "الثمار الجاهزة الآن"],
+    sources: [OKAZ_JULY],
+  },
+  {
+    id: "farm-stay",
+    title: "المبيت في نزل ريفي",
+    place: "مزارع الشفا، ولم يسمّ المصدر نزلاً",
+    art: "fruit",
+    about: "أنشأ أصحاب مزارع ورد وفواكه نزلاً داخل مزارعهم للإقامة بين المزروعات.",
+    facts: { stay: "نزل داخل مزارع ورد وفواكه" },
+    months: [],
+    unknown: ["النزل المتاحة", "الأسعار", "تجهيز الغرف"],
+    sources: [OKAZ_JUNE],
+  },
+  {
+    id: "taasheer",
+    title: "حصاد الورد مع التعشير",
+    place: "مزارع ورد في الطائف، ولم يسمّ المصدر مزرعة",
+    art: "rose",
+    about: "أهازيج وأداء تراثي يرافق قطف الورد. تُستخدم فيه بنادق تقليدية وبارود، فتوقّع أصواتاً عالية.",
+    facts: { rose: "تشاهد قطف الورد في موسمه", heritage: "التعشير أداء تراثي مرتبط بزراعة الورد" },
+    months: [3, 4],
+    unknown: ["المزرعة والموعد", "هل يحضره الزوار دون دعوة"],
+    sources: [{ label: "Arab News عن واس (أبريل 2026)", url: "https://www.arabnews.pk/node/2638974" }],
+  },
 ];
 
 /** Drop vowel marks and unify letters that people type in different ways. */
@@ -121,15 +144,22 @@ const WORDS: Record<Need, string[]> = {
   kids: ["طفل", "اطفال", "عيال", "اولاد", "بزران", "رضيع", "kids"],
   picking: ["قطف", "نقطف", "اقطف", "فراول", "فواكه", "فاكهه", "ثمار", "رمان", "عنب", "picking", "strawberr"],
   rose: ["ورد", "ورود", "تقطير", "عطر", "rose"],
-  drinks: ["قهوه", "مقهي", "كافي", "كوفي", "مشروب", "ايس كريم", "مثلجات", "cafe", "coffee"],
+  animals: ["طيور", "طير", "بط ", "البط ", "حيوان", "ببغاء", "animals", "birds"],
+  stay: ["مبيت", "نبيت", "ابيت", "نزل ", "كوخ", "اكواخ", "اقامه ريفيه", "ننام"],
+  heritage: ["تراث", "تعشير", "اهازيج", "شعبي", "تقاليد"],
 };
 const NEGATION = new Set(["بدون", "بلا", "دون", "غير", "لا", "ما", "مو", "مب", "ليس", "ابي غير"]);
 const PREFIX = "(?:و|ف)?(?:ب|ل|ك)?(?:ال|ل)?";
 const SEASON_MONTHS: Record<string, number[]> = { ربيع: [3, 4, 5], صيف: [6, 7, 8], خريف: [9, 10, 11], شتاء: [12, 1, 2], شتا: [12, 1, 2] };
 
+/** Things this guide does not list: it covers rural experiences only. */
+const ELSEWHERE = ["فندق", "فنادق", "مطعم", "مطاعم", "مقهي", "مقاهي", "كافي", "كوفي", "مول", "سينما", "ملاهي", "سوق", "اسواق", "متحف", "hotel", "restaurant", "cafe", "mall"];
+
 export interface Query {
   needs: Need[];
   months: number[];
+  /** The request names something outside rural experiences. */
+  elsewhere: boolean;
 }
 
 export function understand(text: string): Query {
@@ -145,26 +175,28 @@ export function understand(text: string): Query {
   const months = new Set<number>();
   MONTHS.forEach((m, i) => has(`${normalize(m)} `) && months.add(i + 1));
   for (const [name, list] of Object.entries(SEASON_MONTHS)) if (has(`${name} `)) list.forEach((m) => months.add(m));
-  return { needs, months: [...months].sort((a, b) => a - b) };
+  return { needs, months: [...months].sort((a, b) => a - b), elsewhere: ELSEWHERE.some(has) };
 }
 
 export interface Match {
-  place: Place;
+  item: Experience;
   /** Facts that answer the request. */
   reasons: string[];
   /** Requested needs that no source mentions. */
   missing: Need[];
 }
 
-/** All places, best supported first. Ties keep the order above. */
-export function search({ needs, months }: Query): Match[] {
-  return PLACES.map((place) => {
-    const known = needs.filter((n) => place.facts[n]);
-    const reasons = known.map((n) => place.facts[n]!);
-    const inSeason = place.months.filter((m) => months.includes(m));
-    if (inSeason.length) reasons.push(`موسم القطف فيها يشمل ${inSeason.map((m) => MONTHS[m - 1]).join(" و")}`);
-    return { place, reasons, missing: needs.filter((n) => !place.facts[n]), score: reasons.length };
-  })
-    .sort((a, b) => b.score - a.score)
-    .map(({ place, reasons, missing }) => ({ place, reasons, missing }));
+export const SHOWN = 3;
+
+/** The best supported experiences first. Ties keep the order above. */
+export function search({ needs, months }: Pick<Query, "needs" | "months">): Match[] {
+  const all = EXPERIENCES.map((item) => {
+    const reasons = needs.filter((n) => item.facts[n]).map((n) => item.facts[n]!);
+    const inSeason = item.months.filter((m) => months.includes(m));
+    if (inSeason.length) reasons.push(`موسمها التقريبي يشمل ${monthsText(inSeason)}`);
+    return { item, reasons, missing: needs.filter((n) => !item.facts[n]) };
+  }).sort((a, b) => b.reasons.length - a.reasons.length);
+  // Once something fits, leave out what does not.
+  const fits = all.filter((m) => m.reasons.length);
+  return (fits.length ? fits : all).slice(0, SHOWN);
 }

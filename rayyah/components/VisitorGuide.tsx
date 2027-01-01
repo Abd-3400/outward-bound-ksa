@@ -1,11 +1,14 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from "react";
-import { ASK, MONTHS, NEED_LABEL, search, SEASONS_CALENDAR, understand, type Need } from "@/lib/visit";
+import { HARVEST, MONTHS, monthsText } from "@/lib/seasons";
+import { ASK, NEED_LABEL, search, understand, type Need } from "@/lib/visit";
+import CropArt from "./CropArt";
 import Icon from "./Icon";
+import Strip from "./Strip";
 
 const EXAMPLES: { icon: Need; label: string; text: string }[] = [
-  { icon: "wheelchair", label: "كرسي متحرك", text: "مزرعة تناسب الكرسي المتحرك" },
+  { icon: "wheelchair", label: "كرسي متحرك", text: "تجربة ريفية تناسب الكرسي المتحرك" },
   { icon: "stroller", label: "عربة طفل", text: "نزهة مع عربة طفل" },
   { icon: "seating", label: "جلسة عائلية", text: "جلسة عائلية هادئة" },
 ];
@@ -31,9 +34,9 @@ export default function VisitorGuide() {
   return (
     <>
       <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); run(text); }}>
-        <label htmlFor="visit-q">صف الزيارة التي تريدها</label>
+        <label htmlFor="visit-q">صف التجربة الريفية التي تريدها</label>
         <div className="search-box">
-          <input id="visit-q" type="search" maxLength={200} enterKeyHint="search" placeholder="مثل: نقطف فراولة مع الأطفال" value={text} onChange={(e) => setText(e.target.value)} />
+          <input id="visit-q" type="search" maxLength={200} enterKeyHint="search" placeholder="مثل: قطف الثمار مع الأطفال" value={text} onChange={(e) => setText(e.target.value)} />
           <button type="submit" className="btn primary"><Icon name="search" /><span>ابحث</span></button>
         </div>
         <div className="examples" role="group" aria-label="أمثلة جاهزة">
@@ -45,36 +48,42 @@ export default function VisitorGuide() {
 
       <p ref={results} className="understood" role="status">
         {!asked
-          ? "ثلاثة أماكن ذكرتها الصحافة. ابحث لنرتبها حسب حاجتك."
+          ? "تجارب ريفية ذكرتها الصحافة. ابحث لنعرض الأنسب لك."
           : understood.length
             ? `بحثنا عن: ${understood.join("، ")}. ${matches.some((m) => m.reasons.length) ? "الأقرب لطلبك أولاً." : "لا تذكر مصادرنا ما يطابقه، فالترتيب ليس تفضيلاً."}`
-            : "لم نفهم طلبك، فعرضنا الأماكن كلها. جرّب كلمات مثل: جلسات، أطفال، ورد، أبريل."}
+            : query.elsewhere
+              ? "نعرض التجارب الريفية فقط، لا الفنادق أو المطاعم أو المعالم. هذه بعض التجارب."
+              : "لم نفهم طلبك. هذه بعض التجارب، وجرّب كلمات مثل: قطف، أطفال، ورد، أبريل."}
       </p>
       {unsourced.length > 0 && (
         <p className="note">
-          لم نجد مصدراً يؤكد هذا في أي مكان: {unsourced.map((n) => NEED_LABEL[n]).join("، ")}. اتصل بالمزرعة قبل الزيارة.
+          لم نجد مصدراً يؤكد هذا في أي تجربة: {unsourced.map((n) => NEED_LABEL[n]).join("، ")}. اتصل بالمزرعة قبل الزيارة.
         </p>
       )}
 
       <ul className="places">
-        {matches.map(({ place, reasons, missing }) => {
-          const ask = (missing.length ? missing : ACCESS.filter((n) => !place.facts[n])).filter((n) => ASK[n]).slice(0, 2);
+        {matches.map(({ item, reasons, missing }) => {
+          const ask = (missing.length ? missing : ACCESS.filter((n) => !item.facts[n])).filter((n) => ASK[n]).slice(0, 2);
           return (
-            <li key={place.id} className="place-card">
-              <figure className="shot">
-                <img src={place.image} alt={place.imageAlt} width={1000} height={750} loading="lazy" />
-                <figcaption>صورة تخيلية</figcaption>
-              </figure>
+            <li key={item.id} className="place-card">
+              {item.photo ? (
+                <figure className="shot">
+                  <img src={item.photo.src} alt={item.photo.alt} loading="lazy" />
+                  <figcaption>{item.photo.credit}</figcaption>
+                </figure>
+              ) : (
+                <CropArt name={item.art} />
+              )}
               <div className="place-body">
-                <h3>{place.name}</h3>
-                <p className="area">{place.area}</p>
-                <p>{place.about}</p>
+                <h3>{item.title}</h3>
+                <p className="area">{item.place}</p>
+                <p>{item.about}</p>
                 <ul className="access" aria-label="الإتاحة">
                   {ACCESS.map((n) => (
-                    <li key={n} className={place.facts[n] ? "known" : ""}>
+                    <li key={n} className={item.facts[n] ? "known" : ""}>
                       <Icon name={n} size={26} />
                       <span>{NEED_LABEL[n]}</span>
-                      <b>{place.facts[n] ? "مذكور" : "غير معروف"}</b>
+                      <b>{item.facts[n] ? "مذكور" : "غير معروف"}</b>
                     </li>
                   ))}
                 </ul>
@@ -82,28 +91,36 @@ export default function VisitorGuide() {
                 {asked && understood.length > 0 && reasons.length === 0 ? (
                   <p>لا يذكر مصدرنا ما يطابق طلبك هنا.</p>
                 ) : (
-                  <ul className="ticks">{(reasons.length ? reasons : Object.values(place.facts)).map((r) => <li key={r}>{r}</li>)}</ul>
+                  <ul className="ticks">{(reasons.length ? reasons : Object.values(item.facts)).map((r) => <li key={r}>{r}</li>)}</ul>
                 )}
                 <h4>ما لا نعرفه</h4>
-                <p>{[...missing.map((n) => NEED_LABEL[n]), ...place.unknown].join("، ")}.</p>
+                <p>{[...missing.map((n) => NEED_LABEL[n]), ...item.unknown].join("، ")}.</p>
                 {ask.length > 0 && (
                   <details>
                     <summary>اسأل قبل أن تذهب</summary>
                     <ul className="plain">{ask.map((n) => <li key={n}>{ASK[n]}</li>)}</ul>
                   </details>
                 )}
-                <p className="sources">المصدر: {place.sources.map((s, i) => <span key={s.url}>{i > 0 && "، "}<a href={s.url} target="_blank" rel="noopener noreferrer"><bdi>{s.label}</bdi></a></span>)}</p>
+                <p className="sources">المصدر: {item.sources.map((s, i) => <span key={s.url}>{i > 0 && "، "}<a href={s.url} target="_blank" rel="noopener noreferrer"><bdi>{s.label}</bdi></a></span>)}</p>
               </div>
             </li>
           );
         })}
       </ul>
-      <p className="hint">الصور مرسومة وليست للمزارع نفسها. لم نزر هذه الأماكن ولا تربطنا بها شراكة، وقد تكون المعلومات تغيّرت منذ نشرها.</p>
+      <p className="hint">نعرض أيقونة المحصول حتى يرسل أصحاب المكان صورته. لم نتحقق من هذه التجارب بأنفسنا، ولا تربطنا بأصحابها شراكة، وقد تكون المعلومات تغيّرت منذ نشرها.</p>
 
       <Calendar />
     </>
   );
 }
+
+const CALENDAR = [
+  { crop: "ورد طائفي", color: "#b63f68" },
+  { crop: "فراولة", color: "#c2362f", harvest: { months: [4, 5, 6], basis: "مزرعة الفراولة في الهدا، Arab News (2024)", url: "https://www.arabnews.pk/node/2553206" } },
+  { crop: "عنب", color: "#6b4a86" },
+  { crop: "تفاح", color: "#6f7f2f" },
+  { crop: "رمان", color: "#9a3b22" },
+].map((c) => ({ harvest: HARVEST[c.crop], ...c }));
 
 function Calendar() {
   // The month is read in the browser: the page itself is built ahead of time.
@@ -112,19 +129,17 @@ function Calendar() {
   return (
     <div className="calendar" id="seasons">
       <h3>تقويم المواسم</h3>
-      <p>متى تُحصد محاصيل الطائف؟{now > 0 && ` نحن الآن في ${MONTHS[now - 1]}.`}</p>
-      <ul>
-        {SEASONS_CALENDAR.map((s) => (
-          <li key={s.crop}>
-            <p><strong>{s.crop}</strong> <span>{MONTHS[s.months[0] - 1]} إلى {MONTHS[s.months.at(-1)! - 1]}</span></p>
-            <div className="strip" aria-hidden>
-              {MONTHS.map((m, i) => <i key={m} className={i + 1 === now ? "now" : ""} style={s.months.includes(i + 1) ? { background: s.color, color: "#fff" } : undefined}>{i + 1}</i>)}
-            </div>
-            <p className="sources">{s.region && `${s.region}. `}المصدر: <a href={s.source.url} target="_blank" rel="noopener noreferrer"><bdi>{s.source.label}</bdi></a></p>
+      <p>متى تُحصد محاصيل الطائف تقريباً؟{now > 0 && ` نحن الآن في ${MONTHS[now - 1]}.`}</p>
+      <ul className="crop-rows">
+        {CALENDAR.map(({ crop, color, harvest }) => (
+          <li key={crop}>
+            <p><strong>{crop}</strong> <span>{monthsText(harvest.months)}</span></p>
+            <Strip months={harvest.months} color={color} now={now} />
+            <p className="sources">المصدر: <a href={harvest.url} target="_blank" rel="noopener noreferrer">{harvest.basis}</a></p>
           </li>
         ))}
       </ul>
-      <p className="hint">الأرقام داخل الشريط هي أرقام الشهور. مواعيد الوزارة لمنطقة مكة المكرمة كلها، وقد تختلف في مرتفعات الطائف. ويبدأ موسم الطائف بالمشمش والبخارة، وينتهي بالعنب والرمان والبرشومي <a href="https://www.okaz.com.sa/news/local/2202965" target="_blank" rel="noopener noreferrer">حسب مزارعين تحدثوا إلى عكاظ</a>.</p>
+      <p className="hint">الأرقام داخل الشريط هي أرقام الشهور. كل المواعيد تقريبية، وقد تتأخر في مرتفعات الطائف عن بقية المنطقة.</p>
     </div>
   );
 }

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { z } from "zod";
-import { aiAnalysis, aiContent, aiPlan } from "../lib/schema";
+import { aiAnalysis, aiContent, aiPlan, aiSeasonPlans } from "../lib/schema";
 import { geminiSchema } from "../lib/server/gemini";
 
 test("Gemini schemas keep their shape but drop the bounds it rejects", () => {
-  for (const s of [aiAnalysis(24, 18), aiPlan, aiContent] as z.ZodType[]) {
+  for (const s of [aiAnalysis(24, 18), aiPlan, aiContent, aiSeasonPlans] as z.ZodType[]) {
     const text = JSON.stringify(geminiSchema(s));
     assert.doesNotMatch(text, /"(minItems|maxItems|minimum|maximum|\$schema)"/);
     assert.match(text, /"required"/);

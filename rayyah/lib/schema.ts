@@ -60,6 +60,15 @@ export const contentRequest = z.object({
   ticket: z.number().min(0).max(1e5),
 });
 
+const month = z.number().int().min(1).max(12);
+export const seasonsRequest = z.object({
+  crops: farmSchema.shape.crops,
+  /** Harvest months per crop, published or entered by the owner. */
+  calendar: z.record(z.string().max(40), z.array(month).max(12)),
+  place: z.string().trim().max(MAX_PLACE),
+  facilities: facilitiesSchema,
+});
+
 // ---- What the model must return (Structured Outputs, strict) ----
 
 /** The grid size is part of the schema, so the reply always has every cell. */
@@ -120,3 +129,8 @@ export const aiContent = z.object({
   }),
 });
 export type Content = z.infer<typeof aiContent>;
+
+export const aiSeasonPlans = z.object({
+  plans: z.array(z.object({ season: z.enum(["spring", "summer", "autumn", "winter"]), customer: z.string().min(1), attract: z.string().min(1), experience: z.string().min(1) })).length(4),
+});
+export type SeasonPlan = z.infer<typeof aiSeasonPlans>["plans"][number];

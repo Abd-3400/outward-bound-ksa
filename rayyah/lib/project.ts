@@ -2,7 +2,7 @@
 import { DEFAULT_ASSUMPTIONS, type Assumptions } from "./economics";
 import { MAX_CROPS } from "./crops";
 import { checkFarmReady, LIMITS, makeGrid, type RawOption, type RoadSide, type Terrain, type Tier } from "./plan";
-import type { Content, Farm, Season } from "./schema";
+import type { Content, Farm, Season, SeasonPlan } from "./schema";
 
 export interface Photo {
   dataUrl: string;
@@ -38,6 +38,9 @@ export interface Project {
   /** Marketing inputs. They do not affect the design, so they live outside `farm`. */
   season: Season;
   place: string;
+  /** Harvest months the owner corrected, by crop. */
+  harvest: Record<string, number[]>;
+  seasonPlans: { plans: SeasonPlan[]; unsupported: string[]; basis: string } | null;
   content: { data: Content; design: string; unsupported: string[]; season?: Season; place?: string } | null;
 }
 
@@ -56,11 +59,16 @@ export const newProject = (): Project => ({
   assumptions: DEFAULT_ASSUMPTIONS,
   season: "any",
   place: "",
+  harvest: {},
+  seasonPlans: null,
   content: null,
 });
 
 /** Identifies the exact design a picture or text was made for. */
 export const designKey = (p: Project) => `${p.tier}:${[...p.declined[p.tier]].sort((a, b) => a - b).join(",")}`;
+
+/** What the season plans were based on, to flag them when it changes. */
+export const seasonBasis = (p: Project) => JSON.stringify([p.farm.crops, p.farm.crops.map((c) => p.harvest[c] ?? null), p.place]);
 
 export const photoLength = (widthM: number, photo: Photo) => (widthM * photo.height) / photo.width;
 
