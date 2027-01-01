@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Photo } from "@/lib/project";
 
-export default function BeforeAfter({ photo, after, alt, start = 50 }: { photo: Photo; after: string; alt: string; start?: number }) {
+export default function BeforeAfter({ photo, after, alt, start = 50 }: { photo: Pick<Photo, "dataUrl" | "width" | "height">; after: string; alt: string; start?: number }) {
   const [at, setAt] = useState(start);
   return (
     <div className="compare" dir="ltr" style={{ aspectRatio: photo.width / photo.height }}>

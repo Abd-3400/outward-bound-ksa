@@ -204,6 +204,7 @@ export default function Wizard({ provider, makesPhotos }: Props) {
 
   const heading = (title: string, text: string) => (
     <header className="step-head">
+      <p className="count">الخطوة {step + 1} من {STEPS.length}</p>
       <h1 ref={top} tabIndex={-1}>{title}</h1>
       <p>{text}</p>
     </header>
@@ -212,7 +213,7 @@ export default function Wizard({ provider, makesPhotos }: Props) {
   return (
     <>
       <header className="bar">
-        <Logo />
+        <Link href="/" aria-label="رَيّة، الصفحة الرئيسية" className="home-link"><Logo /></Link>
         <button
           type="button"
           className="link"

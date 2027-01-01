@@ -24,7 +24,7 @@ export default function Booking() {
       <main className="loading">
         <Logo />
         <p>لا توجد صفحة حجز على هذا الجهاز بعد. ولّد النصوص أولاً من خطوة التسويق.</p>
-        <Link className="btn primary" href="/">العودة إلى المشروع</Link>
+        <Link className="btn primary" href="/project">العودة إلى المشروع</Link>
       </main>
     );
 
@@ -32,7 +32,7 @@ export default function Booking() {
   return (
     <>
       <p className="demo">
-        <span>صفحة تجريبية. لا تستقبل حجوزات فعلية.</span> <Link href="/">العودة إلى المشروع</Link>
+        <span>صفحة تجريبية. لا تستقبل حجوزات فعلية.</span> <Link href="/project">العودة إلى المشروع</Link>
       </p>
       <main className="booking">
         {p.image && (
