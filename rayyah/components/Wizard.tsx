@@ -24,10 +24,9 @@ type Job = "terrain" | "plan" | "image" | "content" | "seasons";
 interface Props {
   provider: "gemini" | "openai";
   /** Whether the server can turn the photo into a realistic "after" picture. */
-  makesPhotos: boolean;
 }
 
-export default function Wizard({ provider, makesPhotos }: Props) {
+export default function Wizard({ provider }: Props) {
   const [p, setP] = useState<Project | null>(null);
   const [busy, setBusy] = useState<Partial<Record<Job, boolean>>>({});
   const [errors, setErrors] = useState<Partial<Record<Job | "photo", string>>>({});
@@ -195,11 +194,16 @@ export default function Wizard({ provider, makesPhotos }: Props) {
       <p className={errors.photo || (showErrors && problems.photo) ? "hint bad" : "hint"} role={errors.photo ? "alert" : undefined}>
         {errors.photo || (showErrors && problems.photo) || "وجّه الكاميرا إلى الأسفل تماماً، وأظهر المزرعة كاملة مع الطريق المؤدي إليها."}
       </p>
-      <p className="note">
-        {provider === "openai"
-          ? "تُرسل الصورة وبيانات المزرعة إلى OpenAI لتحليلها."
-          : "تُرسل الصورة وبيانات المزرعة إلى Google Gemini بخطته المجانية. قد تستخدمها Google لتحسين منتجاتها وقد يطّلع عليها مراجعون، فلا ترفع صورة فيها أشخاص ولا تكتب معلومات خاصة."}
-      </p>
+      <div className="note privacy">
+        <p><strong>أين تذهب بياناتك؟</strong></p>
+        {provider === "openai" ? (
+          <p>تُرسل الصورة وبيانات المزرعة إلى <strong>OpenAI</strong> للتحليل والتوزيع والنصوص. بحسب OpenAI، لا تُستخدم هذه البيانات لتدريب نماذجها افتراضياً، وقد تحتفظ بها حتى 30 يوماً لرصد إساءة الاستخدام.</p>
+        ) : (
+          <p>تُرسل الصورة وبيانات المزرعة إلى <strong>Google Gemini</strong> للتحليل والتوزيع والنصوص. قد تستخدمها Google لتحسين منتجاتها، وقد يطّلع عليها مراجعون.</p>
+        )}
+        <p>إذا طلبت توليد صورة «بعد التطوير» فقط، تُرسل صورتك والمخطط وأسماء المحاصيل والمرافق إلى <strong>Google Gemini</strong>. في خطته المجانية قد تستخدمها Google لتحسين منتجاتها، وقد يطّلع عليها مراجعون.</p>
+        <p>لا ترفع صورة فيها أشخاص، ولا تكتب معلومات خاصة.</p>
+      </div>
       {p.photo?.oblique && <p className="note">بيانات الدرون تشير إلى أن الكاميرا كانت مائلة. الصورة المائلة تعطي مساحات خاطئة، والأفضل صورة عمودية.</p>}
     </div>
   );
@@ -428,12 +432,14 @@ export default function Wizard({ provider, makesPhotos }: Props) {
 
         {step === 3 && option && (
           <section>
-            {heading("بعد التطوير", makesPhotos ? "صورة تخيلية من الأعلى، بطرق التصميم الذي اخترته ومرافقه." : "المخطط الذي اخترته مرسوماً فوق صورة مزرعتك. حرّك الفاصل للمقارنة.")}
+            {heading("بعد التطوير", "المخطط الذي اخترته فوق صورة مزرعتك. ويمكنك توليد صورة تخيلية لشكلها بعد التنفيذ.")}
             {tierTabs}
             <div className="card">
-              {!makesPhotos ? (
-                p.photo && grid && <PlanPicture photo={p.photo} option={option} grid={grid} />
-              ) : busy.image ? (
+              {p.photo && grid && <PlanPicture photo={p.photo} option={option} grid={grid} />}
+            </div>
+            <div className="card">
+              <h2>صورة تخيلية بعد التطوير</h2>
+              {busy.image ? (
                 <Working title="يرسم الذكاء الاصطناعي الصورة" note="قد يستغرق هذا دقيقتين أو أكثر. أبقِ الصفحة مفتوحة." />
               ) : (
                 <>
@@ -448,6 +454,7 @@ export default function Wizard({ provider, makesPhotos }: Props) {
                       <a className="btn" href={p.image.dataUrl} download="rayyah-after.jpg">تنزيل الصورة</a>
                     </>
                   )}
+                  {!p.image && !errors.image && <p>يرسم Google Gemini المرافق في أماكنها، وتبقى بقية المزرعة من صورتك. ستُرسل إليه صورتك والمخطط.</p>}
                   {!errors.image && (
                     <button type="button" className={p.image ? "btn" : "btn primary"} onClick={makeImage}>
                       {p.image ? "ولّد صورة أخرى" : "ولّد الصورة"}

@@ -1,7 +1,8 @@
 import "server-only";
 
-/** Who answers the AI requests. Gemini has a free tier; OpenAI also edits photos. */
-export const PROVIDER = process.env.AI_PROVIDER === "openai" ? "openai" : "gemini";
-
-/** Google's image models have no free tier, so only OpenAI makes the "after" photo. */
-export const MAKES_PHOTOS = PROVIDER === "openai";
+/**
+ * Who reads the photo and writes every text: OpenAI, unless AI_PROVIDER says
+ * "gemini". The "after" picture always comes from Gemini, whatever this is.
+ */
+export const PROVIDER: Provider = process.env.AI_PROVIDER === "gemini" ? "gemini" : "openai";
+export type Provider = "openai" | "gemini";

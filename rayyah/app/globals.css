@@ -132,6 +132,7 @@ textarea { resize: vertical; }
 .reasons small { color: var(--muted); font-size: .85rem; display: block; }
 .reasons .why { display: block; }
 .note { background: var(--rose-100); border-radius: 12px; padding: 12px 16px; color: #5d1c34; font-size: .95rem; }
+.note.privacy { display: grid; gap: 8px; }
 .note ul, .rejected ul { margin: 4px 0 0; padding-inline-start: 20px; }
 summary { cursor: pointer; font-weight: 600; padding-block: 8px; }
 .rejected { color: var(--rose-dark); }

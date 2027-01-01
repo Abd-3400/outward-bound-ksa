@@ -3,53 +3,51 @@ import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import type { z } from "zod";
 import { askGemini } from "./gemini";
-import { PROVIDER } from "./provider";
+import { PROVIDER, type Provider } from "./provider";
 
 export const TEXT_MODEL = process.env.OPENAI_TEXT_MODEL || "gpt-6.3-astra";
-export const IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-sunburst";
-const QUALITIES = ["low", "medium", "high", "xhigh", "max", "auto"] as const;
-export const IMAGE_QUALITY = QUALITIES.find((q) => q === process.env.OPENAI_IMAGE_QUALITY) ?? "medium";
 
-const AI = PROVIDER === "openai" ? "OpenAI" : "Gemini";
-const KEY = PROVIDER === "openai" ? "OPENAI_API_KEY" : "GEMINI_API_KEY";
+const NAME = { openai: "OpenAI", gemini: "Gemini" };
+const KEY = { openai: "OPENAI_API_KEY", gemini: "GEMINI_API_KEY" };
 
-const ERRORS = {
-  missing_key: [503, `مفتاح ${AI} غير مضبوط على الخادم. أضف ${KEY} إلى متغيرات البيئة ثم أعد النشر.`],
-  bad_key: [502, `رفض ${AI} مفتاح الخادم. تحقق من صحة ${KEY}.`],
-  no_access: [502, PROVIDER === "openai" ? "حساب OpenAI لا يملك صلاحية هذا النموذج. قد يلزم توثيق المؤسسة في إعدادات OpenAI." : "حساب Google لا يملك صلاحية استخدام Gemini. راجع حالة المشروع في Google AI Studio."],
+/** Status and message of each failure, worded for the service that failed. */
+const errorsFor = (ai: Provider) => ({
+  missing_key: [503, `مفتاح ${NAME[ai]} غير مضبوط على الخادم. أضف ${KEY[ai]} إلى متغيرات البيئة ثم أعد النشر.`],
+  bad_key: [502, `رفض ${NAME[ai]} مفتاح الخادم. تحقق من صحة ${KEY[ai]}.`],
+  no_access: [502, ai === "openai" ? "حساب OpenAI لا يملك صلاحية هذا النموذج. قد يلزم توثيق المؤسسة في إعدادات OpenAI." : "حساب Google لا يملك صلاحية استخدام Gemini. راجع حالة المشروع في Google AI Studio."],
   no_model: [502, "النموذج المحدد غير موجود أو غير متاح لهذا الحساب. راجع اسم النموذج في متغيرات البيئة."],
   verify: [502, "تطلب Google توثيق المشروع بالجوال قبل استخدام الخطة المجانية. افتح صفحة المشاريع في Google AI Studio وأكمل التوثيق."],
   free_limit: [503, "بلغنا حد خطة Gemini المجانية. انتظر دقيقة ثم أعد المحاولة، وإن تكرر ذلك فجرّب غداً."],
-  no_image: [501, "توليد الصورة غير متاح مع Gemini المجاني. اعرض المخطط فوق صورة الدرون بدلاً منها."],
-  quota: [502, `لا يوجد رصيد في حساب ${AI}. أضف رصيداً من صفحة الفوترة ثم أعد المحاولة.`],
+  image_billing: [502, "توليد الصور في Gemini ليس ضمن الخطة المجانية. فعّل الدفع في مشروع Google الخاص بالمفتاح ثم أعد المحاولة. المخطط أعلاه يعمل دونه."],
+  quota: [502, `لا يوجد رصيد في حساب ${NAME[ai]}. أضف رصيداً من صفحة الفوترة ثم أعد المحاولة.`],
   spend_limit: [502, "بلغ حساب OpenAI حد الإنفاق أو الاستخدام المسموح. ارفع الحد من إعدادات OpenAI ثم أعد المحاولة."],
-  busy: [503, `خدمة ${AI} مزدحمة الآن. انتظر دقيقة ثم أعد المحاولة.`],
+  busy: [503, `خدمة ${NAME[ai]} مزدحمة الآن. انتظر دقيقة ثم أعد المحاولة.`],
   timeout: [504, "استغرق الذكاء الاصطناعي وقتاً أطول من المسموح. أعد المحاولة."],
   bad_photo: [422, "الصورة لا تصلح للتحليل."],
   refused: [422, "رفض الذكاء الاصطناعي هذا الطلب. عدّل النص أو الصورة ثم أعد المحاولة."],
   bad_output: [502, "أعاد الذكاء الاصطناعي نتيجة ناقصة أو غير صالحة، فلم نعرضها. أعد المحاولة."],
-  upstream: [502, `تعذّر الحصول على نتيجة من ${AI}. أعد المحاولة بعد قليل.`],
+  upstream: [502, `تعذّر الحصول على نتيجة من ${NAME[ai]}. أعد المحاولة بعد قليل.`],
   bad_input: [400, "البيانات المرسلة غير مكتملة أو غير صالحة. راجع الخطوات السابقة."],
   app_limit: [429, "بلغت حد الطلبات لهذه الساعة. أعد المحاولة لاحقاً."],
   forbidden: [403, "الطلب مرفوض."],
-} as const;
-export type ErrorCode = keyof typeof ERRORS;
+}) as const;
+export type ErrorCode = keyof ReturnType<typeof errorsFor>;
 
 export class AiFailure extends Error {
-  constructor(public code: ErrorCode, public detail?: string) {
-    super(code);
+  constructor(public code: ErrorCode, public detail?: string, reason: string = code) {
+    super(reason);
   }
 }
 
-export function fail(code: ErrorCode, detail?: string): Response {
-  const [status, message] = ERRORS[code];
+export function fail(code: ErrorCode, detail?: string, ai: Provider = PROVIDER): Response {
+  const [status, message] = errorsFor(ai)[code];
   return Response.json({ error: { code, message: detail ? `${message} ${detail}` : message } }, { status });
 }
 
 /** Turn any failure into a clear response. Details go to the server log only. */
-export function failFrom(err: unknown): Response {
-  if (err instanceof AiFailure) return fail(err.code, err.detail);
-  if (err instanceof OpenAI.APIConnectionTimeoutError || (err instanceof DOMException && err.name === "TimeoutError")) return fail("timeout");
+export function failFrom(err: unknown, ai: Provider = PROVIDER): Response {
+  if (err instanceof AiFailure) return fail(err.code, err.detail, ai);
+  if (err instanceof OpenAI.APIConnectionTimeoutError || (err instanceof DOMException && err.name === "TimeoutError")) return fail("timeout", undefined, ai);
   if (err instanceof OpenAI.APIError) {
     console.error("OpenAI error", { status: err.status, code: err.code, type: err.type, requestID: err.requestID });
     // Billing failures also arrive as 429, but waiting does not fix them.
@@ -63,10 +61,10 @@ export function failFrom(err: unknown): Response {
     return fail("upstream");
   }
   console.error("Unexpected error", err);
-  return fail("upstream");
+  return fail("upstream", undefined, ai);
 }
 
-export function openai() {
+function openai() {
   if (!process.env.OPENAI_API_KEY) throw new AiFailure("missing_key");
   return new OpenAI();
 }

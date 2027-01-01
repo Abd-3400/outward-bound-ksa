@@ -11,7 +11,8 @@ export async function readUpload(file: unknown, format: "jpeg" | "png", width: n
   return meta?.format === format && meta.width === width && meta.height === height ? bytes : null;
 }
 
-export const toPng = (bytes: Buffer) => sharp(bytes, OPTS).png().toBuffer();
+/** The browser marks what may change as transparent; Gemini wants it white, and the rest black. */
+export const toHardMask = (png: Buffer) => sharp(png, OPTS).ensureAlpha().extractChannel(3).negate().threshold(128).png().toBuffer();
 
 export async function readForm(req: Request) {
   const form = await req.formData().catch(() => null);
